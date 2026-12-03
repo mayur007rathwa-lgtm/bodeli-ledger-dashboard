@@ -170,6 +170,7 @@
   .bd-kpi { background: var(--bd-card); border: 0; border-radius: 12px; box-shadow: var(--bd-shadow); padding: 18px 20px; position: relative; overflow: hidden; }
   .bd-kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--bd-brand); }
   #kpi-theft::before { background: #c2410c; }
+  #kpi-arrears::before { background: #7c3aed; } #kpi-arrears .v { color: #7c3aed; }
   .bd-kpi .k { text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
   .bd-kpi .v { font-size: 36px; color: var(--bd-brand); font-weight: 600; font-family: var(--font-anthropic-sans); }
   #kpi-theft .v { color: #c2410c; }
@@ -257,6 +258,7 @@
 
   <section class="bd-kpis" id="kpis" aria-label="Key figures">
     <div class="bd-kpi click" id="kpi-consumers" role="button" tabindex="0" title="Show all tariffs in the list"><span class="k">Total Consumers</span><span class="v" data-draw="kpi" data-k="consumers">—</span><span class="u">Ledger rows matching</span></div>
+    <div class="bd-kpi" id="kpi-arrears"><span class="k">Closing Arrears</span><span class="v" data-draw="kpi" data-k="arrears_lakh">—</span><span class="u">₹ Lakh</span></div>
     <div class="bd-kpi" id="kpi-theft"><span class="k">Theft + Litigation Arrears</span><span class="v" data-draw="kpi" data-k="theft_lit_lakh">—</span><span class="u">₹ Lakh</span></div>
   </section>
 
@@ -305,6 +307,7 @@
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
           <th data-field="solar"><span class="h">Solar<button type="button" class="bd-hbtn" data-fcol="solar" data-flabel="Solar" aria-label="Filter Solar">▾</button></span></th>
           <th class="num" data-field="contract_load_kw"><span class="h">Load (kW)<button type="button" class="bd-hbtn" data-fcol="contract_load_kw" data-flabel="Load (kW)" aria-label="Filter Load (kW)">▾</button></span></th>
+          <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
           <th class="num" data-field="theft_litigation_arrears"><span class="h">Theft + Litigation (₹)<button type="button" class="bd-hbtn" data-fcol="theft_litigation_arrears" data-flabel="Theft + Litigation (₹)" aria-label="Filter Theft + Litigation (₹)">▾</button></span></th>
           <th data-field="pdc_date"><span class="h">PDC Date<button type="button" class="bd-hbtn" data-fcol="pdc_date" data-flabel="PDC Date" aria-label="Filter PDC Date">▾</button></span></th>
         </tr></thead>
@@ -317,7 +320,7 @@
 
   <details class="bd-note" id="notes">
     <summary>About the data and filters</summary>
-    <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
+    <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Arrears = CLOSING_ARREARS. Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
     <p>Upload LDG text file: choose one or more ledger text exports (for example 034LDG102026.txt, '|' separated with a header row). Several subdivision files can be chosen together. The file is read only in your browser and is not saved to the dashboard, so after a page reload it has to be uploaded again.</p>
     <p>Consumer search matches any part of the consumer number, name or village. Meter search ignores spaces, dashes, dots and capital letters, so "mgvcl1880351", "MGVCL_1880351" and "1880351" all find the same meter. Filters work like Excel: press ▾ on a filter or column, tick one or more values, and press Apply. Type in the filter search box to narrow the list. If nothing in the list matches what you typed, Apply keeps every value that contains the typed text. Connection Date and PDC Date are grouped by month: tick a whole month, or open it with ▸ and tick single dates. Filters on different columns work together.</p>
   </details>
@@ -337,7 +340,7 @@
     const I = {
       cno: ix('CONSUMER_NO'), name: ix('CONSUMER_NAME'), sdn: ix('SUBDIV_NAME'), vil: ix('VILLAGE_NAME'), tar: ix('TARRIF_SHORT') >= 0 ? ix('TARRIF_SHORT') : ix('TARRIF'),
       fdr: ix('FEEDER_NAME'), ms: ix('METER_STATUS'), solar: ix('SOLAR_CONSUMER'), load: ix('CONTRACT_LOAD'), unit: ix('CONSUMPTION_UNIT'),
-      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), meter: ix('METER_NO'),
+      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), meter: ix('METER_NO'),
       a1: ix('ADDRESS1'), a2: ix('ADDRESS2'), cen: ix('CENCUS_CODE') >= 0 ? ix('CENCUS_CODE') : ix('CENSUS_CODE'), tl: ix('TRANS_LOCATION'),
       cd: ix('CONNECTION_DATE'), pdc: ix('PDC_DATE'), fno: ix('FEEDER_NO'),
       month: ix('MONTH'), year: ix('YEAR')
@@ -356,7 +359,7 @@
         consumer_no: sp(g(I.cno)), consumer_name: sp(g(I.name)), sdn: sp(g(I.sdn)) || 'BLANK', village: sp(g(I.vil)) || 'NOT MAPPED',
         tariff: sp(g(I.tar)) || 'BLANK', feeder: sp(g(I.fdr)) || 'NOT MAPPED', meter_status: sp(g(I.ms)) || 'BLANK',
         solar: sp(g(I.solar)).toUpperCase() === 'Y' ? 'Y' : 'N', contract_load_kw: Math.round(num(g(I.load)) * 100) / 100,
-        theft_litigation_arrears: Math.round(num(g(I.theft)) + num(g(I.lit))), meter_no: sp(g(I.meter)),
+        closing_arrears: Math.round(num(g(I.arr))), theft_litigation_arrears: Math.round(num(g(I.theft)) + num(g(I.lit))), meter_no: sp(g(I.meter)),
         address1: sp(g(I.a1)), address2: sp(g(I.a2)), census_code: sp(g(I.cen)), trans_location: sp(g(I.tl)),
         connection_date: dmy(g(I.cd)), pdc_date: dmy(g(I.pdc)), feeder_no: sp(g(I.fno))
       });
@@ -392,13 +395,13 @@
     let val = null;
     if (u) {
       const ok = bdMatch(p);
-      const list = []; let n = 0, tl = 0;
+      const list = []; let n = 0, tl = 0, ar = 0;
       for (const d of u.rows) {
         if (!ok(d)) continue;
-        n++; tl += +d.theft_litigation_arrears || 0;
+        n++; tl += +d.theft_litigation_arrears || 0; ar += +d.closing_arrears || 0;
         if (list.length < 100) list.push(Object.assign({ sr: list.length + 1 }, d));
       }
-      val = { total: u.rows.length, consumers: n, theft_lit_lakh: Math.round(tl / 1e3) / 100, list };
+      val = { total: u.rows.length, consumers: n, theft_lit_lakh: Math.round(tl / 1e3) / 100, arrears_lakh: Math.round(ar / 1e3) / 100, list };
     }
     bdMemo = { key, val };
     return val;
@@ -429,6 +432,7 @@
     ['meter_status', 'Mtr St', 't', 22, 10, 'Meter Status'],
     ['solar', 'Solar', 't', 18, 7],
     ['contract_load_kw', 'Load (kW)', 'n', 26, 10],
+    ['closing_arrears', 'Arrears (Rs)', 'n', 38, 16, 'Arrears (Rs)'],
     ['theft_litigation_arrears', 'Theft+Lit (Rs)', 'n', 38, 18, 'Theft + Litigation (Rs)'],
     ['pdc_date', 'PDC Date', 't', 40, 13]
   ];
@@ -437,7 +441,7 @@
 
   // ---------- Excel style filters ----------
   const DATE_COLS = { connection_date: 1, pdc_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, theft_litigation_arrears: 1 };
+  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
   const setFlt = (col, f) => { const all = bdFlt(); if (f) all[col] = f; else delete all[col]; dash.setParams({ flt: Object.keys(all).length ? JSON.stringify(all) : '' }); };
@@ -629,7 +633,7 @@
   // Division master store (Supabase Storage, bucket "ledger"): master/index.json lists gzip parts of the used columns.
   const SB = { url: String(window.BD_SUPABASE_URL || '').replace(/\/+$/, ''), key: window.BD_SUPABASE_KEY || '', bucket: 'ledger' };
   const SB_KEEP = ['MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
-    'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE'];
+    'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE'];
   const qs = (id) => [...document.querySelectorAll('#' + id)];
   const showOnly = (ids, on) => ids.forEach((s) => qs(s).forEach((e) => { e.hidden = s !== on; }));
   const sbStore = {
