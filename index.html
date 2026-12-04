@@ -320,7 +320,7 @@
 
   <details class="bd-note" id="notes">
     <summary>About the data and filters</summary>
-    <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Arrears = CLOSING_ARREARS. Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
+    <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Arrears = CLOSING_ARREARS (the Closing Arrears card adds only positive arrears; credit balances are not subtracted). Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
     <p>Upload LDG text file: choose one or more ledger text exports (for example 034LDG102026.txt, '|' separated with a header row). Several subdivision files can be chosen together. The file is read only in your browser and is not saved to the dashboard, so after a page reload it has to be uploaded again.</p>
     <p>Consumer search matches any part of the consumer number, name or village. Meter search ignores spaces, dashes, dots and capital letters, so "mgvcl1880351", "MGVCL_1880351" and "1880351" all find the same meter. Filters work like Excel: press ▾ on a filter or column, tick one or more values, and press Apply. Type in the filter search box to narrow the list. If nothing in the list matches what you typed, Apply keeps every value that contains the typed text. Connection Date and PDC Date are grouped by month: tick a whole month, or open it with ▸ and tick single dates. Filters on different columns work together.</p>
   </details>
@@ -398,7 +398,7 @@
       const list = []; let n = 0, tl = 0, ar = 0;
       for (const d of u.rows) {
         if (!ok(d)) continue;
-        n++; tl += +d.theft_litigation_arrears || 0; ar += +d.closing_arrears || 0;
+        n++; tl += +d.theft_litigation_arrears || 0; ar += Math.max(0, +d.closing_arrears || 0);
         if (list.length < 100) list.push(Object.assign({ sr: list.length + 1 }, d));
       }
       val = { total: u.rows.length, consumers: n, theft_lit_lakh: Math.round(tl / 1e3) / 100, arrears_lakh: Math.round(ar / 1e3) / 100, list };
@@ -792,7 +792,9 @@
       await loadDrive();
     } catch (e) {
       showOnly(ADM, 'adm-fail');
-      const msg = e && e.message === 'empty' ? 'Detail: the file is empty.' : e && e.message === 'header' ? 'Detail: the file has no CONSUMER_NO / SUBDIV_NAME header row.' : e && e.message === 'norows' ? 'Detail: the file has no consumer rows.' : 'Detail: ' + String((e && e.message) || e);
+      const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
+      const msg = fileErr ? 'Detail: the phone or browser could not open the chosen file. Save the file to the phone (for example in Downloads) or use a computer, then choose it again. (' + e.name + ')'
+        : e && e.message === 'empty' ? 'Detail: the file is empty.' : e && e.message === 'header' ? 'Detail: the file has no CONSUMER_NO / SUBDIV_NAME header row.' : e && e.message === 'norows' ? 'Detail: the file has no consumer rows.' : 'Detail: ' + String((e && e.message) || e);
       qs('adm-err').forEach((x) => { x.textContent = msg; x.hidden = false; });
     } finally { inp.value = ''; }
   }));
