@@ -33,7 +33,7 @@
 <script>
   // Small stand-in for the dashboard runtime so the page works as a plain website.
   (function () {
-    const P = { q: '', mq: '', flt: '', aflt: '', src: '' };
+    const P = { q: '', mq: '', flt: '', aflt: '', pay: '', src: '' };
     const draws = {}, ons = [];
     const runOne = (n) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { draws[n] && draws[n](el); } catch (e) { console.error(e); } });
     const runAll = () => { ons.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); Object.keys(draws).forEach(runOne); };
@@ -120,6 +120,9 @@
   .bd-upload { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; padding: var(--cds-pad-md) var(--cds-pad-lg); border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); }
   .bd-upload .t { font-weight: var(--cds-font-weight-medium); }
   .bd-upload .src { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+  .bd-paybar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: flex-end; padding: 10px 12px; margin: 0 0 var(--cds-gap-md); border: 1px dashed var(--color-border-line); border-radius: 10px; background: var(--color-panel); }
+  .bd-paybar .t { font-weight: var(--cds-font-weight-medium); align-self: center; }
+  .bd-paybar .src { flex: 1 1 100%; margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); overflow-wrap: anywhere; }
   .bd-upl { display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
   .bd-fileinput { font: inherit; font-size: 14px; color: var(--color-fg); max-width: 100%; }
   .bd-fileinput::file-selector-button { font: inherit; padding: 6px 12px; margin-right: 8px; border: 1px solid var(--color-fg-muted); border-radius: var(--cds-radius); background-color: var(--color-bg); color: var(--color-fg); cursor: pointer; }
@@ -370,6 +373,23 @@
         <span class="bd-status bad" id="ar-none" hidden>No consumers to export.</span>
       </div>
     </div>
+    <div class="bd-paybar" id="paybar">
+      <span class="t">Payment file</span>
+      <label class="bd-upl" for="pay-file"><span>Upload Payment Update Report Excel (117PRT, all SDN sheets)</span>
+        <input type="file" id="pay-file" class="bd-fileinput" accept=".xlsx" multiple>
+      </label>
+      <button type="button" id="pay-xlsx" class="bd-btn">Payment report Excel</button>
+      <span class="bd-status" id="pay-busy" hidden>Reading payment file…</span>
+      <span class="bd-status" id="pay-pub" hidden>Published. Everyone now sees these payments.</span>
+      <span class="bd-status" id="pay-local" hidden>Added in this browser only. Sign in as Division admin to publish for everyone.</span>
+      <span class="bd-status bad" id="pay-pubfail" hidden></span>
+      <span class="bd-status bad" id="pay-fail" hidden></span>
+      <span class="bd-status" id="pay-rbusy" hidden>Preparing report…</span>
+      <span class="bd-status" id="pay-rdone" hidden>Report is ready.</span>
+      <span class="bd-status bad" id="pay-rfail" hidden>Report failed or was cancelled.</span>
+      <span class="bd-status bad" id="pay-rnone" hidden>No payment rows to report. Upload the payment file first.</span>
+      <p class="src" data-draw="payinfo">—</p>
+    </div>
     <div class="bd-archips" data-draw="archips"></div>
     <p class="bd-msg" id="ar-list" data-draw="armsg">—</p>
     <div class="bd-tablewrap">
@@ -393,6 +413,8 @@
           <th data-field="due_date"><span class="h">Due Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="due_date" data-flabel="Due Date" aria-label="Filter Due Date">▾</button></span></th>
           <th class="num" data-field="payment_amount"><span class="h">Last Payment (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="payment_amount" data-flabel="Last Payment (₹)" aria-label="Filter Last Payment (₹)">▾</button></span></th>
           <th data-field="last_pay_date"><span class="h">Last Pay Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="last_pay_date" data-flabel="Last Pay Date" aria-label="Filter Last Pay Date">▾</button></span></th>
+          <th class="num" data-field="lp_amt"><span class="h">Latest Payment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_amt" data-flabel="Latest Payment Amt (₹)" aria-label="Filter Latest Payment Amt">▾</button></span></th>
+          <th data-field="lp_date"><span class="h">Latest Payment Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_date" data-flabel="Latest Payment Date" aria-label="Filter Latest Payment Date">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="artable"></tbody>
       </table>
@@ -530,8 +552,8 @@
   function allRows() { return window.bdUpload ? window.bdUpload.rows : null; }
 
   // ---------- Excel style filters ----------
-  const DATE_COLS = { connection_date: 1, pdc_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1 };
+  const DATE_COLS = { connection_date: 1, pdc_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1 };
+  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
   const fltOf = (key) => (key === 'aflt' ? bdAFlt() : bdFlt());
@@ -759,6 +781,7 @@
   }
   const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
   const gunzipText = async (res) => new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();
+  window.bdSb = { url: SB.url && SB.key ? SB.url : '', get: sbGet, put: sbPut, gzip, gunzipText };
   function trimLedger(text) {
     const lines = text.split(/\r?\n/);
     const head = (lines[0] || '').replace(/^﻿/, '');
@@ -1036,7 +1059,7 @@
       const cells = bdCols.map(([c, , type], j) => {
         const v = c === 'sr' ? i + 1 : d[c];
         const ref = colName(j) + r;
-        if (type === 'n') return `<c r="${ref}"><v>${+v || 0}</v></c>`;
+        if (type === 'n') return v == null ? '' : `<c r="${ref}"><v>${+v || 0}</v></c>`;
         return v === '' || v == null ? '' : `<c r="${ref}" t="inlineStr"><is><t>${xesc(v)}</t></is></c>`;
       }).join('');
       buf.push(`<row r="${r}">${cells}</row>`);
@@ -1164,7 +1187,8 @@
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
     ['book_no', 'Book No', 't', 0, 9], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
-    ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13]
+    ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
+    ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14]
   ];
   // Card picked (which consumers the table lists) and the "Arrears above" amount.
   window.bdArMode = 'pos'; window.bdArMin = 0; window.bdArCycle = '';
@@ -1262,7 +1286,7 @@
       bdArCols.forEach(([k, , type]) => {
         const td = document.createElement('td');
         if (k === 'sr') td.textContent = i + 1;
-        else if (type === 'n') { td.textContent = d[k] == null ? '' : bdFmt.int(d[k]); td.className = 'num'; }
+        else if (type === 'n') { td.textContent = d[k] == null ? '' : k === 'lp_amt' ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
         else td.textContent = d[k] ?? '';
         tr.append(td);
       });
@@ -1284,6 +1308,229 @@
       await downloads.save({ filename: 'Bodeli_Arrears_Details_' + bdPeriod() + (c.cyc ? '_Cycle' + c.cyc : '') + '_' + c.rows.length + '.xlsx', data: blob });
       arShow('ar-done');
     } catch (e) { arShow('ar-fail'); } finally { b.disabled = false; }
+  }));
+</script>
+<script>
+  // ---------- Payment file (e-Urja PAYMENT UPDATE REPORT-G21, 117PRT Excel, one sheet per SDN) ----------
+  // Matched to the ledger by consumer number. Numbers shorter than 11 digits get leading zeros (Bodeli 34… -> 034…).
+  // Latest payment = the newest DATE of the consumer in the file; payments made on that same date are added together.
+  window.bdPay = null;
+  const payNo = (v) => { let s = String(v ?? '').trim(); if (/^\d+(\.0+)?$/.test(s)) s = s.replace(/\.0+$/, ''); else if (/^\d+(\.\d+)?e\+?\d+$/i.test(s)) s = BigInt(Math.round(+s)).toString(); s = s.replace(/\D/g, ''); return s && s.length < 11 ? s.padStart(11, '0') : s; };
+  const payDate = (v) => {
+    if (v == null || v === '') return '';
+    const n = +v;
+    if (!isNaN(n) && n > 20000 && n < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000); return String(d.getUTCFullYear()) + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0'); }
+    const s = String(v).trim();
+    let m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/); if (m) return m[3] + m[2].padStart(2, '0') + m[1].padStart(2, '0');
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + m[2] + m[3];
+    m = s.match(/^(\d{2})(\d{2})(\d{4})$/); if (m) return m[3] + m[2] + m[1];
+    return '';
+  };
+  const isoToDmy = (iso) => (iso ? iso.slice(6, 8) + '-' + iso.slice(4, 6) + '-' + iso.slice(0, 4) : '');
+
+  // Small .xlsx reader (zip + sheet XML), no outside library.
+  async function readXlsx(buf) {
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('notxlsx');
+    const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+    const ents = {}, dec = new TextDecoder();
+    for (let k = 0; k < count; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      ents[dec.decode(u8.subarray(p + 46, p + 46 + nlen))] = { method, csize, off };
+      p += 46 + nlen + xlen + clen;
+    }
+    const text = async (name) => {
+      const e = ents[name]; if (!e) return null;
+      const start = e.off + 30 + dv.getUint16(e.off + 26, true) + dv.getUint16(e.off + 28, true);
+      const raw = u8.subarray(start, start + e.csize);
+      if (e.method === 0) return dec.decode(raw);
+      return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    };
+    const xml = (s) => new DOMParser().parseFromString(s, 'application/xml');
+    const shared = [];
+    const ss = await text('xl/sharedStrings.xml');
+    if (ss) for (const si of xml(ss).getElementsByTagName('si')) shared.push([...si.getElementsByTagName('t')].map((t) => t.textContent).join(''));
+    const wb = xml(await text('xl/workbook.xml') || '<x/>'), rels = xml(await text('xl/_rels/workbook.xml.rels') || '<x/>');
+    const target = {}; for (const r of rels.getElementsByTagName('Relationship')) target[r.getAttribute('Id')] = r.getAttribute('Target');
+    const colIx = (ref) => { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; if (m) for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    const sheets = [];
+    for (const sh of wb.getElementsByTagName('sheet')) {
+      const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      let t = target[rid] || ''; t = t.replace(/^\/?xl\//, '').replace(/^\//, '');
+      const src = await text('xl/' + t); if (!src) continue;
+      const rows = [];
+      for (const r of xml(src).getElementsByTagName('row')) {
+        const out = [];
+        for (const c of r.getElementsByTagName('c')) {
+          const ty = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+          let val = '';
+          if (ty === 's') val = v ? shared[+v.textContent] ?? '' : '';
+          else if (ty === 'inlineStr') val = [...c.getElementsByTagName('t')].map((x) => x.textContent).join('');
+          else val = v ? v.textContent : '';
+          const i = colIx(c.getAttribute('r')); out[i >= 0 ? i : out.length] = val;
+        }
+        rows.push(out);
+      }
+      sheets.push({ name: sh.getAttribute('name') || '', rows });
+    }
+    return sheets;
+  }
+
+  // One sheet: find the header row (CONSUMER NO, AMOUNT, DATE) and read the rows under it.
+  function payRows(sheet) {
+    const norm = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let ci = -1, ai = -1, di = -1, sdn = '', from = '', to = '';
+    const out = [];
+    for (const r of sheet.rows) {
+      const line = r.map((x) => String(x ?? '')).join(' ');
+      let m = line.match(/SUB-?DIVISION NAME:\s*([^\s].*?)(\s{2,}|DATE RANGE|$)/i); if (m && !sdn) sdn = m[1].trim();
+      m = line.match(/DATE RANGE:\s*(\d{8})\s*to\s*(\d{8})/i); if (m && !from) { from = payDate(m[1]); to = payDate(m[2]); }
+      const h = r.map(norm);
+      if (h.includes('CONSUMERNO') && h.includes('AMOUNT')) { ci = h.indexOf('CONSUMERNO'); ai = h.indexOf('AMOUNT'); di = h.indexOf('DATE'); continue; }
+      if (ci < 0) continue;
+      const no = payNo(r[ci]), amt = parseFloat(String(r[ai] ?? '').replace(/,/g, ''));
+      if (!/^\d{6,}$/.test(no) || isNaN(amt)) continue;
+      out.push({ no, amt, iso: di >= 0 ? payDate(r[di]) : '' });
+    }
+    return { sdn, from, to, rows: out, found: ci >= 0 };
+  }
+
+  // All payments -> one record per consumer.
+  function payBuild(list, meta) {
+    const map = new Map();
+    for (const p of list) {
+      let e = map.get(p.no);
+      if (!e) { e = { amt: 0, iso: '', total: 0, n: 0 }; map.set(p.no, e); }
+      e.total += p.amt; e.n++;
+      if (p.iso > e.iso) { e.iso = p.iso; e.amt = p.amt; } else if (p.iso === e.iso) e.amt += p.amt;
+    }
+    for (const e of map.values()) { e.amt = Math.round(e.amt * 100) / 100; e.total = Math.round(e.total * 100) / 100; }
+    return Object.assign({ id: 'pay-' + Date.now(), map, payments: list.length }, meta);
+  }
+  const payPack = (pay) => JSON.stringify({ at: pay.at, files: pay.files, sheets: pay.sheets, from: pay.from, to: pay.to, payments: pay.payments, list: [...pay.map].map(([no, e]) => [no, e.amt, e.iso, e.total, e.n]) });
+  const payUnpack = (j) => { const map = new Map(); for (const [no, amt, iso, total, n] of j.list || []) map.set(no, { amt, iso, total, n }); return { id: 'pay-' + (j.at || Date.now()), map, at: j.at, files: j.files || [], sheets: j.sheets || [], from: j.from || '', to: j.to || '', payments: j.payments || 0, shared: true }; };
+
+  // Put the two payment columns on every ledger row.
+  function payApply() {
+    const u = window.bdUpload, pay = window.bdPay;
+    if (!u) return;
+    const key = (pay ? pay.id : 'none');
+    if (u.payKey === key) return;
+    u.payKey = key;
+    let hit = 0;
+    for (const d of u.rows) {
+      const e = pay && pay.map.get(d.consumer_no);
+      if (e) { d.lp_amt = e.amt; d.lp_date = isoToDmy(e.iso); d.lp_total = e.total; d.lp_n = e.n; hit++; }
+      else { d.lp_amt = null; d.lp_date = ''; d.lp_total = null; d.lp_n = null; }
+    }
+    u.payHit = hit;
+  }
+  window.bdPayApply = payApply;
+  dash.onData(payApply);
+
+  const PAY = ['pay-busy', 'pay-fail', 'pay-pub', 'pay-local', 'pay-pubfail'];
+  const payShow = (id, msg) => PAY.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  const payRefresh = () => { payApply(); dash.setParams({ pay: window.bdPay ? window.bdPay.id : '' }); };
+
+  dash.draw('payinfo', (el) => {
+    const pay = window.bdPay, u = window.bdUpload;
+    if (!pay) { el.textContent = 'No payment file yet. Upload the Payment Update Report Excel (117PRT); all SDN sheets are read.'; return; }
+    payApply();
+    const range = pay.from ? isoToDmy(pay.from) + ' to ' + isoToDmy(pay.to) : '';
+    el.textContent = 'Payment file' + (range ? ' (' + range + ')' : '') + ': ' + bdFmt.int(pay.payments) + ' payments of ' + bdFmt.int(pay.map.size) + ' consumers'
+      + (pay.sheets && pay.sheets.length ? ', ' + pay.sheets.length + ' SDN sheet' + (pay.sheets.length > 1 ? 's' : '') + ' (' + pay.sheets.join(', ') + ')' : '')
+      + (u ? '. Matched with ledger: ' + bdFmt.int(u.payHit || 0) + '.' : '.') + (pay.shared ? ' Shared for everyone.' : ' This browser only.');
+  });
+
+  async function payLoadShared() {
+    const sb = window.bdSb;
+    if (!sb || !sb.url) return;
+    try {
+      const r = await sb.get('payment/latest.json.gz');
+      if (!r.ok) return;
+      if (window.bdPay && !window.bdPay.shared) return; // a local upload stays
+      window.bdPay = payUnpack(JSON.parse(await sb.gunzipText(r)));
+      payRefresh();
+    } catch (e) { /* no shared payment file */ }
+  }
+  setTimeout(payLoadShared, 0);
+
+  document.querySelectorAll('#pay-file').forEach((inp) => inp.addEventListener('change', async () => {
+    const files = [...(inp.files || [])];
+    if (!files.length) return;
+    payShow('pay-busy');
+    try {
+      const all = [], sheets = [], names = [];
+      let from = '', to = '';
+      for (const f of files) {
+        const shs = await readXlsx(await f.arrayBuffer());
+        let any = false;
+        for (const sh of shs) {
+          const got = payRows(sh);
+          if (!got.found || !got.rows.length) continue;
+          any = true; all.push(...got.rows); sheets.push(got.sdn || sh.name);
+          if (got.from && (!from || got.from < from)) from = got.from;
+          if (got.to && got.to > to) to = got.to;
+        }
+        if (any) names.push(f.name);
+      }
+      if (!all.length) throw new Error('nopay');
+      const pay = payBuild(all, { files: names, sheets, from, to, at: new Date().toISOString() });
+      let shared = false;
+      const sb = window.bdSb;
+      if (sb && sb.url && window.bdIsAdmin) {
+        try { await sb.put('payment/latest.json.gz', await sb.gzip(payPack(pay)), 'application/gzip'); shared = true; }
+        catch (e) { payShow('pay-pubfail', 'Read, but could not publish for everyone: ' + String((e && e.message) || e).slice(0, 160)); }
+      }
+      pay.shared = shared;
+      window.bdPay = pay;
+      payRefresh();
+      if (shared) payShow('pay-pub'); else if (!document.querySelector('#pay-pubfail:not([hidden])')) payShow('pay-local');
+    } catch (e) {
+      const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
+      payShow('pay-fail', fileErr ? 'The phone or browser could not open the file. Save it to Downloads or use a computer, then choose it again.'
+        : 'This file could not be read. Upload the Payment Update Report (117PRT) as .xlsx, with the CONSUMER NO, AMOUNT and DATE header row.');
+    } finally { inp.value = ''; }
+  }));
+
+  // Payment report: every consumer in the payment file, with ledger details. Top search/filters, Billing cycle and column filters apply.
+  window.bdPayCols = [
+    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
+    ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
+    ['book_no', 'Book No', 't', 0, 9], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
+    ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
+  ];
+  const PR = ['pay-rbusy', 'pay-rdone', 'pay-rfail', 'pay-rnone'];
+  const prShow = (id) => PR.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
+  document.querySelectorAll('#pay-xlsx').forEach((b) => b.addEventListener('click', async () => {
+    const pay = window.bdPay, u = window.bdUpload;
+    if (!pay) { prShow('pay-rnone'); return; }
+    b.disabled = true; prShow('pay-rbusy');
+    try {
+      payApply();
+      const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdAFlt(p)), cyc = window.bdArCycle;
+      const filtered = !!(String(p.q || '').trim() || String(p.mq || '').trim() || Object.keys(bdFlt(p)).length || at.length || cyc);
+      const rows = [], seen = new Set();
+      if (u) for (const d of u.rows) {
+        if (d.lp_n == null) continue;
+        seen.add(d.consumer_no);
+        if (!ok(d) || (cyc && String(d.cycle_no ?? '').trim() !== cyc) || !at.every((t) => t(d))) continue;
+        rows.push(d);
+      }
+      if (!filtered) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
+      if (!rows.length) { prShow('pay-rnone'); return; }
+      rows.sort((x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.consumer_no).localeCompare(String(y.consumer_no)));
+      const out = rows.map((d, i) => Object.assign({}, d, { sr: i + 1 }));
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      const blob = await makeXlsx(out, bdPayCols, 'Payment Report');
+      const tag = pay.to ? pay.to.slice(4, 6) + pay.to.slice(0, 4) : bdPeriod();
+      await downloads.save({ filename: 'Bodeli_Payment_Report_' + tag + '_' + out.length + '.xlsx', data: blob });
+      prShow('pay-rdone');
+    } catch (e) { prShow('pay-rfail'); } finally { b.disabled = false; }
   }));
 </script>
 <script>
