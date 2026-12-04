@@ -345,6 +345,11 @@
         <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above apply here too. Press a box to list those consumers. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
       </div>
       <div class="bd-actions">
+        <label class="bd-armode" for="ar-cycle">Billing cycle
+          <select id="ar-cycle">
+            <option value="">All cycles</option>
+          </select>
+        </label>
         <label class="bd-armode" for="ar-min">Arrears above
           <select id="ar-min">
             <option value="0">₹0 (all with arrears)</option>
@@ -1153,7 +1158,7 @@
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13]
   ];
   // Card picked (which consumers the table lists) and the "Arrears above" amount.
-  window.bdArMode = 'pos'; window.bdArMin = 0;
+  window.bdArMode = 'pos'; window.bdArMin = 0; window.bdArCycle = '';
   const AR_MODES = {
     pos: { label: 'consumers with arrears', amt: (d) => +d.closing_arrears || 0 },
     theft: { label: 'consumers with theft arrears', amt: (d) => +d.theft_arrears || 0 },
@@ -1165,12 +1170,13 @@
     const u = window.bdUpload;
     if (!u) return null;
     const p = dash.params();
-    const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + window.bdArMin;
+    const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + window.bdArMin + '|' + window.bdArCycle;
     if (arMemo.key === key) return arMemo.val;
-    const ok = bdMatch(p), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0;
+    const ok = bdMatch(p), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0, cyc = window.bdArCycle;
     const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0;
     for (const d of u.rows) {
       if (!ok(d)) continue;
+      if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
       const a = +d.closing_arrears || 0, t = +d.theft_arrears || 0, l = +d.litigation_arrears || 0;
       if (a > min) { nAr++; sAr += a; }
       if (t > min) { nTh++; sTh += t; }
@@ -1180,13 +1186,30 @@
     }
     rows.sort((x, y) => mode.amt(y) - mode.amt(x));
     const hasField = u.rows.length ? ('cycle_no' in u.rows[0] && 'closing_arrears' in u.rows[0]) : true;
-    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, hasField, min };
+    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, hasField, min, cyc };
     arMemo = { key, val };
     return val;
+  }
+  // Fill the Billing cycle dropdown from the loaded file (once per file).
+  let arCycFor = null;
+  function arFillCycles() {
+    const u = window.bdUpload;
+    if (!u || arCycFor === u.id) return;
+    arCycFor = u.id;
+    const set = new Set();
+    for (const d of u.rows) { const v = String(d.cycle_no ?? '').trim(); if (v) set.add(v); }
+    const list = [...set].sort((a, b) => (+a - +b) || a.localeCompare(b));
+    if (window.bdArCycle && !set.has(window.bdArCycle)) window.bdArCycle = '';
+    document.querySelectorAll('#ar-cycle').forEach((sel) => {
+      sel.replaceChildren(new Option('All cycles', ''));
+      list.forEach((v) => sel.append(new Option('Cycle ' + v, v)));
+      sel.value = window.bdArCycle;
+    });
   }
   const arRedraw = () => { dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); };
   dash.draw('archips', (el) => {
     el.replaceChildren();
+    arFillCycles();
     const c = arCompute();
     if (!c) return;
     const above = c.min ? 'above ₹' + bdFmt.int(c.min) : 'above ₹0';
@@ -1210,7 +1233,7 @@
   dash.draw('armsg', (el) => {
     const c = arCompute();
     if (!c) { el.textContent = 'Arrears details show here once the master file is loaded.'; return; }
-    const n = c.rows.length, what = (AR_MODES[window.bdArMode] || AR_MODES.pos).label + (c.min ? ' above ₹' + bdFmt.int(c.min) : '');
+    const n = c.rows.length, what = (AR_MODES[window.bdArMode] || AR_MODES.pos).label + (c.min ? ' above ₹' + bdFmt.int(c.min) : '') + (c.cyc ? ' in billing cycle ' + c.cyc : '');
     el.textContent = (!c.hasField ? 'Note: upload the master file again to fill the arrears, billing cycle, route and payment columns. ' : '')
       + 'List: ' + what + '. ' + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '. Use Export Excel for the full list.' : 'Showing all ' + bdFmt.int(n) + '.');
   });
@@ -1231,6 +1254,7 @@
     });
   });
   document.querySelectorAll('#ar-min').forEach((s) => s.addEventListener('change', () => { window.bdArMin = +s.value || 0; arRedraw(); }));
+  document.querySelectorAll('#ar-cycle').forEach((s) => s.addEventListener('change', () => { window.bdArCycle = s.value; arRedraw(); }));
   const arShow = (id) => ['ar-busy', 'ar-done', 'ar-fail', 'ar-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
   document.querySelectorAll('#ar-xlsx').forEach((b) => b.addEventListener('click', async () => {
     const c = arCompute();
@@ -1240,7 +1264,7 @@
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
       const blob = await makeXlsx(c.rows, bdArCols, 'Arrears Details');
-      await downloads.save({ filename: 'Bodeli_Arrears_Details_' + bdPeriod() + '_' + c.rows.length + '.xlsx', data: blob });
+      await downloads.save({ filename: 'Bodeli_Arrears_Details_' + bdPeriod() + (c.cyc ? '_Cycle' + c.cyc : '') + '_' + c.rows.length + '.xlsx', data: blob });
       arShow('ar-done');
     } catch (e) { arShow('ar-fail'); } finally { b.disabled = false; }
   }));
