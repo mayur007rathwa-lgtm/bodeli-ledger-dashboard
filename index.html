@@ -33,7 +33,7 @@
 <script>
   // Small stand-in for the dashboard runtime so the page works as a plain website.
   (function () {
-    const P = { q: '', mq: '', flt: '', src: '' };
+    const P = { q: '', mq: '', flt: '', aflt: '', src: '' };
     const draws = {}, ons = [];
     const runOne = (n) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { draws[n] && draws[n](el); } catch (e) { console.error(e); } });
     const runAll = () => { ons.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); Object.keys(draws).forEach(runOne); };
@@ -363,6 +363,7 @@
           </select>
         </label>
         <button type="button" id="ar-xlsx" class="bd-btn">Export Excel</button>
+        <button type="button" id="ar-hf-clear" class="bd-btn">Clear column filters</button>
         <span class="bd-status" id="ar-busy" hidden>Preparing file…</span>
         <span class="bd-status" id="ar-done" hidden>File is ready.</span>
         <span class="bd-status bad" id="ar-fail" hidden>Export failed or was cancelled.</span>
@@ -375,23 +376,23 @@
       <table class="bd-table">
         <thead><tr>
           <th data-field="sr"><span class="h">SR No</span></th>
-          <th data-field="sdn"><span class="h">SDN</span></th>
-          <th data-field="consumer_no"><span class="h">Consumer No</span></th>
-          <th data-field="consumer_name"><span class="h">Consumer Name</span></th>
-          <th data-field="village"><span class="h">Village</span></th>
-          <th data-field="tariff"><span class="h">Tariff</span></th>
-          <th data-field="cycle_no"><span class="h">Billing Cycle</span></th>
-          <th data-field="route_code"><span class="h">Route Code</span></th>
-          <th data-field="book_no"><span class="h">Book No</span></th>
-          <th data-field="meter_status"><span class="h">Meter Status</span></th>
-          <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)</span></th>
-          <th class="num" data-field="theft_arrears"><span class="h">Theft Arrears (₹)</span></th>
-          <th class="num" data-field="litigation_arrears"><span class="h">Litigation Arrears (₹)</span></th>
-          <th class="num" data-field="bill_amount"><span class="h">Last Bill (₹)</span></th>
-          <th data-field="bill_date"><span class="h">Bill Date</span></th>
-          <th data-field="due_date"><span class="h">Due Date</span></th>
-          <th class="num" data-field="payment_amount"><span class="h">Last Payment (₹)</span></th>
-          <th data-field="last_pay_date"><span class="h">Last Pay Date</span></th>
+          <th data-field="sdn"><span class="h">SDN<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="sdn" data-flabel="SDN" aria-label="Filter SDN">▾</button></span></th>
+          <th data-field="consumer_no"><span class="h">Consumer No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="consumer_no" data-flabel="Consumer No" aria-label="Filter Consumer No">▾</button></span></th>
+          <th data-field="consumer_name"><span class="h">Consumer Name<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="consumer_name" data-flabel="Consumer Name" aria-label="Filter Consumer Name">▾</button></span></th>
+          <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
+          <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
+          <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
+          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
+          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
+          <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
+          <th class="num" data-field="theft_arrears"><span class="h">Theft Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="theft_arrears" data-flabel="Theft Arrears (₹)" aria-label="Filter Theft Arrears (₹)">▾</button></span></th>
+          <th class="num" data-field="litigation_arrears"><span class="h">Litigation Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="litigation_arrears" data-flabel="Litigation Arrears (₹)" aria-label="Filter Litigation Arrears (₹)">▾</button></span></th>
+          <th class="num" data-field="bill_amount"><span class="h">Last Bill (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="bill_amount" data-flabel="Last Bill (₹)" aria-label="Filter Last Bill (₹)">▾</button></span></th>
+          <th data-field="bill_date"><span class="h">Bill Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="bill_date" data-flabel="Bill Date" aria-label="Filter Bill Date">▾</button></span></th>
+          <th data-field="due_date"><span class="h">Due Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="due_date" data-flabel="Due Date" aria-label="Filter Due Date">▾</button></span></th>
+          <th class="num" data-field="payment_amount"><span class="h">Last Payment (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="payment_amount" data-flabel="Last Payment (₹)" aria-label="Filter Last Payment (₹)">▾</button></span></th>
+          <th data-field="last_pay_date"><span class="h">Last Pay Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="last_pay_date" data-flabel="Last Pay Date" aria-label="Filter Last Pay Date">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="artable"></tbody>
       </table>
@@ -454,15 +455,20 @@
 
   // One rule for the two search boxes and the column filters. skip = a column whose own filter is left out (for that column's value list).
   window.bdFlt = function (p) { try { return JSON.parse((p || dash.params()).flt || '{}') || {}; } catch (e) { return {}; } };
-  window.bdMatch = function (p, skip) {
-    const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const q = String(p.q || '').trim().toLowerCase();
-    const mq = norm(p.mq);
-    const tests = Object.entries(bdFlt(p)).filter(([c]) => c !== skip).map(([c, f]) => {
+  // Column filters of the Arrears Details list are kept apart (param aflt), so they do not change the main list.
+  window.bdAFlt = function (p) { try { return JSON.parse((p || dash.params()).aflt || '{}') || {}; } catch (e) { return {}; } };
+  window.bdFltTests = function (obj, skip) {
+    return Object.entries(obj).filter(([c]) => c !== skip).map(([c, f]) => {
       if (f && f.t) { const t = String(f.t).toLowerCase(); return (d) => String(d[c] ?? '').toLowerCase().includes(t); }
       const V = new Set((f && f.v) || []), M = new Set((f && f.m) || []);
       return (d) => { const s = String(d[c] ?? ''); return V.has(s) || (M.size > 0 && M.has(s.slice(3))); };
     });
+  };
+  window.bdMatch = function (p, skip) {
+    const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const q = String(p.q || '').trim().toLowerCase();
+    const mq = norm(p.mq);
+    const tests = bdFltTests(bdFlt(p), skip);
     return (d) => (!q || String(d.consumer_no).includes(q) || String(d.consumer_name).toLowerCase().includes(q) || String(d.village).toLowerCase().includes(q))
       && (!mq || norm(d.meter_no).includes(mq))
       && tests.every((f) => f(d));
@@ -524,11 +530,12 @@
   function allRows() { return window.bdUpload ? window.bdUpload.rows : null; }
 
   // ---------- Excel style filters ----------
-  const DATE_COLS = { connection_date: 1, pdc_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1 };
+  const DATE_COLS = { connection_date: 1, pdc_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1 };
+  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
-  const setFlt = (col, f) => { const all = bdFlt(); if (f) all[col] = f; else delete all[col]; dash.setParams({ flt: Object.keys(all).length ? JSON.stringify(all) : '' }); };
+  const fltOf = (key) => (key === 'aflt' ? bdAFlt() : bdFlt());
+  const setFlt = (col, f, key) => { key = key || 'flt'; const all = fltOf(key); if (f) all[col] = f; else delete all[col]; const n = {}; n[key] = Object.keys(all).length ? JSON.stringify(all) : ''; dash.setParams(n); };
 
   dash.draw('fbtn', (el) => {
     const f = bdFlt()[el.dataset.fcol];
@@ -537,15 +544,15 @@
       : ((f.m || []).length ? (f.m.length + ' month' + (f.m.length > 1 ? 's' : '') + ((f.v || []).length ? ' + ' + f.v.length + ' dates' : '')) : f.v.length + ' selected');
   });
   dash.onData(() => {
-    const f = bdFlt();
-    document.querySelectorAll('[data-fcol].bd-fbtn, [data-fcol].bd-hbtn').forEach((b) => b.classList.toggle('on', !!f[b.dataset.fcol]));
+    const f = bdFlt(), af = bdAFlt();
+    document.querySelectorAll('[data-fcol].bd-fbtn, [data-fcol].bd-hbtn').forEach((b) => b.classList.toggle('on', !!(b.dataset.fkey === 'aflt' ? af : f)[b.dataset.fcol]));
   });
 
   document.querySelectorAll('.bd-fbtn, .bd-hbtn').forEach((b) => b.addEventListener('click', (ev) => {
     ev.stopPropagation();
     if (!allRows()) return;
     const same = window.bdPop && window.bdPop.col === b.dataset.fcol && window.bdPop.anchor === b;
-    window.bdPop = same ? null : { col: b.dataset.fcol, label: b.dataset.flabel, anchor: b, search: '', sel: null, open: {} };
+    window.bdPop = same ? null : { col: b.dataset.fcol, label: b.dataset.flabel, anchor: b, key: b.dataset.fkey || 'flt', search: '', sel: null, open: {} };
     dash.draw('pop');
   }));
   const closePop = () => { if (window.bdPop) { window.bdPop = null; dash.draw('pop'); } };
@@ -557,16 +564,16 @@
     el.replaceChildren();
     if (!st || !rows) { el.style.display = 'none'; return; }
     el.style.display = 'flex';
-    const col = st.col, isDate = !!DATE_COLS[col];
+    const col = st.col, isDate = !!DATE_COLS[col], fk = st.key || 'flt';
     // values left after every other filter, with counts
-    const ok = bdMatch(dash.params(), col);
+    const ok = fk === 'aflt' && window.bdArBase ? window.bdArBase(col) : bdMatch(dash.params(), col);
     const counts = new Map();
     for (const d of rows) if (ok(d)) { const k = String(d[col] ?? ''); counts.set(k, (counts.get(k) || 0) + 1); }
     let values = [...counts.keys()];
     if (isDate) values.sort((a, b) => (isoOf(b) || '0').localeCompare(isoOf(a) || '0'));
     else if (NUM_COLS[col]) values.sort((a, b) => (+a) - (+b));
     else values.sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, undefined, { numeric: true })));
-    const f = bdFlt()[col];
+    const f = fltOf(fk)[col];
     if (!st.sel) {
       if (!f) st.sel = new Set(values);
       else if (f.t) { st.sel = new Set(); st.search = f.t; }
@@ -623,24 +630,24 @@
     });
     const btns = mk('div', 'row');
     const b = (txt, fn) => { const x = mk('button', 'bd-btn', txt); x.type = 'button'; x.addEventListener('click', fn); btns.append(x); };
-    b('Clear filter', () => { window.bdPop = null; setFlt(col, null); });
+    b('Clear filter', () => { window.bdPop = null; setFlt(col, null, fk); });
     b('Cancel', () => closePop());
     b('Apply', () => {
       const t = st.search.trim();
       const vs = shown();
       window.bdPop = null;
-      if (t && !vs.length) return setFlt(col, { t });
+      if (t && !vs.length) return setFlt(col, { t }, fk);
       const picked = values.filter((v) => st.sel.has(v));
-      if (picked.length === values.length && !f) return setFlt(col, null);
-      if (picked.length === values.length && !t && f && !f.t) return setFlt(col, null);
+      if (picked.length === values.length && !f) return setFlt(col, null, fk);
+      if (picked.length === values.length && !t && f && !f.t) return setFlt(col, null, fk);
       if (isDate) {
         const byM = new Map();
         values.forEach((v) => { const k = v === '' ? '#' : v.slice(3); if (!byM.has(k)) byM.set(k, []); byM.get(k).push(v); });
         const m = [], v = [];
         for (const [k, days] of byM) { const on = days.filter((x) => st.sel.has(x)); if (k !== '#' && on.length === days.length) m.push(k); else v.push(...on); }
-        return setFlt(col, { m, v });
+        return setFlt(col, { m, v }, fk);
       }
-      setFlt(col, { v: picked });
+      setFlt(col, { v: picked }, fk);
     });
     el.append(btns);
     render();
@@ -665,7 +672,7 @@
   document.querySelectorAll('#hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ flt: '' }); }));
   document.querySelectorAll('#f-reset').forEach((b) => b.addEventListener('click', () => {
     clearInputs('#q'); clearInputs('#mq'); window.bdPop = null;
-    dash.setParams({ q: '', mq: '', flt: '' });
+    dash.setParams({ q: '', mq: '', flt: '', aflt: '' });
   }));
 
   // Ledger text file upload. The file is read only in this browser and is not saved to the dashboard.
@@ -708,7 +715,7 @@
       window.bdUpload = { id: Date.now(), rows, files: info, month, year };
       showUp(null); setUploaded(true);
       window.bdPop = null;
-      dash.setParams({ src: 'upload-' + Date.now(), flt: '' });
+      dash.setParams({ src: 'upload-' + Date.now(), flt: '', aflt: '' });
       dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable');
     } catch (e) {
       showUp('up-fail');
@@ -829,7 +836,7 @@
     if (rows.length) {
       window.bdUpload = { id: 'master-' + (ix.at || Date.now()), rows, files: ix.files || [], month: ix.month || '', year: ix.year || '', drive: true, updated };
       window.bdPop = null;
-      dash.setParams({ src: 'master-' + Date.now(), flt: '' });
+      dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
     redrawAll();
   }
@@ -892,7 +899,7 @@
   document.querySelectorAll('#up-reset').forEach((b) => b.addEventListener('click', () => {
     window.bdUpload = null; setUploaded(false); showUp(null);
     window.bdPop = null;
-    dash.setParams({ src: 'none-' + Date.now(), flt: '' });
+    dash.setParams({ src: 'none-' + Date.now(), flt: '', aflt: '' });
     dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable');
   }));
 
@@ -1174,11 +1181,12 @@
     const p = dash.params();
     const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + window.bdArMin + '|' + window.bdArCycle;
     if (arMemo.key === key) return arMemo.val;
-    const ok = bdMatch(p), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0, cyc = window.bdArCycle;
+    const ok = bdMatch(p), at = bdFltTests(bdAFlt(p)), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0, cyc = window.bdArCycle;
     const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0;
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
+      if (at.length && !at.every((t) => t(d))) continue;
       const a = +d.closing_arrears || 0, t = +d.theft_arrears || 0, l = +d.litigation_arrears || 0;
       if (a > min) { nAr++; sAr += a; }
       if (t > min) { nTh++; sTh += t; }
@@ -1208,6 +1216,12 @@
       sel.value = window.bdArCycle;
     });
   }
+  // Rows the Arrears list starts from, for the values shown in a column filter (that column's own filter left out).
+  window.bdArBase = function (skip) {
+    const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdAFlt(p), skip), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0, cyc = window.bdArCycle;
+    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && mode.amt(d) > min
+      && (window.bdArMode !== 'tl' || (+d.theft_arrears || 0) > 0 || (+d.litigation_arrears || 0) > 0) && at.every((t) => t(d));
+  };
   const arRedraw = () => { dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); };
   dash.draw('archips', (el) => {
     el.replaceChildren();
@@ -1256,6 +1270,7 @@
     });
   });
   document.querySelectorAll('#ar-min').forEach((s) => s.addEventListener('change', () => { window.bdArMin = +s.value || 0; arRedraw(); }));
+  document.querySelectorAll('#ar-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ aflt: '' }); }));
   document.querySelectorAll('#ar-cycle').forEach((s) => s.addEventListener('change', () => { window.bdArCycle = s.value; arRedraw(); }));
   const arShow = (id) => ['ar-busy', 'ar-done', 'ar-fail', 'ar-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
   document.querySelectorAll('#ar-xlsx').forEach((b) => b.addEventListener('click', async () => {
