@@ -273,6 +273,7 @@
 
   <section class="bd-filters" id="filters" aria-label="Filters">
     <div class="bd-fl"><span>Subdivision (SDN)</span><button type="button" class="bd-btn bd-fbtn" data-fcol="sdn" data-flabel="Subdivision (SDN)" aria-label="Filter Subdivision (SDN)"><span data-draw="fbtn" data-fcol="sdn">—</span><span aria-hidden="true">▾</span></button></div>
+    <div class="bd-fl"><span>Billing Cycle</span><button type="button" class="bd-btn bd-fbtn" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle"><span data-draw="fbtn" data-fcol="cycle_no">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Tariff</span><button type="button" class="bd-btn bd-fbtn" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff"><span data-draw="fbtn" data-fcol="tariff">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Meter Status</span><button type="button" class="bd-btn bd-fbtn" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status"><span data-draw="fbtn" data-fcol="meter_status">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Feeder</span><button type="button" class="bd-btn bd-fbtn" data-fcol="feeder" data-flabel="Feeder" aria-label="Filter Feeder"><span data-draw="fbtn" data-fcol="feeder">—</span><span aria-hidden="true">▾</span></button></div>
@@ -283,8 +284,6 @@
 
   <section class="bd-kpis" id="kpis" data-view="main" aria-label="Key figures">
     <div class="bd-kpi click" id="kpi-consumers" role="button" tabindex="0" title="Show all tariffs in the list"><span class="k">Total Consumers</span><span class="v" data-draw="kpi" data-k="consumers">—</span><span class="u">Ledger rows matching</span></div>
-    <div class="bd-kpi" id="kpi-arrears"><span class="k">Closing Arrears</span><span class="v" data-draw="kpi" data-k="arrears_lakh">—</span><span class="u">₹ Lakh</span></div>
-    <div class="bd-kpi" id="kpi-theft"><span class="k">Theft + Litigation Arrears</span><span class="v" data-draw="kpi" data-k="theft_lit_lakh">—</span><span class="u">₹ Lakh</span></div>
   </section>
 
   <section class="bd-card" id="tariff-cards" data-view="main">
@@ -322,19 +321,34 @@
           <th data-field="address1"><span class="h">Address 1<button type="button" class="bd-hbtn" data-fcol="address1" data-flabel="Address 1" aria-label="Filter Address 1">▾</button></span></th>
           <th data-field="address2"><span class="h">Address 2<button type="button" class="bd-hbtn" data-fcol="address2" data-flabel="Address 2" aria-label="Filter Address 2">▾</button></span></th>
           <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
-          <th data-field="meter_no"><span class="h">Meter No<button type="button" class="bd-hbtn" data-fcol="meter_no" data-flabel="Meter No" aria-label="Filter Meter No">▾</button></span></th>
+          <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
+          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
+          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="location_code"><span class="h">Location Code<button type="button" class="bd-hbtn" data-fcol="location_code" data-flabel="Location Code" aria-label="Filter Location Code">▾</button></span></th>
+          <th data-field="tariff_full"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fcol="tariff_full" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
+          <th data-field="tariff"><span class="h">Tariff Short<button type="button" class="bd-hbtn" data-fcol="tariff" data-flabel="Tariff Short" aria-label="Filter Tariff Short">▾</button></span></th>
+          <th data-field="ind_type"><span class="h">Ind Type<button type="button" class="bd-hbtn" data-fcol="ind_type" data-flabel="Ind Type" aria-label="Filter Ind Type">▾</button></span></th>
+          <th data-field="seasonal_ind"><span class="h">Seasonal<button type="button" class="bd-hbtn" data-fcol="seasonal_ind" data-flabel="Seasonal" aria-label="Filter Seasonal">▾</button></span></th>
+          <th class="num" data-field="contract_load_kw"><span class="h">Contract Load (kW)<button type="button" class="bd-hbtn" data-fcol="contract_load_kw" data-flabel="Contract Load (kW)" aria-label="Filter Contract Load (kW)">▾</button></span></th>
+          <th class="num" data-field="contract_demand"><span class="h">Contract Demand<button type="button" class="bd-hbtn" data-fcol="contract_demand" data-flabel="Contract Demand" aria-label="Filter Contract Demand">▾</button></span></th>
+          <th data-field="phase"><span class="h">Phase<button type="button" class="bd-hbtn" data-fcol="phase" data-flabel="Phase" aria-label="Filter Phase">▾</button></span></th>
           <th data-field="connection_date"><span class="h">Connection Date<button type="button" class="bd-hbtn" data-fcol="connection_date" data-flabel="Connection Date" aria-label="Filter Connection Date">▾</button></span></th>
-          <th data-field="census_code"><span class="h">Census Code<button type="button" class="bd-hbtn" data-fcol="census_code" data-flabel="Census Code" aria-label="Filter Census Code">▾</button></span></th>
-          <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
+          <th data-field="pdc_date"><span class="h">PDC Date<button type="button" class="bd-hbtn" data-fcol="pdc_date" data-flabel="PDC Date" aria-label="Filter PDC Date">▾</button></span></th>
+          <th data-field="status"><span class="h">Status<button type="button" class="bd-hbtn" data-fcol="status" data-flabel="Status" aria-label="Filter Status">▾</button></span></th>
+          <th class="num" data-field="sd_amount"><span class="h">SD Amount (₹)<button type="button" class="bd-hbtn" data-fcol="sd_amount" data-flabel="SD Amount (₹)" aria-label="Filter SD Amount (₹)">▾</button></span></th>
+          <th data-field="sd_receipt_date"><span class="h">SD Receipt Date<button type="button" class="bd-hbtn" data-fcol="sd_receipt_date" data-flabel="SD Receipt Date" aria-label="Filter SD Receipt Date">▾</button></span></th>
+          <th data-field="sd_receipt_no"><span class="h">SD Receipt No<button type="button" class="bd-hbtn" data-fcol="sd_receipt_no" data-flabel="SD Receipt No" aria-label="Filter SD Receipt No">▾</button></span></th>
+          <th data-field="feeder"><span class="h">Feeder Name<button type="button" class="bd-hbtn" data-fcol="feeder" data-flabel="Feeder Name" aria-label="Filter Feeder Name">▾</button></span></th>
+          <th data-field="feeder_code"><span class="h">Feeder Code<button type="button" class="bd-hbtn" data-fcol="feeder_code" data-flabel="Feeder Code" aria-label="Filter Feeder Code">▾</button></span></th>
           <th data-field="feeder_no"><span class="h">Feeder No<button type="button" class="bd-hbtn" data-fcol="feeder_no" data-flabel="Feeder No" aria-label="Filter Feeder No">▾</button></span></th>
-          <th data-field="feeder"><span class="h">Feeder<button type="button" class="bd-hbtn" data-fcol="feeder" data-flabel="Feeder" aria-label="Filter Feeder">▾</button></span></th>
+          <th data-field="pole_code"><span class="h">Pole Code<button type="button" class="bd-hbtn" data-fcol="pole_code" data-flabel="Pole Code" aria-label="Filter Pole Code">▾</button></span></th>
           <th data-field="trans_location"><span class="h">Trans Location<button type="button" class="bd-hbtn" data-fcol="trans_location" data-flabel="Trans Location" aria-label="Filter Trans Location">▾</button></span></th>
+          <th data-field="meter_no"><span class="h">Meter No<button type="button" class="bd-hbtn" data-fcol="meter_no" data-flabel="Meter No" aria-label="Filter Meter No">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
+          <th data-field="census_code"><span class="h">Census Code<button type="button" class="bd-hbtn" data-fcol="census_code" data-flabel="Census Code" aria-label="Filter Census Code">▾</button></span></th>
           <th data-field="solar"><span class="h">Solar<button type="button" class="bd-hbtn" data-fcol="solar" data-flabel="Solar" aria-label="Filter Solar">▾</button></span></th>
-          <th class="num" data-field="contract_load_kw"><span class="h">Load (kW)<button type="button" class="bd-hbtn" data-fcol="contract_load_kw" data-flabel="Load (kW)" aria-label="Filter Load (kW)">▾</button></span></th>
           <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
           <th class="num" data-field="theft_litigation_arrears"><span class="h">Theft + Litigation (₹)<button type="button" class="bd-hbtn" data-fcol="theft_litigation_arrears" data-flabel="Theft + Litigation (₹)" aria-label="Filter Theft + Litigation (₹)">▾</button></span></th>
-          <th data-field="pdc_date"><span class="h">PDC Date<button type="button" class="bd-hbtn" data-fcol="pdc_date" data-flabel="PDC Date" aria-label="Filter PDC Date">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="restable"></tbody>
       </table>
@@ -428,7 +442,7 @@
 
   <details class="bd-note" id="notes">
     <summary>About the data and filters</summary>
-    <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Arrears = CLOSING_ARREARS (the Closing Arrears card adds only positive arrears; credit balances are not subtracted). Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
+    <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Arrears = CLOSING_ARREARS (arrears totals add only positive arrears; credit balances are not subtracted). Billing Cycle = CYCLE_NO, Tariff = TARRIF, Tariff Short = TARRIF_SHORT; the other list columns use the LDG field of the same name. Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
     <p>Upload LDG text file: choose one or more ledger text exports (for example 034LDG102026.txt, '|' separated with a header row). Several subdivision files can be chosen together. The file is read only in your browser and is not saved to the dashboard, so after a page reload it has to be uploaded again.</p>
     <p>Consumer search matches any part of the consumer number, name or village. Meter search ignores spaces, dashes, dots and capital letters, so "mgvcl1880351", "MGVCL_1880351" and "1880351" all find the same meter. Filters work like Excel: press ▾ on a filter or column, tick one or more values, and press Apply. Type in the filter search box to narrow the list. If nothing in the list matches what you typed, Apply keeps every value that contains the typed text. Connection Date and PDC Date are grouped by month: tick a whole month, or open it with ▸ and tick single dates. Filters on different columns work together.</p>
   </details>
@@ -451,6 +465,8 @@
       theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), cyc: ix('CYCLE_NO'), route: ix('ROUTE_CODE'), book: ix('BOOK_NO'), bamt: ix('BILL_AMOUNT'), pamt: ix('PAYMENT_AMOUNT'), lpd: ix('LAST_PAYDATE'), bdt: ix('BILL_DATE'), ddt: ix('DUE_DATE'), meter: ix('METER_NO'),
       a1: ix('ADDRESS1'), a2: ix('ADDRESS2'), cen: ix('CENCUS_CODE') >= 0 ? ix('CENCUS_CODE') : ix('CENSUS_CODE'), tl: ix('TRANS_LOCATION'),
       cd: ix('CONNECTION_DATE'), pdc: ix('PDC_DATE'), fno: ix('FEEDER_NO'),
+      loc: ix('LOCATION_CODE'), tfull: ix('TARRIF'), ind: ix('IND_TYPE'), seas: ix('SEASONAL_IND'), cdem: ix('CONTRACT_DEMAND'), ph: ix('PHASE'), st: ix('STATUS'),
+      sda: ix('SD_AMOUNT'), sdd: ix('SD_AMOUNT_RECEIPT_DATE'), sdn2: ix('SD_AMOUNT_RECEIPT_NO'), fcode: ix('FEEDER_CODE'), pole: ix('POLE_CODE'),
       month: ix('MONTH'), year: ix('YEAR')
     };
     const sp = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -471,7 +487,10 @@
         cycle_no: sp(g(I.cyc)), route_code: sp(g(I.route)), book_no: sp(g(I.book)), bill_amount: Math.round(num(g(I.bamt))), payment_amount: Math.round(num(g(I.pamt))),
         last_pay_date: dmy(g(I.lpd)), bill_date: dmy(g(I.bdt)), due_date: dmy(g(I.ddt)), theft_litigation_arrears: Math.round(num(g(I.theft)) + num(g(I.lit))), meter_no: sp(g(I.meter)),
         address1: sp(g(I.a1)), address2: sp(g(I.a2)), census_code: sp(g(I.cen)), trans_location: sp(g(I.tl)),
-        connection_date: dmy(g(I.cd)), pdc_date: dmy(g(I.pdc)), feeder_no: sp(g(I.fno))
+        connection_date: dmy(g(I.cd)), pdc_date: dmy(g(I.pdc)), feeder_no: sp(g(I.fno)),
+        location_code: sp(g(I.loc)), tariff_full: sp(g(I.tfull)), ind_type: sp(g(I.ind)), seasonal_ind: sp(g(I.seas)), contract_demand: Math.round(num(g(I.cdem)) * 100) / 100,
+        phase: sp(g(I.ph)), status: sp(g(I.st)), sd_amount: Math.round(num(g(I.sda)) * 100) / 100, sd_receipt_date: dmy(g(I.sdd)), sd_receipt_no: sp(g(I.sdn2)),
+        feeder_code: sp(g(I.fcode)), pole_code: sp(g(I.pole))
       });
     }
     if (!rows.length) throw new Error('norows');
@@ -537,26 +556,41 @@
     ['address1', 'Address 1', 't', 74, 26],
     ['address2', 'Address 2', 't', 62, 22],
     ['village', 'Village', 't', 52, 18],
-    ['meter_no', 'Meter No', 't', 60, 20],
+    ['cycle_no', 'Billing Cycle', 't', 0, 10],
+    ['route_code', 'Route Code', 't', 0, 10],
+    ['book_no', 'Book No', 't', 0, 9],
+    ['location_code', 'Location Code', 't', 0, 12],
+    ['tariff_full', 'Tariff', 't', 0, 10],
+    ['tariff', 'Tariff', 't', 24, 10, 'Tariff Short'],
+    ['ind_type', 'Ind Type', 't', 0, 9],
+    ['seasonal_ind', 'Seasonal', 't', 0, 9],
+    ['contract_load_kw', 'Load (kW)', 'n', 26, 10, 'Contract Load (kW)'],
+    ['contract_demand', 'Contract Demand', 'n', 0, 12],
+    ['phase', 'Phase', 't', 0, 7],
     ['connection_date', 'Conn Date', 't', 40, 14, 'Connection Date'],
-    ['census_code', 'Census Code', 't', 36, 12],
-    ['tariff', 'Tariff', 't', 24, 8],
+    ['pdc_date', 'PDC Date', 't', 40, 13],
+    ['status', 'Status', 't', 0, 8],
+    ['sd_amount', 'SD Amount', 'n', 0, 12, 'SD Amount (Rs)'],
+    ['sd_receipt_date', 'SD Receipt Date', 't', 0, 14],
+    ['sd_receipt_no', 'SD Receipt No', 't', 0, 14],
+    ['feeder', 'Feeder', 't', 66, 24, 'Feeder Name'],
+    ['feeder_code', 'Feeder Code', 't', 0, 11],
     ['feeder_no', 'Fdr No', 't', 20, 9, 'Feeder No'],
-    ['feeder', 'Feeder', 't', 66, 24],
+    ['pole_code', 'Pole Code', 't', 0, 11],
     ['trans_location', 'Trans Loc', 't', 34, 13, 'Trans Location'],
+    ['meter_no', 'Meter No', 't', 60, 20],
     ['meter_status', 'Mtr St', 't', 22, 10, 'Meter Status'],
+    ['census_code', 'Census Code', 't', 36, 12],
     ['solar', 'Solar', 't', 18, 7],
-    ['contract_load_kw', 'Load (kW)', 'n', 26, 10],
     ['closing_arrears', 'Arrears (Rs)', 'n', 38, 16, 'Arrears (Rs)'],
-    ['theft_litigation_arrears', 'Theft+Lit (Rs)', 'n', 38, 18, 'Theft + Litigation (Rs)'],
-    ['pdc_date', 'PDC Date', 't', 40, 13]
+    ['theft_litigation_arrears', 'Theft+Lit (Rs)', 'n', 38, 18, 'Theft + Litigation (Rs)']
   ];
 
   function allRows() { return window.bdUpload ? window.bdUpload.rows : null; }
 
   // ---------- Excel style filters ----------
-  const DATE_COLS = { connection_date: 1, pdc_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, pend_arrears: 1 };
+  const DATE_COLS = { connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1 };
+  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, pend_arrears: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
   const fltOf = (key) => (key === 'aflt' ? bdAFlt() : bdFlt());
@@ -749,7 +783,8 @@
   // Division master store (Supabase Storage, bucket "ledger"): master/index.json lists gzip parts of the used columns.
   const SB = { url: String(window.BD_SUPABASE_URL || '').replace(/\/+$/, ''), key: window.BD_SUPABASE_KEY || '', bucket: 'ledger' };
   const SB_KEEP = ['MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
-    'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'CYCLE_NO', 'ROUTE_CODE', 'BOOK_NO', 'BILL_AMOUNT', 'PAYMENT_AMOUNT', 'LAST_PAYDATE', 'BILL_DATE', 'DUE_DATE', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE'];
+    'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'CYCLE_NO', 'ROUTE_CODE', 'BOOK_NO', 'BILL_AMOUNT', 'PAYMENT_AMOUNT', 'LAST_PAYDATE', 'BILL_DATE', 'DUE_DATE', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE',
+    'LOCATION_CODE', 'IND_TYPE', 'SEASONAL_IND', 'CONTRACT_DEMAND', 'PHASE', 'STATUS', 'SD_AMOUNT', 'SD_AMOUNT_RECEIPT_DATE', 'SD_AMOUNT_RECEIPT_NO', 'FEEDER_CODE', 'POLE_CODE'];
   const qs = (id) => [...document.querySelectorAll('#' + id)];
   const showOnly = (ids, on) => ids.forEach((s) => qs(s).forEach((e) => { e.hidden = s !== on; }));
   const sbStore = {
@@ -1088,6 +1123,7 @@
   }
 
   function makePdf(rows, filterText) {
+    const bdCols = window.bdCols.filter((c) => c[3] > 0); // PDF keeps the shorter column set so it fits A4
     const W = 842, H = 595, M = 24, fs = 6.5, lh = 10, top = H - M;
     const scale = (W - 2 * M) / bdCols.reduce((a, c) => a + c[3], 0);
     const xs = []; let x = M; bdCols.forEach((c) => { xs.push(x); x += c[3] * scale; });
