@@ -201,7 +201,11 @@
   .bd-tab.on { background: linear-gradient(120deg, #0b4f9c, #0a7a8c); color: #fff; box-shadow: 0 2px 8px rgba(11,79,156,.3); }
   .bd-tab:focus-visible { outline: 2px solid var(--bd-brand); outline-offset: 2px; }
   .bd-archips { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-sm); }
-  .bd-archip { background: var(--bd-zebra); border: 1px solid var(--color-border-line); border-left: 4px solid var(--ac, var(--bd-brand)); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  button.bd-archip { font: inherit; text-align: left; cursor: pointer; color: inherit; }
+  .bd-archip:hover { transform: translateY(-2px); box-shadow: var(--bd-shadow); }
+  .bd-archip.on { background: var(--ac); border-color: var(--ac); }
+  .bd-archip.on .k, .bd-archip.on .v, .bd-archip.on .u { color: #fff; }
+  .bd-archip { transition: transform .12s ease, box-shadow .12s ease; background: var(--bd-zebra); border: 1px solid var(--color-border-line); border-left: 4px solid var(--ac, var(--bd-brand)); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .bd-archip .k { font-size: 12px; color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
   .bd-archip .v { font-size: 22px; font-weight: 600; color: var(--ac, var(--bd-brand)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .bd-archip .u { font-size: 11px; color: var(--color-fg-muted); }
@@ -338,14 +342,17 @@
     <div class="bd-listbar">
       <div>
         <h2>Arrears Details</h2>
-        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above apply here too. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
+        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above apply here too. Press a box to list those consumers. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
       </div>
       <div class="bd-actions">
-        <label class="bd-armode" for="ar-mode">Show
-          <select id="ar-mode">
-            <option value="pos">Consumers with arrears (above ₹0)</option>
-            <option value="tl">Consumers with theft or litigation arrears</option>
-            <option value="all">All matching consumers</option>
+        <label class="bd-armode" for="ar-min">Arrears above
+          <select id="ar-min">
+            <option value="0">₹0 (all with arrears)</option>
+            <option value="2000">₹2,000</option>
+            <option value="5000">₹5,000</option>
+            <option value="10000">₹10,000</option>
+            <option value="15000">₹15,000</option>
+            <option value="25000">₹25,000</option>
           </select>
         </label>
         <button type="button" id="ar-xlsx" class="bd-btn">Export Excel</button>
@@ -356,7 +363,7 @@
       </div>
     </div>
     <div class="bd-archips" data-draw="archips"></div>
-    <p class="bd-msg" data-draw="armsg">—</p>
+    <p class="bd-msg" id="ar-list" data-draw="armsg">—</p>
     <div class="bd-tablewrap">
       <table class="bd-table">
         <thead><tr>
@@ -1145,56 +1152,67 @@
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13]
   ];
-  window.bdArMode = 'pos';
+  // Card picked (which consumers the table lists) and the "Arrears above" amount.
+  window.bdArMode = 'pos'; window.bdArMin = 0;
+  const AR_MODES = {
+    pos: { label: 'consumers with arrears', amt: (d) => +d.closing_arrears || 0 },
+    theft: { label: 'consumers with theft arrears', amt: (d) => +d.theft_arrears || 0 },
+    lit: { label: 'consumers with litigation arrears', amt: (d) => +d.litigation_arrears || 0 },
+    tl: { label: 'theft / litigation cases', amt: (d) => (+d.theft_arrears || 0) + (+d.litigation_arrears || 0) }
+  };
   let arMemo = { key: null };
   function arCompute() {
     const u = window.bdUpload;
     if (!u) return null;
     const p = dash.params();
-    const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode;
+    const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + window.bdArMin;
     if (arMemo.key === key) return arMemo.val;
-    const ok = bdMatch(p), mode = window.bdArMode;
-    const rows = []; let nAr = 0, sAr = 0, sTh = 0, sLi = 0, nTL = 0;
+    const ok = bdMatch(p), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0;
+    const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0;
     for (const d of u.rows) {
       if (!ok(d)) continue;
       const a = +d.closing_arrears || 0, t = +d.theft_arrears || 0, l = +d.litigation_arrears || 0;
-      if (a > 0) { nAr++; sAr += a; }
-      if (t > 0) sTh += t;
-      if (l > 0) sLi += l;
-      if (t > 0 || l > 0) nTL++;
-      if (mode === 'pos' ? a > 0 : mode === 'tl' ? (t > 0 || l > 0) : true) rows.push(d);
+      if (a > min) { nAr++; sAr += a; }
+      if (t > min) { nTh++; sTh += t; }
+      if (l > min) { nLi++; sLi += l; }
+      if (t + l > min && (t > 0 || l > 0)) nTL++;
+      if (mode.amt(d) > min && (window.bdArMode !== 'tl' || t > 0 || l > 0)) rows.push(d);
     }
-    if (mode === 'tl') rows.sort((x, y) => ((+y.theft_arrears || 0) + (+y.litigation_arrears || 0)) - ((+x.theft_arrears || 0) + (+x.litigation_arrears || 0)));
-    else rows.sort((x, y) => (+y.closing_arrears || 0) - (+x.closing_arrears || 0));
+    rows.sort((x, y) => mode.amt(y) - mode.amt(x));
     const hasField = u.rows.length ? ('cycle_no' in u.rows[0] && 'closing_arrears' in u.rows[0]) : true;
-    const val = { rows, nAr, sAr, sTh, sLi, nTL, hasField };
+    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, hasField, min };
     arMemo = { key, val };
     return val;
   }
+  const arRedraw = () => { dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); };
   dash.draw('archips', (el) => {
     el.replaceChildren();
     const c = arCompute();
     if (!c) return;
-    const chip = (k, v, u, color) => {
-      const d = document.createElement('div'); d.className = 'bd-archip'; d.style.setProperty('--ac', color);
+    const above = c.min ? 'above ₹' + bdFmt.int(c.min) : 'above ₹0';
+    const chip = (mode, k, v, u, color) => {
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'bd-archip' + (window.bdArMode === mode ? ' on' : ''); d.style.setProperty('--ac', color);
+      d.setAttribute('aria-pressed', window.bdArMode === mode ? 'true' : 'false'); d.title = 'Show these consumers in the list';
       const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
       const b = document.createElement('span'); b.className = 'v'; b.textContent = v;
       const x = document.createElement('span'); x.className = 'u'; x.textContent = u;
-      d.append(a, b, x); el.append(d);
+      d.append(a, b, x);
+      d.addEventListener('click', () => { window.bdArMode = mode; arRedraw(); document.querySelectorAll('#ar-list').forEach((t) => t.scrollIntoView({ behavior: 'smooth', block: 'start' })); });
+      el.append(d);
     };
-    chip('Consumers with arrears', bdFmt.int(c.nAr), 'Arrears above ₹0', '#0b4f9c');
-    chip('Total arrears', bdFmt.lakh(c.sAr / 1e5), '₹ Lakh (positive arrears only)', '#7c3aed');
-    chip('Average arrears', bdFmt.int(c.nAr ? c.sAr / c.nAr : 0), '₹ per consumer with arrears', '#0a7a8c');
-    chip('Theft arrears', bdFmt.lakh(c.sTh / 1e5), '₹ Lakh', '#c2410c');
-    chip('Litigation arrears', bdFmt.lakh(c.sLi / 1e5), '₹ Lakh', '#be185d');
-    chip('Theft / litigation cases', bdFmt.int(c.nTL), 'Consumers', '#b45309');
+    chip('pos', 'Consumers with arrears', bdFmt.int(c.nAr), 'Arrears ' + above, '#0b4f9c');
+    chip('pos', 'Total arrears', bdFmt.lakh(c.sAr / 1e5), '₹ Lakh, arrears ' + above, '#7c3aed');
+    chip('pos', 'Average arrears', bdFmt.int(c.nAr ? c.sAr / c.nAr : 0), '₹ per consumer, arrears ' + above, '#0a7a8c');
+    chip('theft', 'Theft arrears', bdFmt.lakh(c.sTh / 1e5), '₹ Lakh · ' + bdFmt.int(c.nTh) + ' consumers', '#c2410c');
+    chip('lit', 'Litigation arrears', bdFmt.lakh(c.sLi / 1e5), '₹ Lakh · ' + bdFmt.int(c.nLi) + ' consumers', '#be185d');
+    chip('tl', 'Theft / litigation cases', bdFmt.int(c.nTL), 'Consumers', '#b45309');
   });
   dash.draw('armsg', (el) => {
     const c = arCompute();
     if (!c) { el.textContent = 'Arrears details show here once the master file is loaded.'; return; }
-    const n = c.rows.length;
+    const n = c.rows.length, what = (AR_MODES[window.bdArMode] || AR_MODES.pos).label + (c.min ? ' above ₹' + bdFmt.int(c.min) : '');
     el.textContent = (!c.hasField ? 'Note: upload the master file again to fill the arrears, billing cycle, route and payment columns. ' : '')
-      + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + ' consumers. Use Export Excel for the full list.' : 'Showing all ' + bdFmt.int(n) + ' consumers.');
+      + 'List: ' + what + '. ' + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '. Use Export Excel for the full list.' : 'Showing all ' + bdFmt.int(n) + '.');
   });
   dash.draw('artable', (tb) => {
     tb.replaceChildren();
@@ -1212,7 +1230,7 @@
       tb.append(tr);
     });
   });
-  document.querySelectorAll('#ar-mode').forEach((s) => s.addEventListener('change', () => { window.bdArMode = s.value; dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); }));
+  document.querySelectorAll('#ar-min').forEach((s) => s.addEventListener('change', () => { window.bdArMin = +s.value || 0; arRedraw(); }));
   const arShow = (id) => ['ar-busy', 'ar-done', 'ar-fail', 'ar-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
   document.querySelectorAll('#ar-xlsx').forEach((b) => b.addEventListener('click', async () => {
     const c = arCompute();
