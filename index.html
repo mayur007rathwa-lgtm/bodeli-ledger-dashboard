@@ -415,6 +415,7 @@
           <th data-field="last_pay_date"><span class="h">Last Pay Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="last_pay_date" data-flabel="Last Pay Date" aria-label="Filter Last Pay Date">▾</button></span></th>
           <th class="num" data-field="lp_amt"><span class="h">Latest Payment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_amt" data-flabel="Latest Payment Amt (₹)" aria-label="Filter Latest Payment Amt">▾</button></span></th>
           <th data-field="lp_date"><span class="h">Latest Payment Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_date" data-flabel="Latest Payment Date" aria-label="Filter Latest Payment Date">▾</button></span></th>
+          <th class="num" data-field="pend_arrears"><span class="h">Pending Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="pend_arrears" data-flabel="Pending Arrears (₹)" aria-label="Filter Pending Arrears">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="artable"></tbody>
       </table>
@@ -553,7 +554,7 @@
 
   // ---------- Excel style filters ----------
   const DATE_COLS = { connection_date: 1, pdc_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1 };
+  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, pend_arrears: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
   const fltOf = (key) => (key === 'aflt' ? bdAFlt() : bdFlt());
@@ -1188,7 +1189,7 @@
     ['book_no', 'Book No', 't', 0, 9], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
-    ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14]
+    ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16]
   ];
   // Card picked (which consumers the table lists) and the "Arrears above" amount.
   window.bdArMode = 'pos'; window.bdArMin = 0; window.bdArCycle = '';
@@ -1196,8 +1197,11 @@
     pos: { label: 'consumers with arrears', amt: (d) => +d.closing_arrears || 0 },
     theft: { label: 'consumers with theft arrears', amt: (d) => +d.theft_arrears || 0 },
     lit: { label: 'consumers with litigation arrears', amt: (d) => +d.litigation_arrears || 0 },
-    tl: { label: 'theft / litigation cases', amt: (d) => (+d.theft_arrears || 0) + (+d.litigation_arrears || 0) }
+    tl: { label: 'theft / litigation cases', amt: (d) => (+d.theft_arrears || 0) + (+d.litigation_arrears || 0), keep: (d, min) => ((+d.theft_arrears || 0) > 0 || (+d.litigation_arrears || 0) > 0) && (+d.theft_arrears || 0) + (+d.litigation_arrears || 0) > min },
+    paid: { label: 'consumers who paid (latest payment)', amt: (d) => +d.lp_amt || 0, keep: (d, min) => (+d.lp_amt || 0) > 0 && (+d.closing_arrears || 0) > min },
+    pend: { label: 'consumers with pending arrears', amt: (d) => +d.pend_arrears || 0 }
   };
+  const arKeep = (mode, d, min) => (mode.keep ? mode.keep(d, min) : mode.amt(d) > min);
   let arMemo = { key: null };
   function arCompute() {
     const u = window.bdUpload;
@@ -1206,7 +1210,7 @@
     const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + window.bdArMin + '|' + window.bdArCycle;
     if (arMemo.key === key) return arMemo.val;
     const ok = bdMatch(p), at = bdFltTests(bdAFlt(p)), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0, cyc = window.bdArCycle;
-    const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0;
+    const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0, nPd = 0, sPd = 0, nPe = 0, sPe = 0;
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
@@ -1216,11 +1220,14 @@
       if (t > min) { nTh++; sTh += t; }
       if (l > min) { nLi++; sLi += l; }
       if (t + l > min && (t > 0 || l > 0)) nTL++;
-      if (mode.amt(d) > min && (window.bdArMode !== 'tl' || t > 0 || l > 0)) rows.push(d);
+      const pd = +d.lp_amt || 0, pe = d.pend_arrears == null ? a : +d.pend_arrears || 0;
+      if (pd > 0 && a > min) { nPd++; sPd += pd; }
+      if (pe > min) { nPe++; sPe += pe; }
+      if (arKeep(mode, d, min)) rows.push(d);
     }
     rows.sort((x, y) => mode.amt(y) - mode.amt(x));
     const hasField = u.rows.length ? ('cycle_no' in u.rows[0] && 'closing_arrears' in u.rows[0]) : true;
-    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, hasField, min, cyc };
+    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, nPd, sPd, nPe, sPe, hasField, min, cyc };
     arMemo = { key, val };
     return val;
   }
@@ -1243,8 +1250,7 @@
   // Rows the Arrears list starts from, for the values shown in a column filter (that column's own filter left out).
   window.bdArBase = function (skip) {
     const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdAFlt(p), skip), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, min = +window.bdArMin || 0, cyc = window.bdArCycle;
-    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && mode.amt(d) > min
-      && (window.bdArMode !== 'tl' || (+d.theft_arrears || 0) > 0 || (+d.litigation_arrears || 0) > 0) && at.every((t) => t(d));
+    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && arKeep(mode, d, min) && at.every((t) => t(d));
   };
   const arRedraw = () => { dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); };
   dash.draw('archips', (el) => {
@@ -1269,6 +1275,9 @@
     chip('theft', 'Theft arrears', bdFmt.lakh(c.sTh / 1e5), '₹ Lakh · ' + bdFmt.int(c.nTh) + ' consumers', '#c2410c');
     chip('lit', 'Litigation arrears', bdFmt.lakh(c.sLi / 1e5), '₹ Lakh · ' + bdFmt.int(c.nLi) + ' consumers', '#be185d');
     chip('tl', 'Theft / litigation cases', bdFmt.int(c.nTL), 'Consumers', '#b45309');
+    const havePay = !!window.bdPay;
+    chip('paid', 'Latest payments', bdFmt.lakh(c.sPd / 1e5), havePay ? '₹ Lakh · ' + bdFmt.int(c.nPd) + ' consumers paid' : 'Upload the payment file', '#15803d');
+    chip('pend', 'Pending arrears', bdFmt.lakh(c.sPe / 1e5), '₹ Lakh · ' + bdFmt.int(c.nPe) + ' consumers' + (c.min ? ' above ₹' + bdFmt.int(c.min) : '') + ' (Arrears − Latest paid)', '#b91c1c');
   });
   dash.draw('armsg', (el) => {
     const c = arCompute();
@@ -1286,7 +1295,7 @@
       bdArCols.forEach(([k, , type]) => {
         const td = document.createElement('td');
         if (k === 'sr') td.textContent = i + 1;
-        else if (type === 'n') { td.textContent = d[k] == null ? '' : k === 'lp_amt' ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
+        else if (type === 'n') { td.textContent = d[k] == null ? '' : (k === 'lp_amt' || k === 'pend_arrears') ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
         else td.textContent = d[k] ?? '';
         tr.append(td);
       });
@@ -1425,6 +1434,7 @@
       const e = pay && pay.map.get(d.consumer_no);
       if (e) { d.lp_amt = e.amt; d.lp_date = isoToDmy(e.iso); d.lp_total = e.total; d.lp_n = e.n; hit++; }
       else { d.lp_amt = null; d.lp_date = ''; d.lp_total = null; d.lp_n = null; }
+      d.pend_arrears = Math.round(((+d.closing_arrears || 0) - (+d.lp_amt || 0)) * 100) / 100;
     }
     u.payHit = hit;
   }
@@ -1501,7 +1511,7 @@
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
     ['book_no', 'Book No', 't', 0, 9], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
-    ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
+    ['lp_date', 'Latest Payment Date', 't', 0, 14], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
   ];
   const PR = ['pay-rbusy', 'pay-rdone', 'pay-rfail', 'pay-rnone'];
   const prShow = (id) => PR.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
