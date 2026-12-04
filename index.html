@@ -195,6 +195,11 @@
   .bd-table tbody tr:nth-child(even) td { background: var(--bd-zebra); }
   .bd-table tbody tr:hover td { background: color-mix(in srgb, var(--bd-brand) 9%, var(--bd-card)); }
   .bd-note summary { cursor: pointer; color: var(--bd-brand); font-weight: 600; }
+  .bd-tabs { display: flex; gap: 6px; padding: 6px; background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 12px; box-shadow: var(--bd-shadow); position: sticky; top: 8px; z-index: 5; overflow-x: auto; }
+  .bd-tab { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 9px; background: transparent; color: var(--color-fg-muted); cursor: pointer; white-space: nowrap; flex: 1 1 0; }
+  .bd-tab:hover { color: var(--bd-brand); background: var(--bd-zebra); }
+  .bd-tab.on { background: linear-gradient(120deg, #0b4f9c, #0a7a8c); color: #fff; box-shadow: 0 2px 8px rgba(11,79,156,.3); }
+  .bd-tab:focus-visible { outline: 2px solid var(--bd-brand); outline-offset: 2px; }
   .bd-archips { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-sm); }
   .bd-archip { background: var(--bd-zebra); border: 1px solid var(--color-border-line); border-left: 4px solid var(--ac, var(--bd-brand)); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .bd-archip .k { font-size: 12px; color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
@@ -245,6 +250,11 @@
     <span class="bd-status bad" id="up-fail" hidden>This file could not be read. Upload the LDG text export with the header row (MONTH|YEAR|…|CONSUMER_NO|…).</span>
   </section>
 
+  <nav class="bd-tabs" id="tabs" role="tablist" aria-label="Dashboard views">
+    <button type="button" class="bd-tab on" role="tab" data-tab="main" aria-selected="true">Consumer Dashboard</button>
+    <button type="button" class="bd-tab" role="tab" data-tab="arrears" aria-selected="false">Arrears Details</button>
+  </nav>
+
   <div class="bd-searches" id="search">
     <label class="bd-search" for="q">Search consumer
       <input type="search" id="q" name="q" autocomplete="off" placeholder="Consumer number, name or village">
@@ -264,19 +274,19 @@
     <button type="button" id="f-reset" class="bd-btn">Clear all search and filters</button>
   </section>
 
-  <section class="bd-kpis" id="kpis" aria-label="Key figures">
+  <section class="bd-kpis" id="kpis" data-view="main" aria-label="Key figures">
     <div class="bd-kpi click" id="kpi-consumers" role="button" tabindex="0" title="Show all tariffs in the list"><span class="k">Total Consumers</span><span class="v" data-draw="kpi" data-k="consumers">—</span><span class="u">Ledger rows matching</span></div>
     <div class="bd-kpi" id="kpi-arrears"><span class="k">Closing Arrears</span><span class="v" data-draw="kpi" data-k="arrears_lakh">—</span><span class="u">₹ Lakh</span></div>
     <div class="bd-kpi" id="kpi-theft"><span class="k">Theft + Litigation Arrears</span><span class="v" data-draw="kpi" data-k="theft_lit_lakh">—</span><span class="u">₹ Lakh</span></div>
   </section>
 
-  <section class="bd-card" id="tariff-cards">
+  <section class="bd-card" id="tariff-cards" data-view="main">
     <h2>Consumers by Tariff</h2>
     <p class="sub">Press a tariff card to show only that tariff in the Consumer List. Press it again to remove it. You can pick more than one card.</p>
     <div class="bd-tcards" data-draw="tcards" role="group" aria-label="Tariff cards"></div>
   </section>
 
-  <section class="bd-card" id="results">
+  <section class="bd-card" id="results" data-view="main">
     <div class="bd-listbar">
       <div>
         <h2>Consumer List</h2>
@@ -324,11 +334,11 @@
     </div>
   </section>
 
-  <section class="bd-card" id="arrears">
+  <section class="bd-card" id="arrears" data-view="arrears" hidden>
     <div class="bd-listbar">
       <div>
         <h2>Arrears Details</h2>
-        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of the consumers that match the search and filters above. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
+        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above apply here too. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="ar-mode">Show
@@ -1216,6 +1226,16 @@
       arShow('ar-done');
     } catch (e) { arShow('ar-fail'); } finally { b.disabled = false; }
   }));
+</script>
+<script>
+  // ---------- Tabs: Consumer Dashboard | Arrears Details (search, filters and ledger data are shared) ----------
+  function bdShowTab(name) {
+    document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
+    document.querySelectorAll('.bd-tab').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    try { history.replaceState(null, '', name === 'arrears' ? '#arrears' : '#'); } catch (e) { /* file view */ }
+  }
+  document.querySelectorAll('.bd-tab').forEach((b) => b.addEventListener('click', () => bdShowTab(b.dataset.tab)));
+  bdShowTab(location.hash === '#arrears' ? 'arrears' : 'main');
 </script>
 <script>window.__bdRunAll();</script>
 </body>
