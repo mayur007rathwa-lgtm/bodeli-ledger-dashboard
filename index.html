@@ -195,6 +195,14 @@
   .bd-table tbody tr:nth-child(even) td { background: var(--bd-zebra); }
   .bd-table tbody tr:hover td { background: color-mix(in srgb, var(--bd-brand) 9%, var(--bd-card)); }
   .bd-note summary { cursor: pointer; color: var(--bd-brand); font-weight: 600; }
+  .bd-archips { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-sm); }
+  .bd-archip { background: var(--bd-zebra); border: 1px solid var(--color-border-line); border-left: 4px solid var(--ac, var(--bd-brand)); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bd-archip .k { font-size: 12px; color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .bd-archip .v { font-size: 22px; font-weight: 600; color: var(--ac, var(--bd-brand)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bd-archip .u { font-size: 11px; color: var(--color-fg-muted); }
+  .bd-armode { display: flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-armode select { font: inherit; font-size: 14px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+  #ar-xlsx { background: #15803d; border-color: #15803d; color: #fff; }
 </style>
 
 <div class="bd" lang="en">
@@ -316,6 +324,56 @@
     </div>
   </section>
 
+  <section class="bd-card" id="arrears">
+    <div class="bd-listbar">
+      <div>
+        <h2>Arrears Details</h2>
+        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of the consumers that match the search and filters above. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
+      </div>
+      <div class="bd-actions">
+        <label class="bd-armode" for="ar-mode">Show
+          <select id="ar-mode">
+            <option value="pos">Consumers with arrears (above ₹0)</option>
+            <option value="tl">Consumers with theft or litigation arrears</option>
+            <option value="all">All matching consumers</option>
+          </select>
+        </label>
+        <button type="button" id="ar-xlsx" class="bd-btn">Export Excel</button>
+        <span class="bd-status" id="ar-busy" hidden>Preparing file…</span>
+        <span class="bd-status" id="ar-done" hidden>File is ready.</span>
+        <span class="bd-status bad" id="ar-fail" hidden>Export failed or was cancelled.</span>
+        <span class="bd-status bad" id="ar-none" hidden>No consumers to export.</span>
+      </div>
+    </div>
+    <div class="bd-archips" data-draw="archips"></div>
+    <p class="bd-msg" data-draw="armsg">—</p>
+    <div class="bd-tablewrap">
+      <table class="bd-table">
+        <thead><tr>
+          <th data-field="sr"><span class="h">SR No</span></th>
+          <th data-field="sdn"><span class="h">SDN</span></th>
+          <th data-field="consumer_no"><span class="h">Consumer No</span></th>
+          <th data-field="consumer_name"><span class="h">Consumer Name</span></th>
+          <th data-field="village"><span class="h">Village</span></th>
+          <th data-field="tariff"><span class="h">Tariff</span></th>
+          <th data-field="cycle_no"><span class="h">Billing Cycle</span></th>
+          <th data-field="route_code"><span class="h">Route Code</span></th>
+          <th data-field="book_no"><span class="h">Book No</span></th>
+          <th data-field="meter_status"><span class="h">Meter Status</span></th>
+          <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)</span></th>
+          <th class="num" data-field="theft_arrears"><span class="h">Theft Arrears (₹)</span></th>
+          <th class="num" data-field="litigation_arrears"><span class="h">Litigation Arrears (₹)</span></th>
+          <th class="num" data-field="bill_amount"><span class="h">Last Bill (₹)</span></th>
+          <th data-field="bill_date"><span class="h">Bill Date</span></th>
+          <th data-field="due_date"><span class="h">Due Date</span></th>
+          <th class="num" data-field="payment_amount"><span class="h">Last Payment (₹)</span></th>
+          <th data-field="last_pay_date"><span class="h">Last Pay Date</span></th>
+        </tr></thead>
+        <tbody data-draw="artable"></tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="bd-pop" data-draw="pop" role="dialog" aria-label="Column filter"></div>
 
   <details class="bd-note" id="notes">
@@ -340,7 +398,7 @@
     const I = {
       cno: ix('CONSUMER_NO'), name: ix('CONSUMER_NAME'), sdn: ix('SUBDIV_NAME'), vil: ix('VILLAGE_NAME'), tar: ix('TARRIF_SHORT') >= 0 ? ix('TARRIF_SHORT') : ix('TARRIF'),
       fdr: ix('FEEDER_NAME'), ms: ix('METER_STATUS'), solar: ix('SOLAR_CONSUMER'), load: ix('CONTRACT_LOAD'), unit: ix('CONSUMPTION_UNIT'),
-      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), meter: ix('METER_NO'),
+      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), cyc: ix('CYCLE_NO'), route: ix('ROUTE_CODE'), book: ix('BOOK_NO'), bamt: ix('BILL_AMOUNT'), pamt: ix('PAYMENT_AMOUNT'), lpd: ix('LAST_PAYDATE'), bdt: ix('BILL_DATE'), ddt: ix('DUE_DATE'), meter: ix('METER_NO'),
       a1: ix('ADDRESS1'), a2: ix('ADDRESS2'), cen: ix('CENCUS_CODE') >= 0 ? ix('CENCUS_CODE') : ix('CENSUS_CODE'), tl: ix('TRANS_LOCATION'),
       cd: ix('CONNECTION_DATE'), pdc: ix('PDC_DATE'), fno: ix('FEEDER_NO'),
       month: ix('MONTH'), year: ix('YEAR')
@@ -359,7 +417,9 @@
         consumer_no: sp(g(I.cno)), consumer_name: sp(g(I.name)), sdn: sp(g(I.sdn)) || 'BLANK', village: sp(g(I.vil)) || 'NOT MAPPED',
         tariff: sp(g(I.tar)) || 'BLANK', feeder: sp(g(I.fdr)) || 'NOT MAPPED', meter_status: sp(g(I.ms)) || 'BLANK',
         solar: sp(g(I.solar)).toUpperCase() === 'Y' ? 'Y' : 'N', contract_load_kw: Math.round(num(g(I.load)) * 100) / 100,
-        closing_arrears: Math.round(num(g(I.arr))), theft_litigation_arrears: Math.round(num(g(I.theft)) + num(g(I.lit))), meter_no: sp(g(I.meter)),
+        closing_arrears: Math.round(num(g(I.arr))), theft_arrears: Math.round(num(g(I.theft))), litigation_arrears: Math.round(num(g(I.lit))),
+        cycle_no: sp(g(I.cyc)), route_code: sp(g(I.route)), book_no: sp(g(I.book)), bill_amount: Math.round(num(g(I.bamt))), payment_amount: Math.round(num(g(I.pamt))),
+        last_pay_date: dmy(g(I.lpd)), bill_date: dmy(g(I.bdt)), due_date: dmy(g(I.ddt)), theft_litigation_arrears: Math.round(num(g(I.theft)) + num(g(I.lit))), meter_no: sp(g(I.meter)),
         address1: sp(g(I.a1)), address2: sp(g(I.a2)), census_code: sp(g(I.cen)), trans_location: sp(g(I.tl)),
         connection_date: dmy(g(I.cd)), pdc_date: dmy(g(I.pdc)), feeder_no: sp(g(I.fno))
       });
@@ -633,7 +693,7 @@
   // Division master store (Supabase Storage, bucket "ledger"): master/index.json lists gzip parts of the used columns.
   const SB = { url: String(window.BD_SUPABASE_URL || '').replace(/\/+$/, ''), key: window.BD_SUPABASE_KEY || '', bucket: 'ledger' };
   const SB_KEEP = ['MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
-    'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE'];
+    'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'CYCLE_NO', 'ROUTE_CODE', 'BOOK_NO', 'BILL_AMOUNT', 'PAYMENT_AMOUNT', 'LAST_PAYDATE', 'BILL_DATE', 'DUE_DATE', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE'];
   const qs = (id) => [...document.querySelectorAll('#' + id)];
   const showOnly = (ids, on) => ids.forEach((s) => qs(s).forEach((e) => { e.hidden = s !== on; }));
   const sbStore = {
@@ -931,7 +991,8 @@
   const xesc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const colName = (i) => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
 
-  function* sheetChunks(rows) {
+  function* sheetChunks(rows, cols) {
+    const bdCols = cols || window.bdCols;
     const last = colName(bdCols.length - 1);
     const widths = bdCols.map((c) => c[4]);
     yield '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -954,14 +1015,15 @@
     yield `</sheetData><autoFilter ref="A1:${last}${rows.length + 1}"/></worksheet>`;
   }
 
-  async function makeXlsx(rows) {
+  async function makeXlsx(rows, cols, sheetName) {
+    const bdCols = cols || window.bdCols, sheet = sheetName || 'Consumer List';
     const files = [
       ['[Content_Types].xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>']],
       ['_rels/.rels', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']],
-      ['xl/workbook.xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Consumer List" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'Consumer List\'!$A$1:$' + colName(bdCols.length - 1) + '$' + (rows.length + 1) + '</definedName></definedNames></workbook>']],
+      ['xl/workbook.xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + sheet + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + sheet + '\'!$A$1:$' + colName(bdCols.length - 1) + '$' + (rows.length + 1) + '</definedName></definedNames></workbook>']],
       ['xl/_rels/workbook.xml.rels', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>']],
       ['xl/styles.xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']],
-      ['xl/worksheets/sheet1.xml', sheetChunks(rows)]
+      ['xl/worksheets/sheet1.xml', sheetChunks(rows, bdCols)]
     ];
     const entries = [];
     for (const [name, chunks] of files) entries.push(await zipEntry(name, chunks));
@@ -1064,6 +1126,97 @@
 </script>
 
 </div>
+<script>
+  // ---------- Arrears Details section ----------
+  window.bdArCols = [
+    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
+    ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
+    ['book_no', 'Book No', 't', 0, 9], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
+    ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
+    ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13]
+  ];
+  window.bdArMode = 'pos';
+  let arMemo = { key: null };
+  function arCompute() {
+    const u = window.bdUpload;
+    if (!u) return null;
+    const p = dash.params();
+    const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode;
+    if (arMemo.key === key) return arMemo.val;
+    const ok = bdMatch(p), mode = window.bdArMode;
+    const rows = []; let nAr = 0, sAr = 0, sTh = 0, sLi = 0, nTL = 0;
+    for (const d of u.rows) {
+      if (!ok(d)) continue;
+      const a = +d.closing_arrears || 0, t = +d.theft_arrears || 0, l = +d.litigation_arrears || 0;
+      if (a > 0) { nAr++; sAr += a; }
+      if (t > 0) sTh += t;
+      if (l > 0) sLi += l;
+      if (t > 0 || l > 0) nTL++;
+      if (mode === 'pos' ? a > 0 : mode === 'tl' ? (t > 0 || l > 0) : true) rows.push(d);
+    }
+    if (mode === 'tl') rows.sort((x, y) => ((+y.theft_arrears || 0) + (+y.litigation_arrears || 0)) - ((+x.theft_arrears || 0) + (+x.litigation_arrears || 0)));
+    else rows.sort((x, y) => (+y.closing_arrears || 0) - (+x.closing_arrears || 0));
+    const hasField = u.rows.length ? ('cycle_no' in u.rows[0] && 'closing_arrears' in u.rows[0]) : true;
+    const val = { rows, nAr, sAr, sTh, sLi, nTL, hasField };
+    arMemo = { key, val };
+    return val;
+  }
+  dash.draw('archips', (el) => {
+    el.replaceChildren();
+    const c = arCompute();
+    if (!c) return;
+    const chip = (k, v, u, color) => {
+      const d = document.createElement('div'); d.className = 'bd-archip'; d.style.setProperty('--ac', color);
+      const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
+      const b = document.createElement('span'); b.className = 'v'; b.textContent = v;
+      const x = document.createElement('span'); x.className = 'u'; x.textContent = u;
+      d.append(a, b, x); el.append(d);
+    };
+    chip('Consumers with arrears', bdFmt.int(c.nAr), 'Arrears above ₹0', '#0b4f9c');
+    chip('Total arrears', bdFmt.lakh(c.sAr / 1e5), '₹ Lakh (positive arrears only)', '#7c3aed');
+    chip('Average arrears', bdFmt.int(c.nAr ? c.sAr / c.nAr : 0), '₹ per consumer with arrears', '#0a7a8c');
+    chip('Theft arrears', bdFmt.lakh(c.sTh / 1e5), '₹ Lakh', '#c2410c');
+    chip('Litigation arrears', bdFmt.lakh(c.sLi / 1e5), '₹ Lakh', '#be185d');
+    chip('Theft / litigation cases', bdFmt.int(c.nTL), 'Consumers', '#b45309');
+  });
+  dash.draw('armsg', (el) => {
+    const c = arCompute();
+    if (!c) { el.textContent = 'Arrears details show here once the master file is loaded.'; return; }
+    const n = c.rows.length;
+    el.textContent = (!c.hasField ? 'Note: upload the master file again to fill the arrears, billing cycle, route and payment columns. ' : '')
+      + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + ' consumers. Use Export Excel for the full list.' : 'Showing all ' + bdFmt.int(n) + ' consumers.');
+  });
+  dash.draw('artable', (tb) => {
+    tb.replaceChildren();
+    const c = arCompute();
+    if (!c) return;
+    c.rows.slice(0, 100).forEach((d, i) => {
+      const tr = document.createElement('tr');
+      bdArCols.forEach(([k, , type]) => {
+        const td = document.createElement('td');
+        if (k === 'sr') td.textContent = i + 1;
+        else if (type === 'n') { td.textContent = d[k] == null ? '' : bdFmt.int(d[k]); td.className = 'num'; }
+        else td.textContent = d[k] ?? '';
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+  });
+  document.querySelectorAll('#ar-mode').forEach((s) => s.addEventListener('change', () => { window.bdArMode = s.value; dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); }));
+  const arShow = (id) => ['ar-busy', 'ar-done', 'ar-fail', 'ar-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
+  document.querySelectorAll('#ar-xlsx').forEach((b) => b.addEventListener('click', async () => {
+    const c = arCompute();
+    if (!c || !c.rows.length) { arShow('ar-none'); return; }
+    b.disabled = true; arShow('ar-busy');
+    try {
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      const blob = await makeXlsx(c.rows, bdArCols, 'Arrears Details');
+      await downloads.save({ filename: 'Bodeli_Arrears_Details_' + bdPeriod() + '_' + c.rows.length + '.xlsx', data: blob });
+      arShow('ar-done');
+    } catch (e) { arShow('ar-fail'); } finally { b.disabled = false; }
+  }));
+</script>
 <script>window.__bdRunAll();</script>
 </body>
 </html>
