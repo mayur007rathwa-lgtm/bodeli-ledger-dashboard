@@ -358,7 +358,7 @@
     <div class="bd-listbar">
       <div>
         <h2>Arrears Details</h2>
-        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above apply here too. Press a box to list those consumers. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
+        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above are kept separately for this tab. Press a box to list those consumers. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="ar-cycle">Billing cycle
@@ -1585,7 +1585,21 @@
 </script>
 <script>
   // ---------- Tabs: Consumer Dashboard | Arrears Details (search, filters and ledger data are shared) ----------
+  // Each tab keeps its own search boxes and filters (q, mq, flt). Switching tabs saves one set and brings back the other.
+  const TABP = { main: { q: '', mq: '', flt: '' }, arrears: { q: '', mq: '', flt: '' } };
+  let curTab = null, tabSrc = null;
+  dash.onData(() => { const src = dash.params().src; if (tabSrc !== null && src !== tabSrc) Object.keys(TABP).forEach((k) => { if (k !== curTab) TABP[k] = { q: '', mq: '', flt: '' }; }); tabSrc = src; });
   function bdShowTab(name) {
+    if (curTab && curTab !== name) {
+      const p = dash.params();
+      TABP[curTab] = { q: p.q || '', mq: p.mq || '', flt: p.flt || '' };
+      const n = TABP[name];
+      ['q', 'mq'].forEach((k) => document.querySelectorAll('#' + k).forEach((i) => { i.value = n[k]; }));
+      window.bdPop = null;
+      curTab = name;
+      dash.setParams(Object.assign({}, n));
+    }
+    curTab = name;
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
     document.querySelectorAll('.bd-tab').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     try { history.replaceState(null, '', name === 'arrears' ? '#arrears' : '#'); } catch (e) { /* file view */ }
