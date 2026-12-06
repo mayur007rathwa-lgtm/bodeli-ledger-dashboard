@@ -1,4 +1,4 @@
-# Master file & Arrears Dashboard
+# Bodeli Division Ledger Dashboard
 
 Consumer ledger dashboard for MGVCL, Baroda O&M Circle, Bodeli O&M Division.
 
