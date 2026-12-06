@@ -213,6 +213,15 @@
   .bd-archip .v { font-size: 22px; font-weight: 600; color: var(--ac, var(--bd-brand)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .bd-archip .u { font-size: 11px; color: var(--color-fg-muted); }
   .bd-armode { display: flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-slab { position: relative; }
+  .bd-slab summary { list-style: none; cursor: pointer; font-size: 14px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 28px 6px 10px; min-width: 170px; position: relative; }
+  .bd-slab summary::-webkit-details-marker { display: none; }
+  .bd-slab summary::after { content: '▾'; position: absolute; right: 10px; }
+  .bd-slabpop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 210px; display: flex; flex-direction: column; gap: 2px; padding: 8px; background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+  .bd-slabpop label { display: flex; gap: 8px; align-items: center; padding: 4px 6px; font-size: 14px; color: var(--color-fg); cursor: pointer; border-radius: 6px; }
+  .bd-slabpop label:hover { background: var(--color-panel); }
+  .bd-slabpop label.all { border-bottom: 1px solid var(--color-border-line); font-weight: 600; }
+  .bd-slabpop .hint { font-size: 12px; color: var(--color-fg-muted); padding: 4px 6px 0; }
   .bd-armode select { font: inherit; font-size: 14px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
   #ar-xlsx { background: #15803d; border-color: #15803d; color: #fff; }
 </style>
@@ -366,19 +375,23 @@
             <option value="">All cycles</option>
           </select>
         </label>
-        <label class="bd-armode" for="ar-min">Arrears slab
-          <select id="ar-min">
-            <option value="0-">All with arrears</option>
-            <option value="0-2000">₹0 – 2,000</option>
-            <option value="2000-5000">₹2,001 – 5,000</option>
-            <option value="5000-10000">₹5,001 – 10,000</option>
-            <option value="10000-15000">₹10,001 – 15,000</option>
-            <option value="15000-25000">₹15,001 – 25,000</option>
-            <option value="25000-50000">₹25,001 – 50,000</option>
-            <option value="50000-100000">₹50,001 – 1,00,000</option>
-            <option value="100000-">Above ₹1 Lakh</option>
-          </select>
-        </label>
+        <div class="bd-armode">Arrears slab
+          <details class="bd-slab" id="ar-slab">
+            <summary data-draw="slabsum">All with arrears</summary>
+            <div class="bd-slabpop">
+              <label class="all"><input type="checkbox" value="" checked> All with arrears</label>
+              <label><input type="checkbox" value="0-2000"> ₹0 – 2,000</label>
+              <label><input type="checkbox" value="2000-5000"> ₹2,001 – 5,000</label>
+              <label><input type="checkbox" value="5000-10000"> ₹5,001 – 10,000</label>
+              <label><input type="checkbox" value="10000-15000"> ₹10,001 – 15,000</label>
+              <label><input type="checkbox" value="15000-25000"> ₹15,001 – 25,000</label>
+              <label><input type="checkbox" value="25000-50000"> ₹25,001 – 50,000</label>
+              <label><input type="checkbox" value="50000-100000"> ₹50,001 – 1,00,000</label>
+              <label><input type="checkbox" value="100000-"> Above ₹1 Lakh</label>
+              <span class="hint">Tick one or more slabs.</span>
+            </div>
+          </details>
+        </div>
         <button type="button" id="ar-xlsx" class="bd-btn">Export Excel</button>
         <button type="button" id="ar-hf-clear" class="bd-btn">Clear column filters</button>
         <span class="bd-status" id="ar-busy" hidden>Preparing file…</span>
@@ -1228,11 +1241,12 @@
     ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16]
   ];
   // Card picked (which consumers the table lists) and the "Arrears above" amount.
-  window.bdArMode = 'pos'; window.bdArSlab = { min: 0, max: Infinity }; window.bdArCycle = '';
+  window.bdArMode = 'pos'; window.bdArSlab = []; window.bdArCycle = '';
   // A slab "2000-5000" keeps amounts above 2,000 and up to 5,000 (shown as 2,001 – 5,000).
   const slabOf = (v) => { const m = String(v || '').split('-'); return { min: +m[0] || 0, max: m[1] ? +m[1] : Infinity }; };
-  const inSlab = (x, S) => x > S.min && x <= S.max;
-  const slabText = (S) => (!S.min && S.max === Infinity ? '' : S.max === Infinity ? 'above ₹' + bdFmt.int(S.min) : '₹' + bdFmt.int(S.min ? S.min + 1 : 0) + ' – ' + bdFmt.int(S.max));
+  const inSlab = (x, S) => (S.length ? S.some((r) => x > r.min && x <= r.max) : x > 0);
+  const slabOne = (r) => (r.max === Infinity ? 'above ₹' + bdFmt.int(r.min) : '₹' + bdFmt.int(r.min ? r.min + 1 : 0) + ' – ' + bdFmt.int(r.max));
+  const slabText = (S) => S.map(slabOne).join(' + ');
   const AR_MODES = {
     pos: { label: 'consumers with arrears', amt: (d) => +d.closing_arrears || 0 },
     theft: { label: 'consumers with theft arrears', amt: (d) => +d.theft_arrears || 0 },
@@ -1249,7 +1263,7 @@
     const p = dash.params();
     const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + JSON.stringify(window.bdArSlab) + '|' + window.bdArCycle;
     if (arMemo.key === key) return arMemo.val;
-    const ok = bdMatch(p), at = bdFltTests(bdAFlt(p)), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, S = window.bdArSlab, min = S.min, cyc = window.bdArCycle;
+    const ok = bdMatch(p), at = bdFltTests(bdAFlt(p)), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, S = window.bdArSlab, min = 0, cyc = window.bdArCycle;
     const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0, nPd = 0, sPd = 0, nPe = 0, sPe = 0;
     for (const d of u.rows) {
       if (!ok(d)) continue;
@@ -1289,7 +1303,7 @@
   }
   // Rows the Arrears list starts from, for the values shown in a column filter (that column's own filter left out).
   window.bdArBase = function (skip) {
-    const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdAFlt(p), skip), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, S = window.bdArSlab, min = S.min, cyc = window.bdArCycle;
+    const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdAFlt(p), skip), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, S = window.bdArSlab, min = 0, cyc = window.bdArCycle;
     return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && arKeep(mode, d, S) && at.every((t) => t(d));
   };
   const arRedraw = () => { dash.draw('archips'); dash.draw('armsg'); dash.draw('artable'); };
@@ -1342,7 +1356,15 @@
       tb.append(tr);
     });
   });
-  document.querySelectorAll('#ar-min').forEach((s) => s.addEventListener('change', () => { window.bdArSlab = slabOf(s.value); arRedraw(); }));
+  document.querySelectorAll('#ar-slab').forEach((box) => box.addEventListener('change', (ev) => {
+    const all = box.querySelector('label.all input'), each = [...box.querySelectorAll('label:not(.all) input')];
+    if (ev.target === all) { if (all.checked) each.forEach((c) => { c.checked = false; }); else all.checked = true; }
+    else all.checked = !each.some((c) => c.checked);
+    window.bdArSlab = each.filter((c) => c.checked).map((c) => slabOf(c.value));
+    arRedraw(); dash.draw('slabsum');
+  }));
+  dash.draw('slabsum', (el) => { const S = window.bdArSlab; el.textContent = !S.length ? 'All with arrears' : S.length === 1 ? slabOne(S[0]) : S.length + ' slabs selected'; });
+  document.addEventListener('click', (ev) => document.querySelectorAll('#ar-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#ar-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ aflt: '' }); }));
   document.querySelectorAll('#ar-cycle').forEach((s) => s.addEventListener('change', () => { window.bdArCycle = s.value; arRedraw(); }));
   const arShow = (id) => ['ar-busy', 'ar-done', 'ar-fail', 'ar-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
