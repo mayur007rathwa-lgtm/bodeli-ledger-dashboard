@@ -33,7 +33,7 @@
 <script>
   // Small stand-in for the dashboard runtime so the page works as a plain website.
   (function () {
-    const P = { q: '', mq: '', flt: '', aflt: '', pay: '', src: '' };
+    const P = { q: '', mq: '', flt: '', aflt: '', pay: '', adj: '', src: '' };
     const draws = {}, ons = [];
     const runOne = (n) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { draws[n] && draws[n](el); } catch (e) { console.error(e); } });
     const runAll = () => { ons.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); Object.keys(draws).forEach(runOne); };
@@ -417,6 +417,18 @@
       <span class="bd-status bad" id="pay-rnone" hidden>No payment rows to report. Upload the payment file first.</span>
       <p class="src" data-draw="payinfo">—</p>
     </div>
+    <div class="bd-paybar" id="adjbar">
+      <span class="t">Adjustment file</span>
+      <label class="bd-upl" for="adj-file"><span>Upload Adjustment Report Excel (G22, all SDN sheets)</span>
+        <input type="file" id="adj-file" class="bd-fileinput" accept=".xlsx" multiple>
+      </label>
+      <span class="bd-status" id="adj-busy" hidden>Reading adjustment file…</span>
+      <span class="bd-status" id="adj-pub" hidden>Published. Everyone now sees these adjustments.</span>
+      <span class="bd-status" id="adj-local" hidden>Added in this browser only. Sign in as Division admin to publish for everyone.</span>
+      <span class="bd-status bad" id="adj-pubfail" hidden></span>
+      <span class="bd-status bad" id="adj-fail" hidden></span>
+      <p class="src" data-draw="adjinfo">—</p>
+    </div>
     <div class="bd-archips" data-draw="archips"></div>
     <p class="bd-msg" id="ar-list" data-draw="armsg">—</p>
     <div class="bd-tablewrap">
@@ -443,6 +455,9 @@
           <th class="num" data-field="lp_amt"><span class="h">Latest Payment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_amt" data-flabel="Latest Payment Amt (₹)" aria-label="Filter Latest Payment Amt">▾</button></span></th>
           <th data-field="lp_date"><span class="h">Latest Payment Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_date" data-flabel="Latest Payment Date" aria-label="Filter Latest Payment Date">▾</button></span></th>
           <th class="num" data-field="lp_total"><span class="h">Total Paid (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="lp_total" data-flabel="Total Paid (₹)" aria-label="Filter Total Paid">▾</button></span></th>
+          <th class="num" data-field="adj_amt"><span class="h">Latest Adjustment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="adj_amt" data-flabel="Latest Adjustment Amt (₹)" aria-label="Filter Latest Adjustment Amt (₹)">▾</button></span></th>
+          <th data-field="adj_date"><span class="h">Latest Adjustment Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="adj_date" data-flabel="Latest Adjustment Date" aria-label="Filter Latest Adjustment Date">▾</button></span></th>
+          <th class="num" data-field="adj_total"><span class="h">Total Adjustment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="adj_total" data-flabel="Total Adjustment Amt (₹)" aria-label="Filter Total Adjustment Amt (₹)">▾</button></span></th>
           <th class="num" data-field="pend_arrears"><span class="h">Pending Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="pend_arrears" data-flabel="Pending Arrears (₹)" aria-label="Filter Pending Arrears">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="artable"></tbody>
@@ -600,8 +615,8 @@
   function allRows() { return window.bdUpload ? window.bdUpload.rows : null; }
 
   // ---------- Excel style filters ----------
-  const DATE_COLS = { connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, pend_arrears: 1 };
+  const DATE_COLS = { connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1, adj_date: 1 };
+  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, adj_amt: 1, adj_total: 1, pend_arrears: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
   const fltOf = (key) => (key === 'aflt' ? bdAFlt() : bdFlt());
@@ -1238,7 +1253,8 @@
     ['book_no', 'Book No', 't', 0, 9], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
-    ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16]
+    ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16],
+    ['adj_amt', 'Latest Adjustment Amt (Rs)', 'n', 0, 16], ['adj_date', 'Latest Adjustment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16]
   ];
   // Card picked (which consumers the table lists) and the "Arrears above" amount.
   window.bdArMode = 'pos'; window.bdArSlab = []; window.bdArCycle = '';
@@ -1331,7 +1347,7 @@
     chip('tl', 'Theft / litigation cases', bdFmt.int(c.nTL), 'Consumers', '#b45309');
     const havePay = !!window.bdPay;
     chip('paid', 'Payments received', bdFmt.lakh(c.sPd / 1e5), havePay ? '₹ Lakh, all payments · ' + bdFmt.int(c.nPd) + ' consumers with arrears' : 'Upload the payment file', '#15803d');
-    chip('pend', 'Pending arrears', bdFmt.lakh(c.sPe / 1e5), '₹ Lakh · ' + bdFmt.int(c.nPe) + ' consumers' + (c.slab ? ', ' + c.slab : '') + ' (Arrears − Total paid)', '#b91c1c');
+    chip('pend', 'Pending arrears', bdFmt.lakh(c.sPe / 1e5), '₹ Lakh · ' + bdFmt.int(c.nPe) + ' consumers' + (c.slab ? ', ' + c.slab : '') + ' (Arrears − Total paid ± Adjustment)', '#b91c1c');
   });
   dash.draw('armsg', (el) => {
     const c = arCompute();
@@ -1349,7 +1365,7 @@
       bdArCols.forEach(([k, , type]) => {
         const td = document.createElement('td');
         if (k === 'sr') td.textContent = i + 1;
-        else if (type === 'n') { td.textContent = d[k] == null ? '' : (k === 'lp_amt' || k === 'lp_total' || k === 'pend_arrears') ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
+        else if (type === 'n') { td.textContent = d[k] == null ? '' : (k === 'lp_amt' || k === 'lp_total' || k === 'adj_amt' || k === 'adj_total' || k === 'pend_arrears') ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
         else td.textContent = d[k] ?? '';
         tr.append(td);
       });
@@ -1385,12 +1401,13 @@
   // ---------- Payment file (e-Urja PAYMENT UPDATE REPORT-G21, 117PRT Excel, one sheet per SDN) ----------
   // Matched to the ledger by consumer number. Numbers shorter than 11 digits get leading zeros (Bodeli 34… -> 034…).
   // Latest payment = the newest DATE of the consumer in the file; payments made on that same date are added together.
-  window.bdPay = null;
+  window.bdPay = null; window.bdAdj = null;
   // A '/' in the consumer no. (e.g. 03400012345/1 or /3400012345) is ignored: the 11-digit consumer no. is taken.
   const payNo = (v) => {
     let s = String(v ?? '').trim();
     if (/^\d+(\.0+)?$/.test(s)) s = s.replace(/\.0+$/, ''); else if (/^\d+(\.\d+)?e\+?\d+$/i.test(s)) s = BigInt(Math.round(+s)).toString();
-    if (s.includes('/')) {
+    if (s.includes('/') && s.replace(/\D/g, '').length === 11 && /^\d{5}\/\d{5}\/\d$/.test(s.replace(/\s/g, ''))) s = s.replace(/\D/g, '');
+    else if (s.includes('/')) {
       const parts = s.split('/').map((x) => x.replace(/\D/g, '')).filter(Boolean);
       const p = parts.find((x) => x.length === 11) || parts.find((x) => x.length >= 9 && x.length < 11) || parts.find((x) => x.length > 11);
       s = p ? (p.length > 11 ? p.slice(0, 11) : p) : '';
@@ -1468,10 +1485,11 @@
     for (const r of sheet.rows) {
       const line = r.map((x) => String(x ?? '')).join(' ');
       let m = line.match(/SUB-?DIVISION NAME:\s*([^\s].*?)(\s{2,}|DATE RANGE|$)/i); if (m && !sdn) sdn = m[1].trim();
-      m = line.match(/DATE RANGE:\s*(\d{8})\s*to\s*(\d{8})/i); if (m && !from) { from = payDate(m[1]); to = payDate(m[2]); }
+      m = line.match(/DATE RANGE:\s*(\d{2}\/?\d{2}\/?\d{4})\s*to\s*(\d{2}\/?\d{2}\/?\d{4})/i); if (m && !from) { from = payDate(m[1]); to = payDate(m[2]); }
       const h = r.map(norm);
       if (h.includes('CONSUMERNO') && h.includes('AMOUNT')) { ci = h.indexOf('CONSUMERNO'); ai = h.indexOf('AMOUNT'); di = h.indexOf('DATE'); continue; }
       if (ci < 0) continue;
+      if (!/^\d+(\.0+)?$/.test(String(r[0] ?? '').trim())) continue; // data rows start with Sr.No (skips Debit:/Unit: totals)
       const no = payNo(r[ci]), amt = parseFloat(String(r[ai] ?? '').replace(/,/g, ''));
       if (!/^\d{6,}$/.test(no) || isNaN(amt)) continue;
       out.push({ no, amt, iso: di >= 0 ? payDate(r[di]) : '' });
@@ -1496,19 +1514,24 @@
 
   // Put the two payment columns on every ledger row.
   function payApply() {
-    const u = window.bdUpload, pay = window.bdPay;
+    const u = window.bdUpload, pay = window.bdPay, adj = window.bdAdj;
     if (!u) return;
-    const key = (pay ? pay.id : 'none');
+    const key = (pay ? pay.id : 'none') + '|' + (adj ? adj.id : 'none');
     if (u.payKey === key) return;
     u.payKey = key;
-    let hit = 0;
+    let hit = 0, ahit = 0;
     for (const d of u.rows) {
       const e = pay && pay.map.get(d.consumer_no);
       if (e) { d.lp_amt = e.amt; d.lp_date = isoToDmy(e.iso); d.lp_total = e.total; d.lp_n = e.n; hit++; }
       else { d.lp_amt = null; d.lp_date = ''; d.lp_total = null; d.lp_n = null; }
-      d.pend_arrears = Math.round(((+d.closing_arrears || 0) - (+d.lp_total || 0)) * 100) / 100;
+      const j = adj && adj.map.get(d.consumer_no);
+      if (j) { d.adj_amt = j.amt; d.adj_date = isoToDmy(j.iso); d.adj_total = j.total; d.adj_n = j.n; ahit++; }
+      else { d.adj_amt = null; d.adj_date = ''; d.adj_total = null; d.adj_n = null; }
+      // Pending arrears = Arrears − Total paid − Total adjustment credit. In the G22 file a credit is negative and a debit positive,
+      // so the signed adjustment total is added: a credit lowers pending arrears, a debit raises it.
+      d.pend_arrears = Math.round(((+d.closing_arrears || 0) - (+d.lp_total || 0) + (+d.adj_total || 0)) * 100) / 100;
     }
-    u.payHit = hit;
+    u.payHit = hit; u.adjHit = ahit;
   }
   window.bdPayApply = payApply;
   dash.onData(payApply);
@@ -1578,12 +1601,81 @@
     } finally { inp.value = ''; }
   }));
 
+
+  // ---------- Adjustment file (e-Urja PAYMENT UPDATE REPORT-G22, one sheet per SDN) ----------
+  // Same layout as the payment file; consumer no. like 03401/01427/7 is read as 03401014277.
+  // Latest adjustment = newest DATE (same-date rows added); Total adjustment = all rows of the consumer.
+  const ADJ = ['adj-busy', 'adj-fail', 'adj-pub', 'adj-local', 'adj-pubfail'];
+  const adjShow = (id, msg) => ADJ.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  const adjRefresh = () => { payApply(); dash.setParams({ adj: window.bdAdj ? window.bdAdj.id : '' }); };
+  dash.draw('adjinfo', (el) => {
+    const adj = window.bdAdj, u = window.bdUpload;
+    if (!adj) { el.textContent = 'No adjustment file yet. Upload the G22 adjustment report Excel; all SDN sheets are read.'; return; }
+    payApply();
+    const range = adj.from ? isoToDmy(adj.from) + ' to ' + isoToDmy(adj.to) : '';
+    let tot = 0; for (const e of adj.map.values()) tot += e.total;
+    el.textContent = 'Adjustment file' + (range ? ' (' + range + ')' : '') + ': ' + bdFmt.int(adj.payments) + ' entries of ' + bdFmt.int(adj.map.size) + ' consumers, net ₹' + bdFmt.num(Math.round(tot * 100) / 100)
+      + (adj.sheets && adj.sheets.length ? ', ' + adj.sheets.length + ' SDN sheet' + (adj.sheets.length > 1 ? 's' : '') + ' (' + adj.sheets.join(', ') + ')' : '')
+      + (u ? '. Matched with ledger: ' + bdFmt.int(u.adjHit || 0) + '.' : '.') + (adj.shared ? ' Shared for everyone.' : ' This browser only.');
+  });
+  async function adjLoadShared() {
+    const sb = window.bdSb;
+    if (!sb || !sb.url) return;
+    try {
+      const r = await sb.get('payment/adjustment.json.gz');
+      if (!r.ok) return;
+      if (window.bdAdj && !window.bdAdj.shared) return;
+      const a = payUnpack(JSON.parse(await sb.gunzipText(r))); a.id = 'adj-' + a.id;
+      window.bdAdj = a;
+      adjRefresh();
+    } catch (e) { /* no shared adjustment file */ }
+  }
+  setTimeout(adjLoadShared, 0);
+  document.querySelectorAll('#adj-file').forEach((inp) => inp.addEventListener('change', async () => {
+    const files = [...(inp.files || [])];
+    if (!files.length) return;
+    adjShow('adj-busy');
+    try {
+      const all = [], sheets = [], names = [];
+      let from = '', to = '';
+      for (const f of files) {
+        const shs = await readXlsx(await f.arrayBuffer());
+        let any = false;
+        for (const sh of shs) {
+          const got = payRows(sh);
+          if (!got.found || !got.rows.length) continue;
+          any = true; all.push(...got.rows); sheets.push(got.sdn || sh.name);
+          if (got.from && (!from || got.from < from)) from = got.from;
+          if (got.to && got.to > to) to = got.to;
+        }
+        if (any) names.push(f.name);
+      }
+      if (!all.length) throw new Error('noadj');
+      const adj = payBuild(all, { files: names, sheets, from, to, at: new Date().toISOString() });
+      adj.id = 'adj-' + adj.id;
+      let shared = false;
+      const sb = window.bdSb;
+      if (sb && sb.url && window.bdIsAdmin) {
+        try { await sb.put('payment/adjustment.json.gz', await sb.gzip(payPack(adj)), 'application/gzip'); shared = true; }
+        catch (e) { adjShow('adj-pubfail', 'Read, but could not publish for everyone: ' + String((e && e.message) || e).slice(0, 160)); }
+      }
+      adj.shared = shared;
+      window.bdAdj = adj;
+      adjRefresh();
+      if (shared) adjShow('adj-pub'); else if (!document.querySelector('#adj-pubfail:not([hidden])')) adjShow('adj-local');
+    } catch (e) {
+      const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
+      adjShow('adj-fail', fileErr ? 'The phone or browser could not open the file. Save it to Downloads or use a computer, then choose it again.'
+        : 'This file could not be read. Upload the G22 adjustment report as .xlsx, with the CONSUMER NO, AMOUNT and DATE header row.');
+    } finally { inp.value = ''; }
+  }));
+
   // Payment report: every consumer in the payment file, with ledger details. Top search/filters, Billing cycle and column filters apply.
   window.bdPayCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
     ['book_no', 'Book No', 't', 0, 9], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
-    ['lp_date', 'Latest Payment Date', 't', 0, 14], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
+    ['lp_date', 'Latest Payment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
   ];
   const PR = ['pay-rbusy', 'pay-rdone', 'pay-rfail', 'pay-rnone'];
   const prShow = (id) => PR.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
