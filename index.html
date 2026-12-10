@@ -213,6 +213,7 @@
   .bd-archip .v { font-size: 22px; font-weight: 600; color: var(--ac, var(--bd-brand)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .bd-archip .u { font-size: 11px; color: var(--color-fg-muted); }
   .bd-armode { display: flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-archip .v { white-space: pre-line; }
   .bd-slab { position: relative; }
   .bd-slab summary { list-style: none; cursor: pointer; font-size: 14px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 28px 6px 10px; min-width: 170px; position: relative; }
   .bd-slab summary::-webkit-details-marker { display: none; }
@@ -1269,7 +1270,9 @@
     lit: { label: 'consumers with litigation arrears', amt: (d) => +d.litigation_arrears || 0 },
     tl: { label: 'theft / litigation cases', amt: (d) => (+d.theft_arrears || 0) + (+d.litigation_arrears || 0), keep: (d, S) => ((+d.theft_arrears || 0) > 0 || (+d.litigation_arrears || 0) > 0) && inSlab((+d.theft_arrears || 0) + (+d.litigation_arrears || 0), S) },
     paid: { label: 'consumers with arrears who paid (all payments in the file)', amt: (d) => +d.lp_total || 0, keep: (d, S) => (+d.lp_total || 0) > 0 && inSlab(+d.closing_arrears || 0, S) },
-    pend: { label: 'consumers with pending arrears', amt: (d) => +d.pend_arrears || 0 }
+    pend: { label: 'consumers with pending arrears', amt: (d) => +d.pend_arrears || 0 },
+    // Payment Adjustment: every matched consumer with an adjustment; a slab, when picked, applies to Arrears.
+    adj: { label: 'consumers with payment adjustment (largest first)', amt: (d) => Math.abs(+d.adj_total || 0), keep: (d, S) => (+d.adj_n || 0) > 0 && (!S.length || inSlab(+d.closing_arrears || 0, S)) }
   };
   const arKeep = (mode, d, S) => (mode.keep ? mode.keep(d, S) : inSlab(mode.amt(d), S));
   let arMemo = { key: null };
@@ -1280,7 +1283,7 @@
     const key = u.id + '|' + JSON.stringify(p) + '|' + window.bdArMode + '|' + JSON.stringify(window.bdArSlab) + '|' + window.bdArCycle;
     if (arMemo.key === key) return arMemo.val;
     const ok = bdMatch(p), at = bdFltTests(bdAFlt(p)), mode = AR_MODES[window.bdArMode] || AR_MODES.pos, S = window.bdArSlab, min = 0, cyc = window.bdArCycle;
-    const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0, nPd = 0, sPd = 0, nPe = 0, sPe = 0;
+    const rows = []; let nAr = 0, sAr = 0, nTh = 0, sTh = 0, nLi = 0, sLi = 0, nTL = 0, nPd = 0, sPd = 0, nPe = 0, sPe = 0, nAj = 0, sCr = 0, sDr = 0;
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
@@ -1293,11 +1296,12 @@
       const pd = +d.lp_total || 0, pe = d.pend_arrears == null ? a : +d.pend_arrears || 0;
       if (pd > 0 && inSlab(a, S)) { nPd++; sPd += pd; }
       if (inSlab(pe, S)) { nPe++; sPe += pe; }
+      if ((+d.adj_n || 0) > 0 && (!S.length || inSlab(a, S))) { nAj++; sCr += +d.adj_cr || 0; sDr += +d.adj_dr || 0; }
       if (arKeep(mode, d, S)) rows.push(d);
     }
     rows.sort((x, y) => mode.amt(y) - mode.amt(x));
     const hasField = u.rows.length ? ('cycle_no' in u.rows[0] && 'closing_arrears' in u.rows[0]) : true;
-    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, nPd, sPd, nPe, sPe, hasField, min, S, slab: slabText(S), cyc };
+    const val = { rows, nAr, sAr, nTh, sTh, nLi, sLi, nTL, nPd, sPd, nPe, sPe, nAj, sCr, sDr, hasField, min, S, slab: slabText(S), cyc };
     arMemo = { key, val };
     return val;
   }
@@ -1347,6 +1351,7 @@
     chip('tl', 'Theft / litigation cases', bdFmt.int(c.nTL), 'Consumers', '#b45309');
     const havePay = !!window.bdPay;
     chip('paid', 'Payments received', bdFmt.lakh(c.sPd / 1e5), havePay ? '₹ Lakh, all payments · ' + bdFmt.int(c.nPd) + ' consumers with arrears' : 'Upload the payment file', '#15803d');
+    chip('adj', 'Payment Adjustment', 'Cr ' + bdFmt.lakh(c.sCr / 1e5) + '\nDr ' + bdFmt.lakh(c.sDr / 1e5), window.bdAdj ? '₹ Lakh · Credit / Debit · ' + bdFmt.int(c.nAj) + ' consumers · Net ' + bdFmt.lakh((c.sCr + c.sDr) / 1e5) : 'Upload the adjustment file', '#475569');
     chip('pend', 'Pending arrears', bdFmt.lakh(c.sPe / 1e5), '₹ Lakh · ' + bdFmt.int(c.nPe) + ' consumers' + (c.slab ? ', ' + c.slab : '') + ' (Arrears − Total paid ± Adjustment)', '#b91c1c');
   });
   dash.draw('armsg', (el) => {
@@ -1502,15 +1507,15 @@
     const map = new Map();
     for (const p of list) {
       let e = map.get(p.no);
-      if (!e) { e = { amt: 0, iso: '', total: 0, n: 0 }; map.set(p.no, e); }
-      e.total += p.amt; e.n++;
+      if (!e) { e = { amt: 0, iso: '', total: 0, n: 0, cr: 0, dr: 0 }; map.set(p.no, e); }
+      e.total += p.amt; e.n++; if (p.amt < 0) e.cr += p.amt; else e.dr += p.amt;
       if (p.iso > e.iso) { e.iso = p.iso; e.amt = p.amt; } else if (p.iso === e.iso) e.amt += p.amt;
     }
-    for (const e of map.values()) { e.amt = Math.round(e.amt * 100) / 100; e.total = Math.round(e.total * 100) / 100; }
+    for (const e of map.values()) { e.amt = Math.round(e.amt * 100) / 100; e.total = Math.round(e.total * 100) / 100; e.cr = Math.round(e.cr * 100) / 100; e.dr = Math.round(e.dr * 100) / 100; }
     return Object.assign({ id: 'pay-' + Date.now(), map, payments: list.length }, meta);
   }
-  const payPack = (pay) => JSON.stringify({ at: pay.at, files: pay.files, sheets: pay.sheets, from: pay.from, to: pay.to, payments: pay.payments, list: [...pay.map].map(([no, e]) => [no, e.amt, e.iso, e.total, e.n]) });
-  const payUnpack = (j) => { const map = new Map(); for (const [no, amt, iso, total, n] of j.list || []) map.set(no, { amt, iso, total, n }); return { id: 'pay-' + (j.at || Date.now()), map, at: j.at, files: j.files || [], sheets: j.sheets || [], from: j.from || '', to: j.to || '', payments: j.payments || 0, shared: true }; };
+  const payPack = (pay) => JSON.stringify({ at: pay.at, files: pay.files, sheets: pay.sheets, from: pay.from, to: pay.to, payments: pay.payments, list: [...pay.map].map(([no, e]) => [no, e.amt, e.iso, e.total, e.n, e.cr, e.dr]) });
+  const payUnpack = (j) => { const map = new Map(); for (const [no, amt, iso, total, n, cr, dr] of j.list || []) map.set(no, { amt, iso, total, n, cr: cr ?? Math.min(0, total), dr: dr ?? Math.max(0, total) }); return { id: 'pay-' + (j.at || Date.now()), map, at: j.at, files: j.files || [], sheets: j.sheets || [], from: j.from || '', to: j.to || '', payments: j.payments || 0, shared: true }; };
 
   // Put the two payment columns on every ledger row.
   function payApply() {
@@ -1525,8 +1530,8 @@
       if (e) { d.lp_amt = e.amt; d.lp_date = isoToDmy(e.iso); d.lp_total = e.total; d.lp_n = e.n; hit++; }
       else { d.lp_amt = null; d.lp_date = ''; d.lp_total = null; d.lp_n = null; }
       const j = adj && adj.map.get(d.consumer_no);
-      if (j) { d.adj_amt = j.amt; d.adj_date = isoToDmy(j.iso); d.adj_total = j.total; d.adj_n = j.n; ahit++; }
-      else { d.adj_amt = null; d.adj_date = ''; d.adj_total = null; d.adj_n = null; }
+      if (j) { d.adj_amt = j.amt; d.adj_date = isoToDmy(j.iso); d.adj_total = j.total; d.adj_n = j.n; d.adj_cr = j.cr; d.adj_dr = j.dr; ahit++; }
+      else { d.adj_amt = null; d.adj_date = ''; d.adj_total = null; d.adj_n = null; d.adj_cr = 0; d.adj_dr = 0; }
       // Pending arrears = Arrears − Total paid − Total adjustment credit. In the G22 file a credit is negative and a debit positive,
       // so the signed adjustment total is added: a credit lowers pending arrears, a debit raises it.
       d.pend_arrears = Math.round(((+d.closing_arrears || 0) - (+d.lp_total || 0) + (+d.adj_total || 0)) * 100) / 100;
