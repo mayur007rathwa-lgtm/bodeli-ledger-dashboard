@@ -60,6 +60,23 @@
 </script>
 </head>
 <body>
+<div class="bd-ov" id="mf-ov" hidden role="dialog" aria-modal="true" aria-labelledby="mf-title" aria-live="polite">
+  <div class="bd-ov-card" id="mf-card">
+    <div class="bd-ov-top"><span class="bd-spin" aria-hidden="true"></span>
+      <div><p class="bd-ov-title" id="mf-title">Loading master file… 0%</p><p class="bd-ov-sub" id="mf-sub">Please wait, do not close the page</p></div></div>
+    <div class="bd-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mf-bar"><i id="mf-fill"></i></div>
+    <div class="bd-ov-pct"><span id="mf-what">Starting…</span><span id="mf-pct">0%</span></div>
+    <ol class="bd-steps" id="mf-steps">
+      <li data-s="0"><span class="ic"></span>Fetching file</li>
+      <li data-s="1"><span class="ic"></span>Processing data</li>
+      <li data-s="2"><span class="ic"></span>Preparing dashboard</li>
+    </ol>
+    <div class="bd-ov-info" id="mf-info" hidden></div>
+    <p class="bd-ov-err" id="mf-err" hidden></p>
+    <div class="bd-ov-btns" id="mf-btns" hidden><button type="button" class="bd-btn" id="mf-close">Close</button><button type="button" class="bd-btn" id="mf-retry">Try again</button></div>
+  </div>
+</div>
+<div class="bd-toast" id="mf-toast" role="status" aria-live="polite"></div>
 <div id="dash-root">
 <style>
   .bd { position: relative; display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
@@ -225,6 +242,40 @@
   .bd-slabpop .hint { font-size: 12px; color: var(--color-fg-muted); padding: 4px 6px 0; }
   .bd-armode select { font: inherit; font-size: 14px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
   #ar-xlsx { background: #15803d; border-color: #15803d; color: #fff; }
+  /* Master file loading overlay */
+  .bd-ov { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 20, 35, .55); backdrop-filter: blur(2px); }
+  .bd-ov[hidden] { display: none; }
+  .bd-ov-card { width: min(440px, 100%); background: var(--bd-card); color: var(--color-fg); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.35); padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 14px; border-top: 5px solid var(--bd-brand); }
+  .bd-ov-card.err { border-top-color: var(--color-bad); }
+  .bd-ov-top { display: flex; align-items: center; gap: 14px; }
+  .bd-spin { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 4px solid var(--color-border-line); border-top-color: var(--bd-brand); animation: bdspin .8s linear infinite; }
+  .bd-ov-card.err .bd-spin { animation: none; border-color: var(--color-bad); display: flex; align-items: center; justify-content: center; color: var(--color-bad); font-weight: 700; font-size: 20px; }
+  .bd-ov-card.err .bd-spin::after { content: '!'; }
+  @keyframes bdspin { to { transform: rotate(360deg); } }
+  .bd-ov-title { font-size: 17px; font-weight: 600; margin: 0; }
+  .bd-ov-sub { font-size: 12px; color: var(--color-fg-muted); margin: 2px 0 0; }
+  .bd-bar { height: 10px; border-radius: 99px; background: var(--color-panel); border: 1px solid var(--color-border-line); overflow: hidden; }
+  .bd-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--bd-brand), var(--bd-brand-2)); transition: width .25s ease; }
+  .bd-ov-pct { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; margin-top: -8px; }
+  .bd-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .bd-steps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--color-fg-muted); }
+  .bd-steps li .ic { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid var(--color-border-line); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .bd-steps li.on { color: var(--color-fg); font-weight: 600; }
+  .bd-steps li.on .ic { border-color: var(--bd-brand); border-top-color: transparent; animation: bdspin .9s linear infinite; }
+  .bd-steps li.done { color: var(--color-fg); }
+  .bd-steps li.done .ic { background: #15803d; border-color: #15803d; color: #fff; }
+  .bd-steps li.done .ic::after { content: '✓'; }
+  .bd-steps li.bad .ic { background: var(--color-bad); border-color: var(--color-bad); color: #fff; }
+  .bd-steps li.bad .ic::after { content: '✕'; }
+  .bd-ov-info { font-size: 12px; background: var(--color-panel); border-radius: 8px; padding: 8px 10px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+  .bd-ov-info b { font-weight: 600; }
+  .bd-ov-err { font-size: 13px; color: var(--color-bad); margin: 0; }
+  .bd-ov-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .bd-ov-note { font-size: 12px; color: var(--color-fg-muted); text-align: center; margin: 0; }
+  .bd-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 9100; background: #15803d; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: opacity .3s, transform .3s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+  .bd-toast.warn { background: #b45309; }
+  .bd-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .bd-spin, .bd-steps li.on .ic { animation-duration: 2.5s; } }
 </style>
 
 <div class="bd" lang="en">
@@ -880,54 +931,185 @@
   // Only the newest load may change the page: an older load still running (for example one started before
   // sign in or before a new publish, whose old parts are then deleted) is ignored instead of showing an error.
   let bdLoadGen = 0;
-  async function readMaster() {
+  // Master file loading overlay: progress bar, three steps, file details, success toast and error box.
+  const mf = (() => {
+    const $ = (id) => document.getElementById(id);
+    const STEP_W = [0.70, 0.25, 0.05]; // share of the bar: fetching, processing, preparing
+    let step = 0, frac = 0, shown = false;
+    const pct = () => Math.min(100, Math.round(100 * (STEP_W.slice(0, step).reduce((x, y) => x + y, 0) + STEP_W[step] * frac)));
+    const paint = () => {
+      const p = pct();
+      if ($('mf-fill')) $('mf-fill').style.width = p + '%';
+      if ($('mf-bar')) $('mf-bar').setAttribute('aria-valuenow', p);
+      if ($('mf-pct')) $('mf-pct').textContent = p + '%';
+      if ($('mf-title')) $('mf-title').textContent = 'Loading master file… ' + p + '%';
+      document.querySelectorAll('#mf-steps li').forEach((li) => { const n = +li.dataset.s; li.className = n < step ? 'done' : n === step ? 'on' : ''; });
+    };
+    const setText = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+    let toastT;
+    return {
+      open() {
+        if (!$('mf-ov')) return;
+        step = 0; frac = 0; shown = true;
+        $('mf-card').classList.remove('err');
+        ['mf-err', 'mf-btns', 'mf-info'].forEach((id) => { $(id).hidden = true; });
+        $('mf-sub').textContent = 'Please wait, do not close the page';
+        setText('mf-what', 'Connecting…');
+        $('mf-ov').hidden = false; paint();
+      },
+      step(n, what) { step = n; frac = 0; if (what) setText('mf-what', what); paint(); },
+      progress(f, what) { frac = Math.max(0, Math.min(1, f)); if (what) setText('mf-what', what); paint(); },
+      info(ix, rowsRead) {
+        const box = $('mf-info'); if (!box || !ix) return;
+        const files = (ix.files || []).map((f) => f.name).filter(Boolean);
+        const m = (window.MONTHS || [])[(parseInt(ix.month, 10) || 0) - 1];
+        const total = (ix.files || []).reduce((x, f) => x + (+f.count || 0), 0);
+        const fmt = (n) => (window.bdFmt ? bdFmt.int(n) : String(n));
+        const line = (k, v) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = k + ': '; d.append(b, v); return d; };
+        const kids = [];
+        if (files.length) kids.push(line(files.length > 1 ? 'Files' : 'File', files.join(', ')));
+        if (m && ix.year) kids.push(line('Month', m + '-' + ix.year));
+        if (rowsRead != null) kids.push(line('Rows', fmt(rowsRead) + (total ? ' of ' + fmt(total) : '')));
+        else if (total) kids.push(line('Total rows', fmt(total)));
+        box.replaceChildren(...kids); box.hidden = !kids.length;
+      },
+      fail(msg) {
+        if (!$('mf-ov')) return;
+        shown = true; $('mf-ov').hidden = false;
+        $('mf-card').classList.add('err');
+        document.querySelectorAll('#mf-steps li').forEach((li) => { const n = +li.dataset.s; li.className = n < step ? 'done' : n === step ? 'bad' : ''; });
+        setText('mf-title', 'Master file could not be loaded');
+        setText('mf-sub', 'Loading stopped at ' + pct() + '%');
+        setText('mf-what', 'Stopped');
+        $('mf-err').textContent = msg; $('mf-err').hidden = false; $('mf-btns').hidden = false;
+        const r = $('mf-retry'); if (r) r.focus();
+      },
+      close() { shown = false; if ($('mf-ov')) $('mf-ov').hidden = true; },
+      isOpen: () => shown,
+      async done(rows) {
+        step = 2; frac = 1; paint();
+        document.querySelectorAll('#mf-steps li').forEach((li) => { li.className = 'done'; });
+        setText('mf-what', 'Done');
+        await new Promise((res) => setTimeout(res, 450));
+        this.close();
+        this.toast('✅ Master file loaded successfully (' + (window.bdFmt ? bdFmt.int(rows) : rows) + ' rows)');
+      },
+      toast(text, warn) {
+        const t = $('mf-toast'); if (!t) return;
+        t.textContent = text; t.classList.toggle('warn', !!warn); t.classList.add('show');
+        clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 4500);
+      }
+    };
+  })();
+  window.bdMf = mf;
+  const nextPaint = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+  // Reads a response body while counting bytes, so the bar moves while a part downloads.
+  async function readBytes(res, onBytes) {
+    if (!res.body || !res.body.getReader) { const b = await res.blob(); onBytes(b.size); return b; }
+    const reader = res.body.getReader(), chunks = [];
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); onBytes(value.byteLength); }
+    return new Blob(chunks);
+  }
+  const gunzipBlob = (blob) => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const errText = (e) => {
+    const m = String((e && e.message) || e || '');
+    if (!navigator.onLine) return 'No internet connection. Please check the network and press "Try again".';
+    if (/^part 40[13]|^index 40[13]/.test(m)) return 'Access to the master file was refused (' + m.replace(/\D+/g, '') + '). Please sign in again or contact the Division admin.';
+    if (/^part 404/.test(m)) return 'A part of the master file is missing on the server. The Division admin may be publishing a new file; please try again in a minute.';
+    if (/^(part|index) \d+/.test(m)) return 'The server returned an error (' + m.replace(/\D+/g, '') + '). Please try again after some time.';
+    if (/fetch|network|load failed/i.test(m)) return 'Could not reach the server. Please check the internet connection and press "Try again".';
+    return 'The master file could not be read. Detail: ' + m.slice(0, 200);
+  };
+  async function readMaster(gen) {
+    const live = () => gen === bdLoadGen;
+    mf.step(0, 'Fetching file list…');
     const r = await sbGet('master/index.json');
-    if (!r.ok) return null;
+    if (r.status >= 500) throw new Error('index ' + r.status);
+    if (!r.ok) return null; // no master file yet (or not allowed): same as before
     const ix = await r.json();
-    const rows = [];
-    for (const part of ix.parts || []) {
-      const pr = await sbGet(part.path);
+    const parts = ix.parts || [];
+    if (!parts.length) return null;
+    mf.info(ix, null);
+    // Step 1: download every part, the bar moves by bytes when the size is known, otherwise by parts.
+    const blobs = [];
+    for (let i = 0; i < parts.length; i++) {
+      if (!live()) return null;
+      const label = 'Downloading part ' + (i + 1) + ' of ' + parts.length;
+      mf.progress(i / parts.length, label + '…');
+      const pr = await sbGet(parts[i].path);
       if (!pr.ok) throw new Error('part ' + pr.status);
-      for (const row of bdParseLedger(await gunzipText(pr)).rows) rows.push(row);
+      const size = +pr.headers.get('content-length') || 0;
+      let got = 0;
+      blobs.push(await readBytes(pr, (n) => {
+        got += n;
+        const inPart = size ? Math.min(1, got / size) : 0.5;
+        mf.progress((i + inPart) / parts.length, label + (size ? ' (' + Math.round(got / 1024) + ' of ' + Math.round(size / 1024) + ' KB)' : '…'));
+      }));
+    }
+    // Step 2: unzip and read the rows.
+    mf.step(1, 'Reading rows…');
+    const rows = [];
+    for (let i = 0; i < blobs.length; i++) {
+      if (!live()) return null;
+      mf.progress(i / blobs.length, 'Reading part ' + (i + 1) + ' of ' + blobs.length + '…');
+      await nextPaint();
+      for (const row of bdParseLedger(await gunzipBlob(blobs[i])).rows) rows.push(row);
+      mf.info(ix, rows.length);
+      mf.progress((i + 1) / blobs.length);
     }
     return { ix, rows };
   }
   async function loadDrive() {
     if (!SB.url || !SB.key) { sbShowAccount(); return; }
     const gen = ++bdLoadGen;
+    mf.open();
     await sbCheckAdmin();
     if (gen !== bdLoadGen) return;
     window.bdDriveState = 'loading';
     showOnly(['dr-busy', 'dr-fail'], 'dr-busy'); sbShowAccount(); dash.draw('srcinfo');
-    let got = null, failed = false;
+    let got = null, failed = false, lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
-      try { got = await readMaster(); failed = false; break; }
-      catch (e) { failed = true; await new Promise((res) => setTimeout(res, 1500)); }
+      try { got = await readMaster(gen); failed = false; break; }
+      catch (e) { failed = true; lastErr = e; if (attempt === 0) { mf.progress(0, 'Connection problem, trying again…'); await new Promise((res) => setTimeout(res, 1500)); } }
       if (gen !== bdLoadGen) return;
     }
     if (gen !== bdLoadGen) return;
-    if (failed && window.bdUpload && window.bdUpload.drive) { window.bdDriveState = 'ok'; showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); return; } // keep the data already shown
+    if (failed && window.bdUpload && window.bdUpload.drive) { // keep the data already shown
+      window.bdDriveState = 'ok'; showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); mf.close();
+      mf.toast('⚠ Could not refresh the master file. Showing the data loaded earlier.', true); return;
+    }
     if (failed) {
       window.bdDriveState = 'fail';
-      showOnly(['dr-busy', 'dr-fail'], 'dr-fail'); sbShowAccount(); dash.draw('srcinfo'); return;
+      showOnly(['dr-busy', 'dr-fail'], 'dr-fail'); sbShowAccount(); dash.draw('srcinfo');
+      mf.fail(errText(lastErr)); return;
     }
     if (!got) {
       window.bdDriveState = sbSession ? 'none' : 'login';
-      showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); dash.draw('srcinfo'); return;
+      showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); dash.draw('srcinfo'); mf.close(); return;
     }
     const { ix, rows } = got;
+    mf.step(2, 'Building cards and tables…');
+    await nextPaint();
     const d = ix.at ? new Date(ix.at) : null;
     const updated = d && !isNaN(d) ? d.toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\//g, '-') : '';
     window.bdDriveState = rows.length ? 'ok' : 'none';
     showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount();
-    if (window.bdUpload && !window.bdUpload.drive) { dash.draw('srcinfo'); return; }
+    if (window.bdUpload && !window.bdUpload.drive) { dash.draw('srcinfo'); mf.close(); return; }
     if (rows.length) {
       window.bdUpload = { id: 'master-' + (ix.at || Date.now()), rows, files: ix.files || [], month: ix.month || '', year: ix.year || '', drive: true, updated };
       window.bdPop = null;
       dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
     redrawAll();
+    if (rows.length) await mf.done(rows.length); else mf.close();
   }
+  // The overlay markup sits at the end of the page, so its buttons are handled from the document.
+  document.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('#mf-retry, #mf-close') : null;
+    if (!t) return;
+    if (t.id === 'mf-retry') loadDrive(); else mf.close();
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && document.getElementById('mf-card') && document.getElementById('mf-card').classList.contains('err')) mf.close(); });
   qs('sb-login').forEach((f) => f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     qs('sb-bad').forEach((e) => { e.hidden = true; });
