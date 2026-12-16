@@ -64,6 +64,12 @@
   <div class="bd-ov-card" id="mf-card">
     <div class="bd-ov-top"><span class="bd-spin" aria-hidden="true"></span>
       <div><p class="bd-ov-title" id="mf-title">Loading master file… 0%</p><p class="bd-ov-sub" id="mf-sub">Please wait, do not close the page</p></div></div>
+    <div class="bd-mot" id="mf-mot" aria-hidden="true">
+      <svg viewBox="0 0 96 64"><circle cx="72" cy="32" r="22" fill="#fff" stroke="#b3261e" stroke-width="3"/><circle cx="72" cy="32" r="15" fill="#b3261e"/><circle cx="72" cy="32" r="9" fill="#fff"/><circle cx="72" cy="32" r="4" fill="#b3261e"/>
+        <circle class="hit" cx="72" cy="32" r="10" fill="none" stroke="#f2a900" stroke-width="3"/>
+        <g class="arrow"><line x1="20" y1="32" x2="70" y2="32" stroke="#0b4f9c" stroke-width="3" stroke-linecap="round"/><path d="M71 32 L62 27 L62 37 Z" fill="#0b4f9c"/><path d="M20 32 L13 26 M20 32 L13 38 M26 32 L19 26 M26 32 L19 38" stroke="#f2a900" stroke-width="2.5" stroke-linecap="round"/></g></svg>
+      <div><div class="bd-mot-days">🎯 <span id="mf-days">—</span> days left</div><div class="bd-mot-sub" id="mf-for">for the March target</div><div class="bd-mot-q" id="mf-quote">Aim. Act. Achieve the March target.</div></div>
+    </div>
     <div class="bd-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mf-bar"><i id="mf-fill"></i></div>
     <div class="bd-ov-pct"><span id="mf-what">Starting…</span><span id="mf-pct">0%</span></div>
     <ol class="bd-steps" id="mf-steps">
@@ -272,6 +278,19 @@
   .bd-ov-err { font-size: 13px; color: var(--color-bad); margin: 0; }
   .bd-ov-btns { display: flex; gap: 8px; justify-content: flex-end; }
   .bd-ov-note { font-size: 12px; color: var(--color-fg-muted); text-align: center; margin: 0; }
+  .bd-mot { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(11,79,156,.08), rgba(242,169,0,.14)); border: 1px solid var(--color-border-line); }
+  .bd-ov-card.err .bd-mot { display: none; }
+  .bd-mot svg { width: 96px; height: 64px; flex: none; overflow: visible; }
+  .bd-mot .arrow { animation: bdarrow 2.4s cubic-bezier(.3,.7,.4,1) infinite; }
+  @keyframes bdarrow { 0% { transform: translateX(-70px); opacity: 0; } 15% { opacity: 1; } 45%, 85% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+  .bd-mot .hit { transform-origin: 72px 32px; animation: bdhit 2.4s ease-out infinite; }
+  @keyframes bdhit { 0%, 44% { transform: scale(1); opacity: 0; } 50% { opacity: .9; } 75%, 100% { transform: scale(1.9); opacity: 0; } }
+  .bd-mot-days { font-size: 18px; font-weight: 700; color: var(--bd-brand); line-height: 1.2; }
+  .bd-mot-days span { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .bd-mot-sub { font-size: 12px; color: var(--color-fg-muted); margin-top: 1px; }
+  .bd-mot-q { font-size: 13px; font-weight: 600; font-style: italic; margin-top: 5px; color: var(--color-fg); transition: opacity .35s; min-height: 1.3em; }
+  @media (prefers-reduced-motion: reduce) { .bd-mot .arrow, .bd-mot .hit { animation: none; } }
+  @media (max-width: 420px) { .bd-mot svg { width: 72px; } .bd-mot-days span { font-size: 22px; } }
   .bd-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 9100; background: #15803d; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: opacity .3s, transform .3s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
   .bd-toast.warn { background: #b45309; }
   .bd-toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -931,6 +950,26 @@
   // Only the newest load may change the page: an older load still running (for example one started before
   // sign in or before a new publish, whose old parts are then deleted) is ignored instead of showing an error.
   let bdLoadGen = 0;
+  // March target motivation: days left to 31 March (end of the financial year) and a line that changes every 3 seconds.
+  const MOT_LINES = ['Aim. Act. Achieve the March target.', 'Every rupee recovered counts.', 'Target March: 100% Recovery.', 'Small steps daily, big results in March.', 'One more consumer today, one step closer to the target.', 'Team Bodeli: together we will achieve it.'];
+  let motT = null, motI = 0;
+  function motStart() {
+    const now = new Date();
+    const y = now.getMonth() <= 2 ? now.getFullYear() : now.getFullYear() + 1;
+    const end = new Date(y, 2, 31, 23, 59, 59);
+    const days = Math.max(0, Math.ceil((end - now) / 86400000));
+    const d = document.getElementById('mf-days'), f = document.getElementById('mf-for'), q = document.getElementById('mf-quote');
+    if (d) d.textContent = days;
+    if (f) f.textContent = 'for the March-' + y + ' target';
+    if (!q) return;
+    clearInterval(motT);
+    motI = Math.floor(Math.random() * MOT_LINES.length); q.textContent = MOT_LINES[motI]; q.style.opacity = 1;
+    motT = setInterval(() => {
+      q.style.opacity = 0;
+      setTimeout(() => { motI = (motI + 1) % MOT_LINES.length; q.textContent = MOT_LINES[motI]; q.style.opacity = 1; }, 350);
+    }, 3000);
+  }
+  const motStop = () => { clearInterval(motT); motT = null; };
   // Master file loading overlay: progress bar, three steps, file details, success toast and error box.
   const mf = (() => {
     const $ = (id) => document.getElementById(id);
@@ -955,7 +994,7 @@
         ['mf-err', 'mf-btns', 'mf-info'].forEach((id) => { $(id).hidden = true; });
         $('mf-sub').textContent = 'Please wait, do not close the page';
         setText('mf-what', 'Connecting…');
-        $('mf-ov').hidden = false; paint();
+        $('mf-ov').hidden = false; paint(); motStart();
       },
       step(n, what) { step = n; frac = 0; if (what) setText('mf-what', what); paint(); },
       progress(f, what) { frac = Math.max(0, Math.min(1, f)); if (what) setText('mf-what', what); paint(); },
@@ -984,7 +1023,7 @@
         $('mf-err').textContent = msg; $('mf-err').hidden = false; $('mf-btns').hidden = false;
         const r = $('mf-retry'); if (r) r.focus();
       },
-      close() { shown = false; if ($('mf-ov')) $('mf-ov').hidden = true; },
+      close() { shown = false; motStop(); if ($('mf-ov')) $('mf-ov').hidden = true; },
       isOpen: () => shown,
       async done(rows) {
         step = 2; frac = 1; paint();
@@ -1002,7 +1041,8 @@
     };
   })();
   window.bdMf = mf;
-  const nextPaint = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+  // Lets the box repaint; a background tab gets no animation frames, so a short timer also lets the load go on there.
+  const nextPaint = () => new Promise((res) => { let ok = false; const go = () => { if (!ok) { ok = true; setTimeout(res, 0); } }; requestAnimationFrame(go); setTimeout(go, 60); });
   // Reads a response body while counting bytes, so the bar moves while a part downloads.
   async function readBytes(res, onBytes) {
     if (!res.body || !res.body.getReader) { const b = await res.blob(); onBytes(b.size); return b; }
