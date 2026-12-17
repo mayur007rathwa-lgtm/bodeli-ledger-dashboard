@@ -108,6 +108,24 @@
   .bd-btn.del { color: #b91c1c; border-color: #fca5a5; min-height: 28px; padding: 3px 10px; }
   .bd-btn.del.sure { background: #b91c1c; color: #fff; border-color: #b91c1c; }
   .bd-mlist .wrap { overflow-x: auto; }
+  .bd-msel { min-width: 0; max-width: 100%; }
+  .bd-msel select { min-width: 0; width: auto; text-overflow: ellipsis; }
+  @media (max-width: 640px) {
+    .bd-msel { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 4px; }
+    .bd-msel select { width: 100%; max-width: 100%; }
+    .bd-mlist table, .bd-mlist tbody, .bd-mlist tr, .bd-mlist td { display: block; width: 100%; }
+    .bd-mlist thead { display: none; }
+    .bd-mlist tr { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 8px 10px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+    .bd-mlist td { border: 0; padding: 1px 0; text-align: left; word-break: break-word; }
+    .bd-mlist td:nth-child(1) { font-weight: 600; grid-column: 1; }
+    .bd-mlist td:nth-child(2) { grid-column: 1 / -1; color: var(--color-fg-muted); font-size: 12px; }
+    .bd-mlist td.n { text-align: left; }
+    .bd-mlist td:nth-child(3), .bd-mlist td:nth-child(4), .bd-mlist td:nth-child(5) { grid-column: 1 / -1; }
+    .bd-mlist td:nth-child(3)::before { content: 'Consumers: '; color: var(--color-fg-muted); }
+    .bd-mlist td:nth-child(4)::before { content: 'Size: '; color: var(--color-fg-muted); }
+    .bd-mlist td:nth-child(5)::before { content: 'Published: '; color: var(--color-fg-muted); }
+    .bd-mlist td:nth-child(6) { grid-column: 2; grid-row: 1; text-align: right; }
+  }
   .bd-admin { width: 100%; display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; padding-top: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); }
   .bd-search input { font: inherit; font-size: 16px; color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 12px; width: 100%; box-sizing: border-box; }
   .bd-search input:focus-visible, .bd-hf:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
