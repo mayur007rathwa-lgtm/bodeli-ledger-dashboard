@@ -472,7 +472,7 @@
     <div class="bd-listbar">
       <div>
         <h2>Arrears Details</h2>
-        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above are kept separately for this tab. Press a box to list those consumers. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
+        <p class="sub">Arrears, theft, litigation, billing cycle, route and last payment of each consumer. The search and filters above are kept separately for this tab. Press a box to list those consumers; press it again to clear and show the full list. Highest amount first. The first 100 are shown here; Export Excel gives the full list.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="ar-cycle">Billing cycle
@@ -1628,8 +1628,8 @@
     ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16],
     ['adj_amt', 'Latest Adjustment Amt (Rs)', 'n', 0, 16], ['adj_date', 'Latest Adjustment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16]
   ];
-  // Card picked (which consumers the table lists) and the "Arrears above" amount.
-  window.bdArMode = 'pos'; window.bdArSlab = []; window.bdArCycle = '';
+  // Card picked (which consumers the table lists) and the "Arrears above" amount. '' = no card picked: all consumers with arrears, no card highlighted.
+  window.bdArMode = ''; window.bdArSlab = []; window.bdArCycle = '';
   // A slab "2000-5000" keeps amounts above 2,000 and up to 5,000 (shown as 2,001 – 5,000).
   const slabOf = (v) => { const m = String(v || '').split('-'); return { min: +m[0] || 0, max: m[1] ? +m[1] : Infinity }; };
   const inSlab = (x, S) => (S.length ? S.some((r) => x > r.min && x <= r.max) : x > 0);
@@ -1706,12 +1706,16 @@
     const above = c.slab || 'above ₹0';
     const chip = (mode, k, v, u, color) => {
       const d = document.createElement('button'); d.type = 'button'; d.className = 'bd-archip' + (window.bdArMode === mode ? ' on' : ''); d.style.setProperty('--ac', color);
-      d.setAttribute('aria-pressed', window.bdArMode === mode ? 'true' : 'false'); d.title = 'Show these consumers in the list';
+      d.setAttribute('aria-pressed', window.bdArMode === mode ? 'true' : 'false'); d.title = window.bdArMode === mode ? 'Press again to clear and show the full list' : 'Show these consumers in the list';
       const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
       const b = document.createElement('span'); b.className = 'v'; b.textContent = v;
       const x = document.createElement('span'); x.className = 'u'; x.textContent = u;
       d.append(a, b, x);
-      d.addEventListener('click', () => { window.bdArMode = mode; arRedraw(); document.querySelectorAll('#ar-list').forEach((t) => t.scrollIntoView({ behavior: 'smooth', block: 'start' })); });
+      d.addEventListener('click', () => {
+        // A second press on the picked card clears it and shows the full list again.
+        const off = window.bdArMode === mode; window.bdArMode = off ? '' : mode; arRedraw();
+        if (!off) document.querySelectorAll('#ar-list').forEach((t) => t.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      });
       el.append(d);
     };
     chip('pos', 'Consumers with arrears', bdFmt.int(c.nAr), 'Arrears ' + above, '#0b4f9c');
