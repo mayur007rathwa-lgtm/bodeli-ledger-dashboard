@@ -511,10 +511,12 @@
         <input type="file" id="pay-file" class="bd-fileinput" accept=".xlsx" multiple>
       </label>
       <button type="button" id="pay-xlsx" class="bd-btn">Payment report Excel</button>
+      <button type="button" id="pay-del" class="bd-btn del" hidden>Delete payment file</button>
       <span class="bd-status" id="pay-busy" hidden>Reading payment file…</span>
       <span class="bd-status" id="pay-pub" hidden>Published. Everyone now sees these payments.</span>
       <span class="bd-status" id="pay-local" hidden>Added in this browser only. Sign in as Division admin to publish for everyone.</span>
       <span class="bd-status bad" id="pay-pubfail" hidden></span>
+      <span class="bd-status" id="pay-delok" hidden></span>
       <span class="bd-status bad" id="pay-fail" hidden></span>
       <span class="bd-status" id="pay-rbusy" hidden>Preparing report…</span>
       <span class="bd-status" id="pay-rdone" hidden>Report is ready.</span>
@@ -527,10 +529,12 @@
       <label class="bd-upl" for="adj-file"><span>Upload Adjustment Report Excel (G22, all SDN sheets)</span>
         <input type="file" id="adj-file" class="bd-fileinput" accept=".xlsx" multiple>
       </label>
+      <button type="button" id="adj-del" class="bd-btn del" hidden>Delete adjustment file</button>
       <span class="bd-status" id="adj-busy" hidden>Reading adjustment file…</span>
       <span class="bd-status" id="adj-pub" hidden>Published. Everyone now sees these adjustments.</span>
       <span class="bd-status" id="adj-local" hidden>Added in this browser only. Sign in as Division admin to publish for everyone.</span>
       <span class="bd-status bad" id="adj-pubfail" hidden></span>
+      <span class="bd-status" id="adj-delok" hidden></span>
       <span class="bd-status bad" id="adj-fail" hidden></span>
       <p class="src" data-draw="adjinfo">—</p>
     </div>
@@ -952,7 +956,7 @@
   }
   const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
   const gunzipText = async (res) => new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();
-  window.bdSb = { url: SB.url && SB.key ? SB.url : '', get: sbGet, put: sbPut, gzip, gunzipText };
+  window.bdSb = { url: SB.url && SB.key ? SB.url : '', get: sbGet, put: sbPut, del: (paths) => sbDel(paths, true), gzip, gunzipText };
   function trimLedger(text) {
     const lines = text.split(/\r?\n/);
     const head = (lines[0] || '').replace(/^﻿/, '');
@@ -971,6 +975,7 @@
     qs('sb-who').forEach((e) => { e.hidden = !on; e.textContent = on ? 'Signed in as ' + sbSession.email : ''; });
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
+    if (window.bdFileDelVis) window.bdFileDelVis();
     qs('up-local').forEach((e) => { e.hidden = !!SB.url && window.bdDriveState !== 'fail' && window.bdDriveState !== 'none'; });
   }
   const redrawAll = () => { dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable'); };
@@ -1920,12 +1925,13 @@
   window.bdPayApply = payApply;
   dash.onData(payApply);
 
-  const PAY = ['pay-busy', 'pay-fail', 'pay-pub', 'pay-local', 'pay-pubfail'];
+  const PAY = ['pay-busy', 'pay-fail', 'pay-pub', 'pay-local', 'pay-pubfail', 'pay-delok'];
   const payShow = (id, msg) => PAY.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
   const payRefresh = () => { payApply(); dash.setParams({ pay: window.bdPay ? window.bdPay.id : '' }); };
 
   dash.draw('payinfo', (el) => {
     const pay = window.bdPay, u = window.bdUpload;
+    fileDelVis();
     if (!pay) { el.textContent = 'No payment file yet. Upload the Payment Update Report Excel (117PRT); all SDN sheets are read.'; return; }
     payApply();
     const range = pay.from ? isoToDmy(pay.from) + ' to ' + isoToDmy(pay.to) : '';
@@ -1989,11 +1995,12 @@
   // ---------- Adjustment file (e-Urja PAYMENT UPDATE REPORT-G22, one sheet per SDN) ----------
   // Same layout as the payment file; consumer no. like 03401/01427/7 is read as 03401014277.
   // Latest adjustment = newest DATE (same-date rows added); Total adjustment = all rows of the consumer.
-  const ADJ = ['adj-busy', 'adj-fail', 'adj-pub', 'adj-local', 'adj-pubfail'];
+  const ADJ = ['adj-busy', 'adj-fail', 'adj-pub', 'adj-local', 'adj-pubfail', 'adj-delok'];
   const adjShow = (id, msg) => ADJ.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
   const adjRefresh = () => { payApply(); dash.setParams({ adj: window.bdAdj ? window.bdAdj.id : '' }); };
   dash.draw('adjinfo', (el) => {
     const adj = window.bdAdj, u = window.bdUpload;
+    fileDelVis();
     if (!adj) { el.textContent = 'No adjustment file yet. Upload the G22 adjustment report Excel; all SDN sheets are read.'; return; }
     payApply();
     const range = adj.from ? isoToDmy(adj.from) + ' to ' + isoToDmy(adj.to) : '';
@@ -2053,6 +2060,32 @@
         : 'This file could not be read. Upload the G22 adjustment report as .xlsx, with the CONSUMER NO, AMOUNT and DATE header row.');
     } finally { inp.value = ''; }
   }));
+
+  // Delete the payment / adjustment file: a shared file is removed from Storage (admin only); a file added only in this
+  // browser is just cleared. The button must be pressed twice.
+  function fileDelVis() {
+    const vis = (f) => !!f && (!f.shared || !!window.bdIsAdmin);
+    document.querySelectorAll('#pay-del').forEach((b) => { b.hidden = !vis(window.bdPay); });
+    document.querySelectorAll('#adj-del').forEach((b) => { b.hidden = !vis(window.bdAdj); });
+  }
+  window.bdFileDelVis = fileDelVis;
+  const fileDel = (btnId, key, path, label, show, refresh, okId, failId) => document.querySelectorAll('#' + btnId).forEach((b) => {
+    let t = null;
+    const reset = () => { b.classList.remove('sure'); b.textContent = 'Delete ' + label + ' file'; b.disabled = false; };
+    b.addEventListener('click', async () => {
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to delete'; t = setTimeout(reset, 5000); return; }
+      clearTimeout(t); b.disabled = true; b.textContent = 'Deleting…';
+      const f = window[key];
+      try {
+        if (f && f.shared) await window.bdSb.del([path]);
+        window[key] = null; refresh();
+        show(okId, 'The ' + label + ' file was deleted' + (f && f.shared ? ' for everyone.' : ' from this browser.'));
+      } catch (e) { show(failId, 'Delete failed: ' + String((e && e.message) || e).slice(0, 160)); }
+      reset(); fileDelVis();
+    });
+  });
+  fileDel('pay-del', 'bdPay', 'payment/latest.json.gz', 'payment', payShow, payRefresh, 'pay-delok', 'pay-pubfail');
+  fileDel('adj-del', 'bdAdj', 'payment/adjustment.json.gz', 'adjustment', adjShow, adjRefresh, 'adj-delok', 'adj-pubfail');
 
   // Payment report: every consumer in the payment file, with ledger details. Top search/filters, Billing cycle and column filters apply.
   window.bdPayCols = [
