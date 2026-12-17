@@ -42,5 +42,5 @@ Run `supabase/sdn-users.sql` once (after `setup.sql`). Sign in is needed to see 
 
 - **SDN login**: sees only the SDN(s) given to that login, enforced by the Storage rule.
 - **Division admin**: sees every SDN, uploads the master, payment and adjustment files, and gets the
-  **Users** panel to give SDNs to logins or make a login Division admin.
-- Logins are made in Supabase > Authentication > Users; the Users panel then lists them to pick from.
+  SDN of each login is set in the bd_users table (Supabase Table Editor).
+- Logins are made in Supabase > Authentication > Users.
