@@ -38,9 +38,9 @@ without uploading. Only the used columns are stored, gzip compressed.
 
 ## SDN wise logins and Division admins
 
-Run `supabase/sdn-users.sql` once (after `setup.sql`). The site stays open for everyone, view only.
+Run `supabase/sdn-users.sql` once (after `setup.sql`). Sign in is needed to see data: the server gives each SDN login only its own SDN files (`sdn/<SDN>/…` in the bucket).
 
-- **SDN login**: after sign in the dashboard shows only the SDN(s) given to that login.
+- **SDN login**: sees only the SDN(s) given to that login, enforced by the Storage rule.
 - **Division admin**: sees every SDN, uploads the master, payment and adjustment files, and gets the
   **Users** panel to give SDNs to logins or make a login Division admin.
 - Logins are made in Supabase > Authentication > Users; the Users panel then lists them to pick from.
