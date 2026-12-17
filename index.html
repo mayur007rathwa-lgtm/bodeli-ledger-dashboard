@@ -112,9 +112,7 @@
         <option value="naswadi@kj-bodeli.in">Naswadi SDN</option>
         <option value="pavijetpur@kj-bodeli.in">Pavi Jetpur SDN</option>
         <option value="tejgadh@kj-bodeli.in">Tejgadh SDN</option>
-        <option value="">Other login (email)</option>
       </select>
-      <div id="gate-email-wrap" hidden><label for="gate-email">Email</label><input type="email" id="gate-email" autocomplete="username"></div>
       <label for="gate-pass">Password</label>
       <div class="bd-gate-pw"><input type="password" id="gate-pass" autocomplete="current-password" required><button type="button" id="gate-eye" aria-label="Show password">👁️</button></div>
       <button type="submit" class="bd-gate-go" id="gate-go">Login</button>
@@ -172,19 +170,6 @@
   .bd-btn.del { color: #b91c1c; border-color: #fca5a5; min-height: 28px; padding: 3px 10px; }
   .bd-btn.del.sure { background: #b91c1c; color: #fff; border-color: #b91c1c; }
   .bd-mlist .wrap { overflow-x: auto; }
-  .bd-ulist { width: 100%; border-top: 1px dashed var(--color-border-line); padding-top: 8px; }
-  .bd-ulist h3 { font-size: 14px; margin: 4px 0 6px; color: var(--bd-brand); }
-  .bd-ulist .use { font-size: 12px; color: var(--color-fg-muted); margin: 0 0 6px; }
-  .bd-urow { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--color-border-line); font-size: 13px; }
-  .bd-urow .em { font-weight: 600; min-width: 210px; word-break: break-all; }
-  .bd-urow.new .em { font-weight: 400; }
-  .bd-urow input[type=email], .bd-urow select { font: inherit; padding: 4px 6px; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); }
-  .bd-urow input[type=email] { min-width: 220px; }
-  .bd-urow .sd { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1 1 320px; }
-  .bd-urow .sd label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
-  .bd-urow .sd.off { opacity: .45; }
-  .bd-urow .msg { font-size: 12px; color: var(--color-fg-muted); }
-  .bd-urow .msg.bad { color: #b91c1c; }
   .bd-msel { min-width: 0; max-width: 100%; }
   .bd-msel select { min-width: 0; width: auto; text-overflow: ellipsis; }
   @media (max-width: 640px) {
@@ -441,7 +426,6 @@
       <div class="bd-status" id="adm-conv" hidden>This master file was saved before SDN logins, so SDN logins cannot see it yet.
         <button type="button" class="bd-btn" id="adm-conv-btn">Make SDN files now (one time)</button> <span id="adm-conv-msg"></span></div>
       <div class="bd-mlist" id="adm-list"></div>
-      <div class="bd-ulist" id="adm-users"></div>
     </div>
     <label class="bd-upl" for="up-file" id="up-local"><span>Upload an LDG text file (this browser only)</span>
       <input type="file" id="up-file" class="bd-fileinput" multiple>
@@ -1319,7 +1303,7 @@
       if (!sbSession) gateShow(true);
       window.bdDriveState = !sbSession ? 'login' : got && got.old ? 'old' : (got && got.nosdn) || (!window.bdIsAdmin && !(window.bdMySdns || []).length) ? 'nosdn' : 'none';
       if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
-      showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); redrawAll(); admList(); admUsers(); mf.close(); return;
+      showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); redrawAll(); admList(); mf.close(); return;
     }
     const { ix, rows, files } = got;
     mf.step(2, 'Building cards and tables…');
@@ -1334,7 +1318,7 @@
       window.bdPop = null;
       dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
-    redrawAll(); drawPicker(); admList(); admUsers();
+    redrawAll(); drawPicker(); admList();
     if (rows.length) await mf.done(rows.length); else mf.close();
   }
   document.querySelectorAll('#ms-sel').forEach((sel) => sel.addEventListener('change', () => {
@@ -1400,92 +1384,6 @@
     });
     const wrap = document.createElement('div'); wrap.className = 'wrap'; wrap.append(tbl);
     kids.push(wrap);
-    box.replaceChildren(...kids);
-  }
-  // Admin: Users panel. Which login sees which SDN (table bd_users, see supabase/sdn-users.sql).
-  async function admUsers() {
-    const box = document.getElementById('adm-users');
-    if (!box) return;
-    if (!sbSession || !window.bdIsAdmin) { box.replaceChildren(); return; }
-    const el = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
-    const h3 = el('h3', { textContent: 'Users (SDN wise logins)' });
-    let list = [], emails = [];
-    try {
-      const r = await fetch(SB.url + '/rest/v1/bd_users?select=email,role,sdns&order=role,email', { headers: await sbHeaders(), cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status);
-      list = await r.json();
-    } catch (e) {
-      box.replaceChildren(h3, el('p', { className: 'use', textContent: 'The Users list could not be read. Run supabase/sdn-users.sql once in the Supabase SQL Editor. (' + String((e && e.message) || e) + ')' }));
-      return;
-    }
-    try {
-      const r = await fetch(SB.url + '/rest/v1/rpc/bd_auth_emails', { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
-      if (r.ok) emails = (await r.json()).map((x) => (typeof x === 'string' ? x : Object.values(x || {})[0])).filter(Boolean);
-    } catch (e) { emails = []; }
-    // SDN names: from the master files, the rows shown and the SDNs already given.
-    const names = new Set();
-    for (const v of bdHist) for (const p of v.parts || []) if (p.sdn) names.add(p.sdn);
-    if (window.bdUpload && window.bdIsAdmin) for (const d of window.bdUpload.rows || []) if (d.sdn && d.sdn !== 'BLANK') names.add(d.sdn);
-    for (const u of list) for (const s of u.sdns || []) names.add(s);
-    const sdnList = [...names].sort();
-    const api = async (method, query, body) => {
-      const r = await fetch(SB.url + '/rest/v1/bd_users' + query, { method, headers: await sbHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: body ? JSON.stringify(body) : undefined });
-      if (!r.ok) { let t = ''; try { t = await r.text(); } catch (e) { t = ''; } throw new Error(r.status + ' ' + t.slice(0, 160)); }
-    };
-    const roleSel = (role) => {
-      const s = el('select', { ariaLabel: 'Access' });
-      [['sdn', 'SDN login'], ['admin', 'Division admin']].forEach(([v, t]) => s.append(el('option', { value: v, textContent: t })));
-      s.value = role === 'admin' ? 'admin' : 'sdn';
-      return s;
-    };
-    const sdnBoxes = (picked) => {
-      const wrap = el('div', { className: 'sd' });
-      const have = new Set(picked || []);
-      sdnList.forEach((n) => { const c = el('input', { type: 'checkbox', value: n, checked: have.has(n) }); wrap.append(el('label', {}, [c, n])); });
-      return wrap;
-    };
-    const sync = (sel, sd) => { const off = sel.value === 'admin'; sd.classList.toggle('off', off); sd.querySelectorAll('input').forEach((c) => { c.disabled = off; }); };
-    const picked = (sd) => [...sd.querySelectorAll('input:checked')].map((c) => c.value);
-    const kids = [h3, el('p', { className: 'use', textContent: 'An SDN login sees only the ticked SDNs. A Division admin sees every SDN and can upload. ' + 'A new login must first be made in Supabase > Authentication > Users. mayur007rathwa@gmail.com is always Division admin.' })];
-    for (const u of list) {
-      const sel = roleSel(u.role), sd = sdnBoxes(u.sdns), msg = el('span', { className: 'msg' });
-      const save = el('button', { type: 'button', className: 'bd-btn', textContent: 'Save' });
-      const del = el('button', { type: 'button', className: 'bd-btn del', textContent: 'Remove' });
-      sel.addEventListener('change', () => sync(sel, sd)); sync(sel, sd);
-      save.addEventListener('click', async () => {
-        save.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving…';
-        try { await api('PATCH', '?email=eq.' + encodeURIComponent(u.email), { role: sel.value, sdns: sel.value === 'admin' ? [] : picked(sd), updated_at: new Date().toISOString() }); msg.textContent = 'Saved ✓'; }
-        catch (e) { msg.className = 'msg bad'; msg.textContent = 'Save failed: ' + e.message; }
-        save.disabled = false;
-      });
-      let t = null;
-      del.addEventListener('click', async () => {
-        if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Press again to remove'; t = setTimeout(() => { del.classList.remove('sure'); del.textContent = 'Remove'; }, 5000); return; }
-        clearTimeout(t); del.disabled = true;
-        try { await api('DELETE', '?email=eq.' + encodeURIComponent(u.email)); mf.toast('Login ' + u.email + ' removed from the dashboard'); await admUsers(); }
-        catch (e) { msg.className = 'msg bad'; msg.textContent = 'Remove failed: ' + e.message; del.disabled = false; }
-      });
-      kids.push(el('div', { className: 'bd-urow' }, [el('span', { className: 'em', textContent: u.email }), sel, sd, save, del, msg]));
-    }
-    // Add a login
-    const known = new Set(list.map((u) => String(u.email).toLowerCase()));
-    const dl = el('datalist', { id: 'adm-emails' });
-    emails.filter((e) => !known.has(e)).forEach((e) => dl.append(el('option', { value: e })));
-    const inp = el('input', { type: 'email', placeholder: 'login email', ariaLabel: 'Login email to add' }); inp.setAttribute('list', 'adm-emails');
-    const sel = roleSel('sdn'), sd = sdnBoxes([]), msg = el('span', { className: 'msg' });
-    const add = el('button', { type: 'button', className: 'bd-btn', textContent: 'Add login' });
-    sel.addEventListener('change', () => sync(sel, sd)); sync(sel, sd);
-    add.addEventListener('click', async () => {
-      const email = inp.value.trim().toLowerCase();
-      msg.className = 'msg bad';
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Type a login email.'; return; }
-      if (sel.value === 'sdn' && !picked(sd).length) { msg.textContent = 'Tick at least one SDN.'; return; }
-      if (emails.length && !emails.includes(email)) { msg.textContent = 'This email is not in Supabase > Authentication > Users yet. Make the login there first.'; return; }
-      add.disabled = true; msg.className = 'msg'; msg.textContent = 'Adding…';
-      try { await api('POST', '', { email, role: sel.value, sdns: sel.value === 'admin' ? [] : picked(sd) }); mf.toast('Login ' + email + ' added'); await admUsers(); }
-      catch (e) { msg.className = 'msg bad'; msg.textContent = 'Add failed: ' + e.message; add.disabled = false; }
-    });
-    kids.push(el('div', { className: 'bd-urow new' }, [inp, dl, sel, sd, add, msg]));
     box.replaceChildren(...kids);
   }
   // Admin: an old master (saved before SDN logins) is split into SDN files once, so SDN logins can read it.
@@ -1559,14 +1457,8 @@
   // Login page
   function gateShow(on) {
     document.documentElement.classList.toggle('bd-locked', !!on);
-    if (on) { const o = document.getElementById('gate-office'); try { const last = localStorage.getItem('bd-office'); if (o && last !== null && [...o.options].some((x) => x.value === last)) o.value = last; } catch (e) { /* ignore */ } gateOffice(); }
+    if (on) { const o = document.getElementById('gate-office'); try { const last = localStorage.getItem('bd-office'); if (o && last !== null && [...o.options].some((x) => x.value === last)) o.value = last; } catch (e) { /* ignore */ } }
   }
-  function gateOffice() {
-    const o = document.getElementById('gate-office'), w = document.getElementById('gate-email-wrap'), e = document.getElementById('gate-email');
-    if (!o || !w) return;
-    w.hidden = o.value !== ''; if (e) e.required = o.value === '';
-  }
-  qs('gate-office').forEach((o) => o.addEventListener('change', gateOffice));
   qs('gate-eye').forEach((b) => b.addEventListener('click', () => {
     const i = document.getElementById('gate-pass'); const show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁️'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
@@ -1574,7 +1466,7 @@
   qs('gate-form').forEach((f) => f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const o = document.getElementById('gate-office'), go = document.getElementById('gate-go'), bad = document.getElementById('gate-bad');
-    const email = (o.value || (document.getElementById('gate-email').value || '')).trim().toLowerCase();
+    const email = (o.value || '').trim().toLowerCase();
     const password = document.getElementById('gate-pass').value || '';
     if (!email || !password) return;
     bad.hidden = true; go.disabled = true; go.textContent = 'Logging in…';
