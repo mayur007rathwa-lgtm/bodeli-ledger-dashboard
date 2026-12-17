@@ -35,3 +35,12 @@ without uploading. Only the used columns are stored, gzip compressed.
 4. Put the Project URL and the anon / publishable key in `BD_SUPABASE_URL` and
    `BD_SUPABASE_KEY` near the top of `index.html`. The anon key is meant to be public;
    the storage policies protect the data.
+
+## SDN wise logins and Division admins
+
+Run `supabase/sdn-users.sql` once (after `setup.sql`). The site stays open for everyone, view only.
+
+- **SDN login**: after sign in the dashboard shows only the SDN(s) given to that login.
+- **Division admin**: sees every SDN, uploads the master, payment and adjustment files, and gets the
+  **Users** panel to give SDNs to logins or make a login Division admin.
+- Logins are made in Supabase > Authentication > Users; the Users panel then lists them to pick from.
