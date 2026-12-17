@@ -61,11 +61,14 @@ create policy "bd_users_admin_write" on public.bd_users for all to authenticated
 grant select, insert, update, delete on public.bd_users to authenticated;
 
 -- First logins (change any time from the dashboard's Users panel).
+-- chhotaudepur2@ and kawant2@ must also be made in Supabase > Authentication > Users (with a password).
 insert into public.bd_users (email, role, sdns) values
   ('div@kj-bodeli.in', 'admin', '{}'),
   ('bodeli@kj-bodeli.in', 'sdn', '{BODELI}'),
-  ('chhotaudepur@kj-bodeli.in', 'sdn', '{CHHOTAUDAIPUR,CHHOTAUDEPUR-2}'),
-  ('kawant@kj-bodeli.in', 'sdn', '{KWANT,KAWANT-2}'),
+  ('chhotaudepur@kj-bodeli.in', 'sdn', '{CHHOTAUDAIPUR}'),
+  ('chhotaudepur2@kj-bodeli.in', 'sdn', '{CHHOTAUDEPUR-2}'),
+  ('kawant@kj-bodeli.in', 'sdn', '{KWANT}'),
+  ('kawant2@kj-bodeli.in', 'sdn', '{KAWANT-2}'),
   ('naswadi@kj-bodeli.in', 'sdn', '{NASWADI}'),
   ('pavijetpur@kj-bodeli.in', 'sdn', '{PAVI JETPUR}'),
   ('tejgadh@kj-bodeli.in', 'sdn', '{TEJGADH}')
