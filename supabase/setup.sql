@@ -1,5 +1,6 @@
 -- Bodeli dashboard - storage rules (safe to run again).
 -- Replace your-admin@email.com (one place, line 8) with the admin email, then Run all.
+-- Then run sdn-users.sql (SDN logins); it replaces bd_is_admin() so Division admins from bd_users can upload too.
 -- Anyone with the website link can read the master file; ONLY the admin email can upload.
 
 -- Which login is the admin (small/capital letters and spaces ignored).

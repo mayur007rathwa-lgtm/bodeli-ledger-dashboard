@@ -108,6 +108,19 @@
   .bd-btn.del { color: #b91c1c; border-color: #fca5a5; min-height: 28px; padding: 3px 10px; }
   .bd-btn.del.sure { background: #b91c1c; color: #fff; border-color: #b91c1c; }
   .bd-mlist .wrap { overflow-x: auto; }
+  .bd-ulist { width: 100%; border-top: 1px dashed var(--color-border-line); padding-top: 8px; }
+  .bd-ulist h3 { font-size: 14px; margin: 4px 0 6px; color: var(--bd-brand); }
+  .bd-ulist .use { font-size: 12px; color: var(--color-fg-muted); margin: 0 0 6px; }
+  .bd-urow { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--color-border-line); font-size: 13px; }
+  .bd-urow .em { font-weight: 600; min-width: 210px; word-break: break-all; }
+  .bd-urow.new .em { font-weight: 400; }
+  .bd-urow input[type=email], .bd-urow select { font: inherit; padding: 4px 6px; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); color: var(--color-fg); }
+  .bd-urow input[type=email] { min-width: 220px; }
+  .bd-urow .sd { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1 1 320px; }
+  .bd-urow .sd label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+  .bd-urow .sd.off { opacity: .45; }
+  .bd-urow .msg { font-size: 12px; color: var(--color-fg-muted); }
+  .bd-urow .msg.bad { color: #b91c1c; }
   .bd-msel { min-width: 0; max-width: 100%; }
   .bd-msel select { min-width: 0; width: auto; text-overflow: ellipsis; }
   @media (max-width: 640px) {
@@ -343,7 +356,7 @@
     <label class="bd-msel" id="ms-wrap" for="ms-sel" hidden>Master file <select id="ms-sel" aria-label="Choose which saved master file to show"></select></label>
     <span class="bd-status" id="sb-who" hidden></span>
     <button type="button" id="sb-out" class="bd-btn" hidden>Sign out</button>
-    <button type="button" id="sb-adm" class="bd-btn" hidden>Admin sign in</button>
+    <button type="button" id="sb-adm" class="bd-btn" hidden>Sign in</button>
     <span class="bd-status" id="dr-busy" hidden>Loading the master file…</span>
     <span class="bd-status bad" id="dr-fail" hidden>The master file could not be loaded. Check the internet connection and reload.</span>
     <form class="bd-login" id="sb-login" hidden>
@@ -362,6 +375,7 @@
       <span class="bd-status bad" id="adm-fail" hidden>Upload failed. Only the Division admin account can upload, and the file must be the LDG text export with its header row.</span>
       <span class="bd-status bad" id="adm-err" hidden></span>
       <div class="bd-mlist" id="adm-list"></div>
+      <div class="bd-ulist" id="adm-users"></div>
     </div>
     <label class="bd-upl" for="up-file" id="up-local"><span>Upload an LDG text file (this browser only)</span>
       <input type="file" id="up-file" class="bd-fileinput" multiple>
@@ -967,12 +981,15 @@
     for (let k = 0; k < lines.length; k++) { if (!lines[k].trim()) continue; const f = k === 0 ? cols : lines[k].split(sep); out.push(idx.map((i) => (f[i] === undefined ? '' : f[i])).join('|')); }
     return out.join('\n');
   }
+  // Same rule as bd_sdn_key in supabase/sdn-users.sql: PAVI JETPUR -> PAVI_JETPUR, so small spelling signs do not matter.
+  const sdnKey = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'BLANK';
   function sbShowAccount() {
     const on = !!sbSession;
     const wantForm = window.bdDriveState === 'login' || window.bdShowLogin;
     qs('sb-login').forEach((e) => { e.hidden = on || !wantForm; });
     qs('sb-adm').forEach((e) => { e.hidden = on || wantForm || !SB.url || window.bdDriveState === 'loading'; });
-    qs('sb-who').forEach((e) => { e.hidden = !on; e.textContent = on ? 'Signed in as ' + sbSession.email : ''; });
+    const role = window.bdIsAdmin ? ' · Division admin (all SDN)' : (window.bdMySdns || []).length ? ' · SDN: ' + window.bdMySdns.join(', ') : '';
+    qs('sb-who').forEach((e) => { e.hidden = !on; e.textContent = on ? 'Signed in as ' + sbSession.email + role : ''; });
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     if (window.bdFileDelVis) window.bdFileDelVis();
@@ -980,11 +997,15 @@
   }
   const redrawAll = () => { dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable'); };
   // Asks Supabase whether the signed-in login is the Division admin (the same rule that guards uploads).
+  // bd_me also gives the SDNs of an SDN login (supabase/sdn-users.sql); older setups only have bd_is_admin.
   async function sbCheckAdmin() {
-    window.bdIsAdmin = false;
+    window.bdIsAdmin = false; window.bdMySdns = [];
     if (!sbSession) return;
     try {
-      const r = await fetch(SB.url + '/rest/v1/rpc/bd_is_admin', { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
+      const h = await sbHeaders({ 'Content-Type': 'application/json' });
+      let r = await fetch(SB.url + '/rest/v1/rpc/bd_me', { method: 'POST', headers: h, body: '{}' });
+      if (r.ok) { const j = await r.json(); window.bdIsAdmin = !!(j && j.admin); window.bdMySdns = (j && Array.isArray(j.sdns)) ? j.sdns : []; return; }
+      r = await fetch(SB.url + '/rest/v1/rpc/bd_is_admin', { method: 'POST', headers: h, body: '{}' });
       window.bdIsAdmin = r.ok && (await r.json()) === true;
     } catch (e) { window.bdIsAdmin = false; }
   }
@@ -1200,7 +1221,11 @@
       window.bdDriveState = sbSession ? 'none' : 'login';
       showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); dash.draw('srcinfo'); mf.close(); return;
     }
-    const { ix, rows } = got;
+    const { ix } = got;
+    // SDN login: the dashboard shows only its own SDN(s). Division admin and visitors without a login see every SDN.
+    const lock = !window.bdIsAdmin && sbSession && (window.bdMySdns || []).length ? new Set(window.bdMySdns.map(sdnKey)) : null;
+    const rows = lock ? got.rows.filter((d) => lock.has(sdnKey(d.sdn))) : got.rows;
+    window.bdSdnLock = lock ? window.bdMySdns.slice() : null;
     mf.step(2, 'Building cards and tables…');
     await nextPaint();
     const d = ix.at ? new Date(ix.at) : null;
@@ -1209,11 +1234,11 @@
     showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount();
     if (window.bdUpload && !window.bdUpload.drive) { dash.draw('srcinfo'); mf.close(); return; }
     if (rows.length) {
-      window.bdUpload = { id: 'master-' + vid(ix) + '-' + (ix.at || Date.now()), rows, files: ix.files || [], month: ix.month || '', year: ix.year || '', drive: true, updated, latest: vid(ix) === vid(bdHist[0]) };
+      window.bdUpload = { id: 'master-' + vid(ix) + '-' + (ix.at || Date.now()), rows, files: lock ? [{ name: window.bdSdnLock.join(' + ') + ' SDN', count: rows.length }] : (ix.files || []), month: ix.month || '', year: ix.year || '', drive: true, updated, latest: vid(ix) === vid(bdHist[0]) };
       window.bdPop = null;
       dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
-    redrawAll(); drawPicker(); admList();
+    redrawAll(); drawPicker(); admList(); admUsers();
     if (rows.length) await mf.done(rows.length); else mf.close();
   }
   document.querySelectorAll('#ms-sel').forEach((sel) => sel.addEventListener('change', () => {
@@ -1276,6 +1301,91 @@
     kids.push(wrap);
     box.replaceChildren(...kids);
   }
+  // Admin: Users panel. Which login sees which SDN (table bd_users, see supabase/sdn-users.sql).
+  async function admUsers() {
+    const box = document.getElementById('adm-users');
+    if (!box) return;
+    if (!sbSession || !window.bdIsAdmin) { box.replaceChildren(); return; }
+    const el = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+    const h3 = el('h3', { textContent: 'Users (SDN wise logins)' });
+    let list = [], emails = [];
+    try {
+      const r = await fetch(SB.url + '/rest/v1/bd_users?select=email,role,sdns&order=role,email', { headers: await sbHeaders(), cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      list = await r.json();
+    } catch (e) {
+      box.replaceChildren(h3, el('p', { className: 'use', textContent: 'The Users list could not be read. Run supabase/sdn-users.sql once in the Supabase SQL Editor. (' + String((e && e.message) || e) + ')' }));
+      return;
+    }
+    try {
+      const r = await fetch(SB.url + '/rest/v1/rpc/bd_auth_emails', { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
+      if (r.ok) emails = (await r.json()).map((x) => (typeof x === 'string' ? x : Object.values(x || {})[0])).filter(Boolean);
+    } catch (e) { emails = []; }
+    // SDN names: from the master files, the rows shown and the SDNs already given.
+    const names = new Set();
+    if (window.bdUpload) for (const d of window.bdUpload.rows || []) if (d.sdn && d.sdn !== 'BLANK') names.add(d.sdn);
+    for (const u of list) for (const s of u.sdns || []) names.add(s);
+    const sdnList = [...names].sort();
+    const api = async (method, query, body) => {
+      const r = await fetch(SB.url + '/rest/v1/bd_users' + query, { method, headers: await sbHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: body ? JSON.stringify(body) : undefined });
+      if (!r.ok) { let t = ''; try { t = await r.text(); } catch (e) { t = ''; } throw new Error(r.status + ' ' + t.slice(0, 160)); }
+    };
+    const roleSel = (role) => {
+      const s = el('select', { ariaLabel: 'Access' });
+      [['sdn', 'SDN login'], ['admin', 'Division admin']].forEach(([v, t]) => s.append(el('option', { value: v, textContent: t })));
+      s.value = role === 'admin' ? 'admin' : 'sdn';
+      return s;
+    };
+    const sdnBoxes = (picked) => {
+      const wrap = el('div', { className: 'sd' });
+      const have = new Set(picked || []);
+      sdnList.forEach((n) => { const c = el('input', { type: 'checkbox', value: n, checked: have.has(n) }); wrap.append(el('label', {}, [c, n])); });
+      return wrap;
+    };
+    const sync = (sel, sd) => { const off = sel.value === 'admin'; sd.classList.toggle('off', off); sd.querySelectorAll('input').forEach((c) => { c.disabled = off; }); };
+    const picked = (sd) => [...sd.querySelectorAll('input:checked')].map((c) => c.value);
+    const kids = [h3, el('p', { className: 'use', textContent: 'An SDN login sees only the ticked SDNs. A Division admin sees every SDN and can upload. ' + 'A new login must first be made in Supabase > Authentication > Users. mayur007rathwa@gmail.com is always Division admin.' })];
+    for (const u of list) {
+      const sel = roleSel(u.role), sd = sdnBoxes(u.sdns), msg = el('span', { className: 'msg' });
+      const save = el('button', { type: 'button', className: 'bd-btn', textContent: 'Save' });
+      const del = el('button', { type: 'button', className: 'bd-btn del', textContent: 'Remove' });
+      sel.addEventListener('change', () => sync(sel, sd)); sync(sel, sd);
+      save.addEventListener('click', async () => {
+        save.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving…';
+        try { await api('PATCH', '?email=eq.' + encodeURIComponent(u.email), { role: sel.value, sdns: sel.value === 'admin' ? [] : picked(sd), updated_at: new Date().toISOString() }); msg.textContent = 'Saved ✓'; }
+        catch (e) { msg.className = 'msg bad'; msg.textContent = 'Save failed: ' + e.message; }
+        save.disabled = false;
+      });
+      let t = null;
+      del.addEventListener('click', async () => {
+        if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Press again to remove'; t = setTimeout(() => { del.classList.remove('sure'); del.textContent = 'Remove'; }, 5000); return; }
+        clearTimeout(t); del.disabled = true;
+        try { await api('DELETE', '?email=eq.' + encodeURIComponent(u.email)); mf.toast('Login ' + u.email + ' removed from the dashboard'); await admUsers(); }
+        catch (e) { msg.className = 'msg bad'; msg.textContent = 'Remove failed: ' + e.message; del.disabled = false; }
+      });
+      kids.push(el('div', { className: 'bd-urow' }, [el('span', { className: 'em', textContent: u.email }), sel, sd, save, del, msg]));
+    }
+    // Add a login
+    const known = new Set(list.map((u) => String(u.email).toLowerCase()));
+    const dl = el('datalist', { id: 'adm-emails' });
+    emails.filter((e) => !known.has(e)).forEach((e) => dl.append(el('option', { value: e })));
+    const inp = el('input', { type: 'email', placeholder: 'login email', ariaLabel: 'Login email to add' }); inp.setAttribute('list', 'adm-emails');
+    const sel = roleSel('sdn'), sd = sdnBoxes([]), msg = el('span', { className: 'msg' });
+    const add = el('button', { type: 'button', className: 'bd-btn', textContent: 'Add login' });
+    sel.addEventListener('change', () => sync(sel, sd)); sync(sel, sd);
+    add.addEventListener('click', async () => {
+      const email = inp.value.trim().toLowerCase();
+      msg.className = 'msg bad';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Type a login email.'; return; }
+      if (sel.value === 'sdn' && !picked(sd).length) { msg.textContent = 'Tick at least one SDN.'; return; }
+      if (emails.length && !emails.includes(email)) { msg.textContent = 'This email is not in Supabase > Authentication > Users yet. Make the login there first.'; return; }
+      add.disabled = true; msg.className = 'msg'; msg.textContent = 'Adding…';
+      try { await api('POST', '', { email, role: sel.value, sdns: sel.value === 'admin' ? [] : picked(sd) }); mf.toast('Login ' + email + ' added'); await admUsers(); }
+      catch (e) { msg.className = 'msg bad'; msg.textContent = 'Add failed: ' + e.message; add.disabled = false; }
+    });
+    kids.push(el('div', { className: 'bd-urow new' }, [inp, dl, sel, sd, add, msg]));
+    box.replaceChildren(...kids);
+  }
   async function admDelete(id) {
     const hist = await sbHistory();
     const v = hist.find((x) => vid(x) === id);
@@ -1312,7 +1422,7 @@
   qs('sb-out').forEach((b) => b.addEventListener('click', async () => {
     window.bdShowLogin = false;
     try { await fetch(SB.url + '/auth/v1/logout', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
-    sbSession = null; sbStore.set(null);
+    sbSession = null; sbStore.set(null); window.bdSdnLock = null; window.bdMySdns = []; window.bdIsAdmin = false;
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
     await loadDrive(); redrawAll();
   }));
@@ -2111,7 +2221,7 @@
         if (!ok(d) || (cyc && String(d.cycle_no ?? '').trim() !== cyc) || !at.every((t) => t(d))) continue;
         rows.push(d);
       }
-      if (!filtered) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
+      if (!filtered && !(u && u.drive && window.bdSdnLock)) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
       if (!rows.length) { prShow('pay-rnone'); return; }
       rows.sort((x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.consumer_no).localeCompare(String(y.consumer_no)));
       const out = rows.map((d, i) => Object.assign({}, d, { sr: i + 1 }));
