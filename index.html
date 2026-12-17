@@ -94,6 +94,20 @@
   .bd-search { display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
   .bd-login { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: flex-end; width: 100%; }
   .bd-login input { font: inherit; font-size: 16px; color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 7px 10px; min-width: 0; flex: 1 1 180px; box-sizing: border-box; }
+  .bd-msel { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--bd-brand); }
+  .bd-msel select { font: inherit; font-weight: 400; font-size: var(--cds-font-size-body); padding: 5px 8px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: var(--color-panel); color: var(--color-fg); min-height: 34px; max-width: min(520px, 100%); }
+  .bd-mlist { width: 100%; }
+  .bd-mlist h3 { font-size: 14px; margin: 4px 0 6px; color: var(--bd-brand); }
+  .bd-mlist .use { font-size: 12px; color: var(--color-fg-muted); margin: 0 0 6px; }
+  .bd-mlist table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .bd-mlist th, .bd-mlist td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: middle; }
+  .bd-mlist th { font-weight: 600; color: var(--color-fg-muted); }
+  .bd-mlist td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .bd-mlist .tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #dcfce7; color: #166534; }
+  .bd-mlist .tag.v { background: #dbeafe; color: #1e40af; }
+  .bd-btn.del { color: #b91c1c; border-color: #fca5a5; min-height: 28px; padding: 3px 10px; }
+  .bd-btn.del.sure { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+  .bd-mlist .wrap { overflow-x: auto; }
   .bd-admin { width: 100%; display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; padding-top: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); }
   .bd-search input { font: inherit; font-size: 16px; color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 12px; width: 100%; box-sizing: border-box; }
   .bd-search input:focus-visible, .bd-hf:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
@@ -308,6 +322,7 @@
   <section class="bd-upload" id="upload" aria-label="Ledger data">
     <span class="t">Ledger data</span>
     <span class="src" data-draw="srcinfo">—</span>
+    <label class="bd-msel" id="ms-wrap" for="ms-sel" hidden>Master file <select id="ms-sel" aria-label="Choose which saved master file to show"></select></label>
     <span class="bd-status" id="sb-who" hidden></span>
     <button type="button" id="sb-out" class="bd-btn" hidden>Sign out</button>
     <button type="button" id="sb-adm" class="bd-btn" hidden>Admin sign in</button>
@@ -325,9 +340,10 @@
         <input type="file" id="adm-file" class="bd-fileinput" multiple>
       </label>
       <span class="bd-status" id="adm-busy" hidden>Reading and uploading…</span>
-      <span class="bd-status" id="adm-done" hidden>Published. Everyone now sees this master file.</span>
+      <span class="bd-status" id="adm-done" hidden>Published. Everyone now sees this master file. Older master files are kept below.</span>
       <span class="bd-status bad" id="adm-fail" hidden>Upload failed. Only the Division admin account can upload, and the file must be the LDG text export with its header row.</span>
       <span class="bd-status bad" id="adm-err" hidden></span>
+      <div class="bd-mlist" id="adm-list"></div>
     </div>
     <label class="bd-upl" for="up-file" id="up-local"><span>Upload an LDG text file (this browser only)</span>
       <input type="file" id="up-file" class="bd-fileinput" multiple>
@@ -840,11 +856,12 @@
     return m && u.year ? m + u.year : 'Uploaded';
   };
   dash.draw('srcinfo', (el) => {
+    if (window.bdDrawPicker) window.bdDrawPicker();
     const u = window.bdUpload;
     if (u) {
       const m = MONTHS[(parseInt(u.month, 10) || 0) - 1];
       el.textContent = (u.drive ? 'Master file' : 'Showing uploaded file') + (u.files.length > 1 ? 's' : '') + ': ' + u.files.map((f) => f.name + ' (' + bdFmt.int(f.count) + ' consumers)').join(', ')
-        + (m ? ' · Month ' + m + '-' + u.year : '') + (u.drive ? ' · Division master file' + (u.updated ? ', published ' + u.updated : '') : ' · Only in this browser, not saved.');
+        + (m ? ' · Month ' + m + '-' + u.year : '') + (u.drive ? ' · Division master file' + (u.updated ? ', published ' + u.updated : '') + (u.latest === false ? ' · older saved file' : '') : ' · Only in this browser, not saved.');
       return;
     }
     const st = window.bdDriveState;
@@ -910,9 +927,10 @@
     const r = await fetch(sbObj(path), { method: 'POST', headers: await sbHeaders({ 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': 'no-cache' }), body: blob });
     if (!r.ok) { let t = ''; try { t = await r.text(); } catch (e) { t = ''; } throw new Error('Supabase upload ' + r.status + ': ' + t.slice(0, 300)); }
   }
-  async function sbDel(paths) {
+  async function sbDel(paths, strict) {
     if (!paths.length) return;
-    await fetch(SB.url + '/storage/v1/object/' + SB.bucket, { method: 'DELETE', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: paths }) });
+    const r = await fetch(SB.url + '/storage/v1/object/' + SB.bucket, { method: 'DELETE', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: paths }) });
+    if (strict && !r.ok) { let t = ''; try { t = await r.text(); } catch (e) { t = ''; } throw new Error('Supabase delete ' + r.status + ': ' + t.slice(0, 300)); }
   }
   const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
   const gunzipText = async (res) => new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();
@@ -1060,13 +1078,45 @@
     if (/fetch|network|load failed/i.test(m)) return 'Could not reach the server. Please check the internet connection and press "Try again".';
     return 'The master file could not be read. Detail: ' + m.slice(0, 200);
   };
+  // Saved master files: master/history.json lists every published master (newest first); old files are kept
+  // until the admin deletes them. master/index.json always points to the newest one.
+  const vid = (v) => String((v && v.id) || (((v && v.parts && v.parts[0]) || {}).path || '').replace(/^master\//, '').split('-')[0]);
+  let bdHist = [], bdPick = '';
+  async function sbHistory() {
+    const r = await sbGet('master/history.json');
+    if (r.status >= 500) throw new Error('index ' + r.status);
+    if (r.ok) { const h = await r.json(); if (Array.isArray(h)) return h.filter((v) => v && v.parts && v.parts.length); }
+    // No history yet (older site): start it from the current index.json.
+    const r2 = await sbGet('master/index.json');
+    if (r2.status >= 500) throw new Error('index ' + r2.status);
+    if (!r2.ok) return [];
+    const ix = await r2.json();
+    return ix && ix.parts && ix.parts.length ? [Object.assign({ id: vid(ix) }, ix)] : [];
+  }
+  const vMonth = (v) => { const m = (window.MONTHS || [])[(parseInt(v.month, 10) || 0) - 1]; return m && v.year ? m + '-' + v.year : 'Month ?'; };
+  const vDate = (v) => { const d = v.at ? new Date(v.at) : null; return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-') : ''; };
+  const vFiles = (v) => (v.files || []).map((f) => f.name).filter(Boolean).join(', ') || 'master file';
+  function drawPicker() {
+    const sel = document.getElementById('ms-sel'), wrap = document.getElementById('ms-wrap');
+    if (!sel || !wrap) return;
+    wrap.hidden = bdHist.length < 2 || !!(window.bdUpload && !window.bdUpload.drive);
+    const cur = bdPick && bdHist.some((v) => vid(v) === bdPick) ? bdPick : (bdHist[0] ? vid(bdHist[0]) : '');
+    sel.replaceChildren(...bdHist.map((v, i) => {
+      const o = document.createElement('option');
+      o.value = vid(v);
+      o.textContent = vMonth(v) + ' · ' + vFiles(v) + (vDate(v) ? ' · published ' + vDate(v) : '') + (i === 0 ? ' (latest)' : '');
+      return o;
+    }));
+    sel.value = cur;
+  }
+  window.bdDrawPicker = drawPicker;
   async function readMaster(gen) {
     const live = () => gen === bdLoadGen;
     mf.step(0, 'Fetching file list…');
-    const r = await sbGet('master/index.json');
-    if (r.status >= 500) throw new Error('index ' + r.status);
-    if (!r.ok) return null; // no master file yet (or not allowed): same as before
-    const ix = await r.json();
+    bdHist = await sbHistory();
+    drawPicker();
+    const ix = (bdPick && bdHist.find((v) => vid(v) === bdPick)) || bdHist[0];
+    if (!ix) return null; // no master file yet (or not allowed): same as before
     const parts = ix.parts || [];
     if (!parts.length) return null;
     mf.info(ix, null);
@@ -1136,12 +1186,90 @@
     showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount();
     if (window.bdUpload && !window.bdUpload.drive) { dash.draw('srcinfo'); mf.close(); return; }
     if (rows.length) {
-      window.bdUpload = { id: 'master-' + (ix.at || Date.now()), rows, files: ix.files || [], month: ix.month || '', year: ix.year || '', drive: true, updated };
+      window.bdUpload = { id: 'master-' + vid(ix) + '-' + (ix.at || Date.now()), rows, files: ix.files || [], month: ix.month || '', year: ix.year || '', drive: true, updated, latest: vid(ix) === vid(bdHist[0]) };
       window.bdPop = null;
       dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
-    redrawAll();
+    redrawAll(); drawPicker(); admList();
     if (rows.length) await mf.done(rows.length); else mf.close();
+  }
+  document.querySelectorAll('#ms-sel').forEach((sel) => sel.addEventListener('change', () => {
+    bdPick = sel.value === (bdHist[0] ? vid(bdHist[0]) : '') ? '' : sel.value;
+    loadDrive();
+  }));
+  // Admin: list of saved master files with their size and a Delete button (press twice to confirm).
+  async function sbSizes() {
+    try {
+      const r = await fetch(SB.url + '/storage/v1/object/list/' + SB.bucket, { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix: 'master/', limit: 1000, offset: 0 }) });
+      if (!r.ok) return null;
+      const m = new Map();
+      for (const o of await r.json()) if (o && o.name) m.set('master/' + o.name, +((o.metadata || {}).size) || 0);
+      return m;
+    } catch (e) { return null; }
+  }
+  const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+  async function admList() {
+    const box = document.getElementById('adm-list');
+    if (!box) return;
+    if (!sbSession || !window.bdIsAdmin) { box.replaceChildren(); return; }
+    const sizes = await sbSizes();
+    const h3 = document.createElement('h3'); h3.textContent = 'Saved master files (' + bdHist.length + ')';
+    const kids = [h3];
+    if (!bdHist.length) { const p = document.createElement('p'); p.className = 'use'; p.textContent = 'No master file is saved yet.'; kids.push(p); box.replaceChildren(...kids); return; }
+    const vSize = (v) => (sizes ? (v.parts || []).reduce((x, p) => x + (sizes.get(p.path) || 0), 0) : (+v.size || 0));
+    if (sizes) { let tot = 0; sizes.forEach((n) => { tot += n; }); const p = document.createElement('p'); p.className = 'use'; p.textContent = 'Storage used by master files: ' + mb(tot) + ' (Supabase free plan gives 1 GB of file storage; the database is not used for these files).'; kids.push(p); }
+    const shown = window.bdUpload && window.bdUpload.drive ? (bdPick || vid(bdHist[0])) : '';
+    const tbl = document.createElement('table');
+    const hr = tbl.createTHead().insertRow();
+    ['Month', 'File(s)', 'Consumers', 'Size (.gz)', 'Published', ''].forEach((t) => { const th = document.createElement('th'); th.textContent = t; hr.append(th); });
+    const tb = tbl.createTBody();
+    bdHist.forEach((v, i) => {
+      const tr = tb.insertRow();
+      const c0 = tr.insertCell(); c0.textContent = vMonth(v);
+      if (i === 0) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = 'Latest'; c0.append(s); }
+      if (vid(v) === shown) { const s = document.createElement('span'); s.className = 'tag v'; s.textContent = 'Showing'; c0.append(s); }
+      tr.insertCell().textContent = vFiles(v);
+      const c2 = tr.insertCell(); c2.className = 'n'; c2.textContent = bdFmt.int((v.files || []).reduce((x, f) => x + (+f.count || 0), 0));
+      const c3 = tr.insertCell(); c3.className = 'n'; const sz = vSize(v); c3.textContent = sz ? mb(sz) : '—';
+      tr.insertCell().textContent = vDate(v);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'bd-btn del'; b.textContent = 'Delete';
+      b.setAttribute('aria-label', 'Delete master file ' + vMonth(v) + ' ' + vFiles(v));
+      let t = null;
+      b.addEventListener('click', async () => {
+        if (!b.classList.contains('sure')) {
+          b.classList.add('sure'); b.textContent = 'Press again to delete';
+          t = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete'; }, 5000);
+          return;
+        }
+        clearTimeout(t); b.disabled = true; b.textContent = 'Deleting…';
+        try { await admDelete(vid(v)); } catch (e) {
+          qs('adm-err').forEach((x) => { x.textContent = 'Delete failed. Detail: ' + String((e && e.message) || e); x.hidden = false; });
+          b.disabled = false; b.classList.remove('sure'); b.textContent = 'Delete';
+        }
+      });
+      tr.insertCell().append(b);
+    });
+    const wrap = document.createElement('div'); wrap.className = 'wrap'; wrap.append(tbl);
+    kids.push(wrap);
+    box.replaceChildren(...kids);
+  }
+  async function admDelete(id) {
+    const hist = await sbHistory();
+    const v = hist.find((x) => vid(x) === id);
+    if (!v) return;
+    const rest = hist.filter((x) => vid(x) !== id);
+    const keep = new Set(rest.flatMap((x) => (x.parts || []).map((p) => p.path)));
+    // Save the new list first, so no viewer is sent to a file that is gone.
+    await sbPut('master/history.json', new Blob([JSON.stringify(rest)]), 'application/json');
+    if (rest.length) await sbPut('master/index.json', new Blob([JSON.stringify(rest[0])]), 'application/json');
+    else await sbDel(['master/index.json'], true);
+    await sbDel((v.parts || []).map((p) => p.path).filter((p) => !keep.has(p)), true);
+    if (bdPick === id) bdPick = '';
+    qs('adm-err').forEach((x) => { x.hidden = true; });
+    mf.toast('🗑 Master file ' + vMonth(v) + ' deleted');
+    const shown = window.bdUpload && window.bdUpload.drive;
+    if (shown && (window.bdUpload.id || '').startsWith('master-' + id + '-')) { window.bdUpload = null; await loadDrive(); redrawAll(); }
+    else { bdHist = rest; drawPicker(); await admList(); }
   }
   // The overlay markup sits at the end of the page, so its buttons are handled from the document.
   document.addEventListener('click', (ev) => {
@@ -1172,10 +1300,9 @@
     showOnly(ADM, 'adm-busy');
     qs('adm-err').forEach((e) => { e.hidden = true; e.textContent = ''; });
     try {
-      let old = null;
-      try { const r0 = await sbGet('master/index.json'); if (r0.ok) old = await r0.json(); } catch (e) { old = null; }
+      const hist = await sbHistory();
       const stamp = Date.now(), parts = [], info = [];
-      let month = '', year = '';
+      let month = '', year = '', size = 0;
       for (let n = 0; n < files.length; n++) {
         const buf = await files[n].arrayBuffer();
         let text = new TextDecoder('utf-8').decode(buf);
@@ -1183,11 +1310,15 @@
         const parsed = bdParseLedger(text);
         if (!month) { month = parsed.month; year = parsed.year; }
         const path = 'master/' + stamp + '-' + n + '.txt.gz';
-        await sbPut(path, await gzip(trimLedger(text)), 'application/gzip');
+        const gz = await gzip(trimLedger(text)); size += gz.size;
+        await sbPut(path, gz, 'application/gzip');
         parts.push({ path }); info.push({ name: files[n].name, count: parsed.rows.length });
       }
-      await sbPut('master/index.json', new Blob([JSON.stringify({ parts, files: info, month, year, at: new Date().toISOString() })]), 'application/json');
-      if (old && old.parts) await sbDel(old.parts.map((x) => x.path).filter((x) => !parts.some((p) => p.path === x)));
+      // Old master files are kept (listed in master/history.json) until the admin deletes them.
+      const entry = { id: String(stamp), parts, files: info, month, year, at: new Date().toISOString(), size };
+      await sbPut('master/history.json', new Blob([JSON.stringify([entry, ...hist])]), 'application/json');
+      await sbPut('master/index.json', new Blob([JSON.stringify(entry)]), 'application/json');
+      bdPick = '';
       showOnly(ADM, 'adm-done');
       if (window.bdUpload && !window.bdUpload.drive) window.bdUpload = null;
       await loadDrive();
