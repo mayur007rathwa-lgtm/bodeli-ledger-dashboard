@@ -389,14 +389,59 @@
   .bd-toast.warn { background: #b45309; }
   .bd-toast.show { opacity: 1; transform: translate(-50%, 0); }
   @media (prefers-reduced-motion: reduce) { .bd-spin, .bd-steps li.on .ic { animation-duration: 2.5s; } }
+
+  /* Header row: menu button, title, Logout on the right */
+  .bd-hrow { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+  .bd-htxt { flex: 1; min-width: 0; }
+  .bd-head .bd-htxt h1 { font-family: var(--font-anthropic-sans); font-weight: 500; font-size: clamp(20px, 2.6vw, 28px); line-height: 1.25; padding: 0; }
+  .bd-head .bd-htxt .bd-eyebrow { color: #f5c542; font-weight: 600; letter-spacing: .12em; padding: 0; }
+  .bd-menu { flex: none; width: 48px; height: 48px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.45); background: rgba(255,255,255,.12); display: grid; place-content: center; gap: 5px; cursor: pointer; }
+  .bd-menu span { display: block; width: 22px; height: 2.5px; border-radius: 2px; background: #fff; }
+  .bd-hout { flex: none; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font: inherit; font-weight: 600; font-size: 15px; padding: 9px 16px; border-radius: 12px; cursor: pointer; }
+  .bd-head .bd-prep { position: static; text-align: left; color: rgba(255,255,255,.88); border-top: 1px solid rgba(255,255,255,.25); margin: 12px 0 0; padding-top: 10px; font-size: 13px; }
+  /* Left side menu */
+  .bd-scrim { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 60; }
+  .bd-nav { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 82vw); background: var(--bd-card); z-index: 61; display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,.2);
+    transform: translateX(-105%); transition: transform .22s ease; }
+  .bd-nav.open { transform: none; }
+  .bd-nav-top { background: linear-gradient(120deg, #0b3d78, #0b4f9c 60%, #1e7ae0); color: #fff; font-weight: 600; font-size: 18px; padding: 22px 20px; }
+  .bd-nav-list { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .bd-nav-i { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none; color: var(--color-fg); font: inherit; font-size: 16px; font-weight: 500; padding: 13px 14px; border-radius: 12px; cursor: pointer; }
+  .bd-nav-i .ic { font-size: 22px; width: 28px; text-align: center; }
+  .bd-nav-i:hover { background: var(--color-panel); }
+  .bd-nav-i.on { background: #e3eefc; color: #0b4f9c; box-shadow: inset 4px 0 0 #1e7ae0; }
+  .bd-nav-foot { border-top: 1px solid var(--color-border-line); padding: 12px 10px 16px; }
+  .bd-nav-out { width: 100%; border: 1.5px solid #f3b4b4; background: #fdecec; color: #b3261e; font: inherit; font-weight: 600; font-size: 16px; padding: 12px; border-radius: 12px; cursor: pointer; }
+  .bd-nav-foot p { margin: 12px 4px 0; font-size: 13px; color: var(--color-fg-muted); }
+  @media (prefers-color-scheme: dark) { .bd-nav-i.on { background: #1f2a38; color: #cfe0f7; } .bd-nav-out { background: #3a1d1d; border-color: #6b2a2a; color: #f3b4b4; } }
 </style>
 
 <div class="bd" lang="en">
+  <div class="bd-scrim" id="nav-scrim" hidden></div>
+  <nav class="bd-nav" id="bd-nav" aria-label="Sections" aria-hidden="true">
+    <div class="bd-nav-top">Ledger &amp; Arrears</div>
+    <div class="bd-nav-list">
+      <button type="button" class="bd-nav-i on" data-go="main"><span class="ic" aria-hidden="true">📊</span>Consumer Dashboard</button>
+      <button type="button" class="bd-nav-i" data-go="arrears"><span class="ic" aria-hidden="true">💰</span>Arrears Details</button>
+      <button type="button" class="bd-nav-i" data-go="upload"><span class="ic" aria-hidden="true">🗂️</span>Ledger data</button>
+      <button type="button" class="bd-nav-i" data-go="admin" id="nav-admin" hidden><span class="ic" aria-hidden="true">⚙️</span>Division admin</button>
+    </div>
+    <div class="bd-nav-foot">
+      <button type="button" class="bd-nav-out" id="nav-out">⎋ Logout</button>
+      <p>Prepared by- Mayur Rathava (JE Tech 2) Bodeli Division</p>
+    </div>
+  </nav>
   <header class="bd-head" id="top">
-    <p class="bd-prep" id="prepared-by">Prepared by - Mayur Rathava (JE Tech 2)<br>Bodeli Division</p>
-    <p class="bd-eyebrow">MGVCL · Baroda O&amp;M Circle · Bodeli O&amp;M Division · Consumer Ledger</p>
-    <h1>Bodeli Division Ledger &amp; Arrears Dashboard</h1>
+    <div class="bd-hrow">
+      <button type="button" class="bd-menu" id="nav-open" aria-label="Open menu" aria-controls="bd-nav" aria-expanded="false"><span></span><span></span><span></span></button>
+      <div class="bd-htxt">
+        <p class="bd-eyebrow">MGVCL · Bodeli Division</p>
+        <h1>Bodeli Division Ledger &amp; Arrears Dashboard</h1>
+      </div>
+      <button type="button" id="sb-out" class="bd-hout" hidden>Logout</button>
+    </div>
     <p class="bd-take" data-read lang="en"><b data-draw="kpi" data-k="consumers">—</b> of <b data-draw="kpi" data-k="total">—</b> ledger consumers match the current search and filters.</p>
+    <p class="bd-prep" id="prepared-by">Prepared by- Mayur Rathava (JE Tech 2) Bodeli Division</p>
   </header>
 
   <section class="bd-upload" id="upload" aria-label="Ledger data">
@@ -404,7 +449,6 @@
     <span class="src" data-draw="srcinfo">—</span>
     <label class="bd-msel" id="ms-wrap" for="ms-sel" hidden>Master file <select id="ms-sel" aria-label="Choose which saved master file to show"></select></label>
     <span class="bd-status" id="sb-who" hidden></span>
-    <button type="button" id="sb-out" class="bd-btn" hidden>Sign out</button>
     <button type="button" id="sb-adm" class="bd-btn" hidden>Sign in</button>
     <span class="bd-status" id="dr-busy" hidden>Loading the master file…</span>
     <span class="bd-status bad" id="dr-fail" hidden>The master file could not be loaded. Check the internet connection and reload.</span>
@@ -1056,6 +1100,7 @@
     qs('sb-who').forEach((e) => { e.hidden = !on; e.textContent = on ? 'Signed in as ' + sbSession.email + role : ''; });
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
+    qs('nav-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     if (window.bdFileDelVis) window.bdFileDelVis();
     qs('up-local').forEach((e) => { e.hidden = !!SB.url && window.bdDriveState !== 'fail' && window.bdDriveState !== 'none'; });
   }
@@ -2324,9 +2369,33 @@
     curTab = name;
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
     document.querySelectorAll('.bd-tab').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    document.querySelectorAll('.bd-nav-i[data-go]').forEach((b) => { if (b.dataset.go === 'main' || b.dataset.go === 'arrears') b.classList.toggle('on', b.dataset.go === name); });
     try { history.replaceState(null, '', name === 'arrears' ? '#arrears' : '#'); } catch (e) { /* file view */ }
   }
   document.querySelectorAll('.bd-tab').forEach((b) => b.addEventListener('click', () => bdShowTab(b.dataset.tab)));
+  // Left side menu: ☰ opens it, a tap outside (or Esc) closes it.
+  (function () {
+    const nav = document.getElementById('bd-nav'), scrim = document.getElementById('nav-scrim'), btn = document.getElementById('nav-open');
+    if (!nav || !btn) return;
+    const setOn = (go) => nav.querySelectorAll('.bd-nav-i').forEach((b) => b.classList.toggle('on', b.dataset.go === go));
+    const open = (on) => {
+      nav.classList.toggle('open', on); scrim.hidden = !on;
+      nav.setAttribute('aria-hidden', on ? 'false' : 'true'); btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { const t = nav.querySelector('.bd-nav-i.on') || nav.querySelector('.bd-nav-i'); if (t) t.focus(); }
+    };
+    btn.addEventListener('click', () => open(!nav.classList.contains('open')));
+    scrim.addEventListener('click', () => open(false));
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && nav.classList.contains('open')) { open(false); btn.focus(); } });
+    nav.querySelectorAll('.bd-nav-i').forEach((b) => b.addEventListener('click', () => {
+      const go = b.dataset.go;
+      open(false);
+      if (go === 'main' || go === 'arrears') { bdShowTab(go); setOn(go); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      const el = document.getElementById(go === 'admin' ? 'sb-admin' : 'upload');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    document.getElementById('nav-out').addEventListener('click', () => { open(false); const o = document.getElementById('sb-out'); if (o) o.click(); });
+    window.bdNavTab = setOn;
+  })();
   bdShowTab(location.hash === '#arrears' ? 'arrears' : 'main');
 </script>
 <script>window.__bdRunAll();</script>
