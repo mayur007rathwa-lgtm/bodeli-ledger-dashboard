@@ -1,11 +1,11 @@
 -- Bodeli dashboard - SDN wise logins and Division admins (safe to run again).
--- Run AFTER setup.sql. It adds the bd_users table and lets its admins upload too.
--- Storage rules are not changed: the site stays open for everyone (Mayur Sir's choice, 17-Dec-2026).
+-- Run AFTER setup.sql. It adds the bd_users table and changes ONLY the ledger bucket's read rule
+-- (SECURE, Mayur Sir's choice 18-Dec-2026). Rules of other apps in the same Supabase project are not touched.
 --
 -- Who sees what:
 --   * Division admin (mayur007rathwa@gmail.com, or role 'admin' in bd_users): every SDN, upload, delete, Users panel.
---   * SDN login (role 'sdn' in bd_users): the dashboard shows only the SDNs in its sdns column.
---   * Not signed in: every SDN, as before (view only).
+--   * SDN login (role 'sdn' in bd_users): the server gives it only the SDN files in its sdns column (sdn/<SDN>/...).
+--   * Not signed in, or a login not listed in bd_users: no master file.
 -- The logins themselves are made in Supabase > Authentication > Users. The dashboard's Users panel
 -- (Division admin only) fills bd_users.
 
@@ -21,7 +21,7 @@ alter table public.bd_users enable row level security;
 create or replace function public.bd_email() returns text
 language sql stable as $$ select lower(trim(coalesce(auth.jwt() ->> 'email', ''))) $$;
 
--- SDN name compare key: capital letters, every other sign becomes _ (PAVI JETPUR -> PAVI_JETPUR).
+-- Folder name of an SDN in Storage: capital letters, every other sign becomes _ (PAVI JETPUR -> PAVI_JETPUR).
 create or replace function public.bd_sdn_key(s text) returns text
 language sql immutable as $$ select trim(both '_' from regexp_replace(upper(coalesce(s, '')), '[^A-Z0-9]+', '_', 'g')) $$;
 
@@ -30,6 +30,14 @@ create or replace function public.bd_is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select public.bd_email() = 'mayur007rathwa@gmail.com'
       or exists (select 1 from public.bd_users u where lower(trim(u.email)) = public.bd_email() and u.role = 'admin')
+$$;
+
+-- Storage folder names of the SDNs this login may read.
+create or replace function public.bd_my_sdn_keys() returns text[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(distinct public.bd_sdn_key(s)), '{}')
+  from public.bd_users u, unnest(u.sdns) s
+  where lower(trim(u.email)) = public.bd_email() and u.role = 'sdn'
 $$;
 
 -- What the dashboard needs after sign in.
@@ -48,7 +56,7 @@ language sql stable security definer set search_path = public, auth as $$
 $$;
 
 revoke all on function public.bd_auth_emails() from public, anon;
-grant execute on function public.bd_email(), public.bd_sdn_key(text), public.bd_is_admin(), public.bd_me() to anon, authenticated;
+grant execute on function public.bd_email(), public.bd_sdn_key(text), public.bd_is_admin(), public.bd_my_sdn_keys(), public.bd_me() to anon, authenticated;
 grant execute on function public.bd_auth_emails() to authenticated;
 
 -- bd_users: each login reads its own row; only the Division admin reads all and makes changes.
@@ -59,6 +67,18 @@ create policy "bd_users_read" on public.bd_users for select to authenticated
 create policy "bd_users_admin_write" on public.bd_users for all to authenticated
   using (public.bd_is_admin()) with check (public.bd_is_admin());
 grant select, insert, update, delete on public.bd_users to authenticated;
+
+-- Ledger bucket read rule: sign in needed. File lists (master/*.json) and the payment files for every listed login,
+-- master data for the Division admin (everything) or the login's own SDN folders sdn/<SDN>/... only.
+drop policy if exists "ledger_read_all" on storage.objects;
+drop policy if exists "ledger_read" on storage.objects;
+create policy "ledger_read" on storage.objects for select to authenticated using (
+  bucket_id = 'ledger' and (
+    public.bd_is_admin()
+    or (cardinality(public.bd_my_sdn_keys()) > 0 and (
+          name in ('master/index.json', 'master/history.json')
+          or name like 'payment/%'
+          or ((storage.foldername(name))[1] = 'sdn' and (storage.foldername(name))[2] = any (public.bd_my_sdn_keys()))))));
 
 -- First logins (change any time from the dashboard's Users panel).
 -- chhotaudepur2@ and kawant2@ must also be made in Supabase > Authentication > Users (with a password).
@@ -75,4 +95,4 @@ insert into public.bd_users (email, role, sdns) values
 on conflict (email) do nothing;
 
 -- Check
-select * from public.bd_users order by role, email;
+select policyname, cmd from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'ledger%' order by 1;

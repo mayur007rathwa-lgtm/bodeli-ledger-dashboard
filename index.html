@@ -371,9 +371,11 @@
         <input type="file" id="adm-file" class="bd-fileinput" multiple>
       </label>
       <span class="bd-status" id="adm-busy" hidden>Reading and uploading…</span>
-      <span class="bd-status" id="adm-done" hidden>Published. Everyone now sees this master file. Older master files are kept below.</span>
+      <span class="bd-status" id="adm-done" hidden>Published. Each SDN login now sees its own SDN from this master file. Older master files are kept below.</span>
       <span class="bd-status bad" id="adm-fail" hidden>Upload failed. Only the Division admin account can upload, and the file must be the LDG text export with its header row.</span>
       <span class="bd-status bad" id="adm-err" hidden></span>
+      <div class="bd-status" id="adm-conv" hidden>This master file was saved before SDN logins, so SDN logins cannot see it yet.
+        <button type="button" class="bd-btn" id="adm-conv-btn">Make SDN files now (one time)</button> <span id="adm-conv-msg"></span></div>
       <div class="bd-mlist" id="adm-list"></div>
       <div class="bd-ulist" id="adm-users"></div>
     </div>
@@ -901,7 +903,7 @@
       return;
     }
     const st = window.bdDriveState;
-    el.textContent = window.BD_SUPABASE_URL ? (st === 'loading' ? 'Loading the master file…' : st === 'login' ? 'No master file to show yet. The Division admin can sign in below to upload it.' : st === 'none' ? 'The Division admin has not published a master file yet.' : st === 'fail' ? 'The master file could not be loaded.' : 'Loading the master file…')
+    el.textContent = window.BD_SUPABASE_URL ? (st === 'loading' ? 'Loading the master file…' : st === 'login' ? 'Please sign in with your SDN or Division login to see the master file.' : st === 'nosdn' ? 'This login has no SDN data. Ask the Division admin to give an SDN to this login in the Users panel.' : st === 'old' ? 'The latest master file was saved before SDN logins. The Division admin needs to sign in once and press "Make SDN files now".' : st === 'none' ? 'The Division admin has not published a master file yet.' : st === 'fail' ? 'The master file could not be loaded.' : 'Loading the master file…')
       : 'No data loaded yet. Upload one or more LDG text files (for example 034LDG102026.txt) to start.';
   });
   const showUp = (id) => ['up-busy', 'up-fail'].forEach((s) => document.querySelectorAll('#' + s).forEach((e) => { e.hidden = s !== id; }));
@@ -981,14 +983,28 @@
     for (let k = 0; k < lines.length; k++) { if (!lines[k].trim()) continue; const f = k === 0 ? cols : lines[k].split(sep); out.push(idx.map((i) => (f[i] === undefined ? '' : f[i])).join('|')); }
     return out.join('\n');
   }
-  // Same rule as bd_sdn_key in supabase/sdn-users.sql: PAVI JETPUR -> PAVI_JETPUR, so small spelling signs do not matter.
+  // Storage folder name of an SDN (same rule as bd_sdn_key in supabase/sdn-users.sql): PAVI JETPUR -> PAVI_JETPUR.
   const sdnKey = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'BLANK';
+  window.bdSdnKey = sdnKey;
+  // Splits a trimmed ledger text into one text per SDN (each with the header row).
+  function splitBySdn(text) {
+    const lines = text.split('\n'), head = lines[0] || '';
+    const si = head.split('|').indexOf('SUBDIV_NAME');
+    const by = new Map();
+    for (let k = 1; k < lines.length; k++) {
+      if (!lines[k].trim()) continue;
+      const name = (si >= 0 ? (lines[k].split('|')[si] || '') : '').trim().replace(/\s+/g, ' ') || 'BLANK';
+      if (!by.has(name)) by.set(name, []);
+      by.get(name).push(lines[k]);
+    }
+    return [...by].map(([sdn, rows]) => ({ sdn, count: rows.length, text: head + '\n' + rows.join('\n') }));
+  }
   function sbShowAccount() {
     const on = !!sbSession;
     const wantForm = window.bdDriveState === 'login' || window.bdShowLogin;
     qs('sb-login').forEach((e) => { e.hidden = on || !wantForm; });
     qs('sb-adm').forEach((e) => { e.hidden = on || wantForm || !SB.url || window.bdDriveState === 'loading'; });
-    const role = window.bdIsAdmin ? ' · Division admin (all SDN)' : (window.bdMySdns || []).length ? ' · SDN: ' + window.bdMySdns.join(', ') : '';
+    const role = window.bdIsAdmin ? ' · Division admin (all SDN)' : (window.bdMySdns || []).length ? ' · SDN: ' + window.bdMySdns.join(', ') : ' · no SDN given';
     qs('sb-who').forEach((e) => { e.hidden = !on; e.textContent = on ? 'Signed in as ' + sbSession.email + role : ''; });
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
@@ -1008,6 +1024,14 @@
       r = await fetch(SB.url + '/rest/v1/rpc/bd_is_admin', { method: 'POST', headers: h, body: '{}' });
       window.bdIsAdmin = r.ok && (await r.json()) === true;
     } catch (e) { window.bdIsAdmin = false; }
+  }
+  // SDN login: only the parts of its own SDNs. Division admin: every part. Old masters (saved before SDN logins) have no sdn on their parts.
+  function myParts(ix) {
+    const parts = ix.parts || [];
+    if (window.bdIsAdmin) return parts;
+    const keys = new Set((window.bdMySdns || []).map(sdnKey));
+    if (parts.some((p) => !p.sdn)) return null;
+    return parts.filter((p) => keys.has(sdnKey(p.sdn)));
   }
   // Only the newest load may change the page: an older load still running (for example one started before
   // sign in or before a new publish, whose old parts are then deleted) is ignored instead of showing an error.
@@ -1161,8 +1185,10 @@
     drawPicker();
     const ix = (bdPick && bdHist.find((v) => vid(v) === bdPick)) || bdHist[0];
     if (!ix) return null; // no master file yet (or not allowed): same as before
-    const parts = ix.parts || [];
-    if (!parts.length) return null;
+    if (!(ix.parts || []).length) return null;
+    const parts = myParts(ix);
+    if (!parts) return { old: true, ix };
+    if (!parts.length) return { nosdn: true, ix };
     mf.info(ix, null);
     // Step 1: download every part, the bar moves by bytes when the size is known, otherwise by parts.
     const blobs = [];
@@ -1191,7 +1217,9 @@
       mf.info(ix, rows.length);
       mf.progress((i + 1) / blobs.length);
     }
-    return { ix, rows };
+    // An SDN login sees its own SDN names in place of the Division file names.
+    const files = window.bdIsAdmin ? (ix.files || []) : parts.map((p) => ({ name: p.sdn + ' SDN', count: p.count || 0 }));
+    return { ix, rows, files };
   }
   async function loadDrive() {
     if (!SB.url || !SB.key) { sbShowAccount(); return; }
@@ -1217,15 +1245,12 @@
       showOnly(['dr-busy', 'dr-fail'], 'dr-fail'); sbShowAccount(); dash.draw('srcinfo');
       mf.fail(errText(lastErr)); return;
     }
-    if (!got) {
-      window.bdDriveState = sbSession ? 'none' : 'login';
-      showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); dash.draw('srcinfo'); mf.close(); return;
+    if (!got || got.old || got.nosdn) {
+      window.bdDriveState = !sbSession ? 'login' : got && got.old ? 'old' : (got && got.nosdn) || (!window.bdIsAdmin && !(window.bdMySdns || []).length) ? 'nosdn' : 'none';
+      if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
+      showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); redrawAll(); admList(); admUsers(); mf.close(); return;
     }
-    const { ix } = got;
-    // SDN login: the dashboard shows only its own SDN(s). Division admin and visitors without a login see every SDN.
-    const lock = !window.bdIsAdmin && sbSession && (window.bdMySdns || []).length ? new Set(window.bdMySdns.map(sdnKey)) : null;
-    const rows = lock ? got.rows.filter((d) => lock.has(sdnKey(d.sdn))) : got.rows;
-    window.bdSdnLock = lock ? window.bdMySdns.slice() : null;
+    const { ix, rows, files } = got;
     mf.step(2, 'Building cards and tables…');
     await nextPaint();
     const d = ix.at ? new Date(ix.at) : null;
@@ -1234,7 +1259,7 @@
     showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount();
     if (window.bdUpload && !window.bdUpload.drive) { dash.draw('srcinfo'); mf.close(); return; }
     if (rows.length) {
-      window.bdUpload = { id: 'master-' + vid(ix) + '-' + (ix.at || Date.now()), rows, files: lock ? [{ name: window.bdSdnLock.join(' + ') + ' SDN', count: rows.length }] : (ix.files || []), month: ix.month || '', year: ix.year || '', drive: true, updated, latest: vid(ix) === vid(bdHist[0]) };
+      window.bdUpload = { id: 'master-' + vid(ix) + '-' + (ix.at || Date.now()), rows, files, month: ix.month || '', year: ix.year || '', drive: true, updated, latest: vid(ix) === vid(bdHist[0]) };
       window.bdPop = null;
       dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
@@ -1248,15 +1273,20 @@
   // Admin: list of saved master files with their size and a Delete button (press twice to confirm).
   async function sbSizes() {
     try {
-      const r = await fetch(SB.url + '/storage/v1/object/list/' + SB.bucket, { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix: 'master/', limit: 1000, offset: 0 }) });
-      if (!r.ok) return null;
+      const dirs = new Set(['master/']);
+      for (const v of bdHist) for (const p of v.parts || []) dirs.add(p.path.slice(0, p.path.lastIndexOf('/') + 1));
       const m = new Map();
-      for (const o of await r.json()) if (o && o.name) m.set('master/' + o.name, +((o.metadata || {}).size) || 0);
+      for (const dir of dirs) {
+        const r = await fetch(SB.url + '/storage/v1/object/list/' + SB.bucket, { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefix: dir, limit: 1000, offset: 0 }) });
+        if (!r.ok) return null;
+        for (const o of await r.json()) if (o && o.name && o.metadata) m.set(dir + o.name, +o.metadata.size || 0);
+      }
       return m;
     } catch (e) { return null; }
   }
   const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
   async function admList() {
+    admConvVis();
     const box = document.getElementById('adm-list');
     if (!box) return;
     if (!sbSession || !window.bdIsAdmin) { box.replaceChildren(); return; }
@@ -1323,7 +1353,8 @@
     } catch (e) { emails = []; }
     // SDN names: from the master files, the rows shown and the SDNs already given.
     const names = new Set();
-    if (window.bdUpload) for (const d of window.bdUpload.rows || []) if (d.sdn && d.sdn !== 'BLANK') names.add(d.sdn);
+    for (const v of bdHist) for (const p of v.parts || []) if (p.sdn) names.add(p.sdn);
+    if (window.bdUpload && window.bdIsAdmin) for (const d of window.bdUpload.rows || []) if (d.sdn && d.sdn !== 'BLANK') names.add(d.sdn);
     for (const u of list) for (const s of u.sdns || []) names.add(s);
     const sdnList = [...names].sort();
     const api = async (method, query, body) => {
@@ -1386,6 +1417,49 @@
     kids.push(el('div', { className: 'bd-urow new' }, [inp, dl, sel, sd, add, msg]));
     box.replaceChildren(...kids);
   }
+  // Admin: an old master (saved before SDN logins) is split into SDN files once, so SDN logins can read it.
+  function admConvVis() {
+    const ix = bdHist[0];
+    const need = !!(sbSession && window.bdIsAdmin && ix && (ix.parts || []).some((p) => !p.sdn));
+    qs('adm-conv').forEach((e) => { e.hidden = !need; })
+  }
+  async function admConvert() {
+    const msg = document.getElementById('adm-conv-msg'), btn = document.getElementById('adm-conv-btn');
+    const say = (t) => { if (msg) msg.textContent = t; };
+    btn.disabled = true;
+    try {
+      const hist = await sbHistory();
+      const v = hist[0];
+      if (!v || !(v.parts || []).some((p) => !p.sdn)) { admConvVis(); return; }
+      const stamp = String(Date.now()).slice(-6), parts = [], old = [];
+      let size = 0;
+      for (let n = 0; n < v.parts.length; n++) {
+        const p = v.parts[n];
+        if (p.sdn) { parts.push(p); continue; }
+        say('Reading part ' + (n + 1) + ' of ' + v.parts.length + '…');
+        const r = await sbGet(p.path);
+        if (!r.ok) throw new Error('part ' + r.status);
+        const text = await gunzipText(r);
+        for (const g of splitBySdn(text)) {
+          say('Saving ' + g.sdn + '…');
+          const path = 'sdn/' + sdnKey(g.sdn) + '/' + vid(v) + '-' + n + '-' + stamp + '.txt.gz';
+          const gz = await gzip(g.text); size += gz.size;
+          await sbPut(path, gz, 'application/gzip');
+          parts.push({ path, sdn: g.sdn, count: g.count });
+        }
+        old.push(p.path);
+      }
+      const entry = Object.assign({}, v, { parts, size });
+      await sbPut('master/history.json', new Blob([JSON.stringify([entry, ...hist.slice(1)])]), 'application/json');
+      await sbPut('master/index.json', new Blob([JSON.stringify(entry)]), 'application/json');
+      await sbDel(old, false);
+      say('');
+      mf.toast('✓ SDN files made. Each SDN login can now see its own SDN.');
+      await loadDrive();
+    } catch (e) { say('Failed: ' + String((e && e.message) || e).slice(0, 160)); }
+    finally { btn.disabled = false; }
+  }
+  qs('adm-conv-btn').forEach((b) => b.addEventListener('click', admConvert));
   async function admDelete(id) {
     const hist = await sbHistory();
     const v = hist.find((x) => vid(x) === id);
@@ -1422,7 +1496,7 @@
   qs('sb-out').forEach((b) => b.addEventListener('click', async () => {
     window.bdShowLogin = false;
     try { await fetch(SB.url + '/auth/v1/logout', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
-    sbSession = null; sbStore.set(null); window.bdSdnLock = null; window.bdMySdns = []; window.bdIsAdmin = false;
+    sbSession = null; sbStore.set(null); window.bdMySdns = []; window.bdIsAdmin = false;
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
     await loadDrive(); redrawAll();
   }));
@@ -1442,10 +1516,14 @@
         if (text.includes('�')) text = new TextDecoder('windows-1252').decode(buf);
         const parsed = bdParseLedger(text);
         if (!month) { month = parsed.month; year = parsed.year; }
-        const path = 'master/' + stamp + '-' + n + '.txt.gz';
-        const gz = await gzip(trimLedger(text)); size += gz.size;
-        await sbPut(path, gz, 'application/gzip');
-        parts.push({ path }); info.push({ name: files[n].name, count: parsed.rows.length });
+        // One file per SDN (sdn/<SDN>/<stamp>-<n>.txt.gz), so each SDN login can read only its own SDN.
+        for (const g of splitBySdn(trimLedger(text))) {
+          const path = 'sdn/' + sdnKey(g.sdn) + '/' + stamp + '-' + n + '.txt.gz';
+          const gz = await gzip(g.text); size += gz.size;
+          await sbPut(path, gz, 'application/gzip');
+          parts.push({ path, sdn: g.sdn, count: g.count });
+        }
+        info.push({ name: files[n].name, count: parsed.rows.length });
       }
       // Old master files are kept (listed in master/history.json) until the admin deletes them.
       const entry = { id: String(stamp), parts, files: info, month, year, at: new Date().toISOString(), size };
@@ -2221,7 +2299,7 @@
         if (!ok(d) || (cyc && String(d.cycle_no ?? '').trim() !== cyc) || !at.every((t) => t(d))) continue;
         rows.push(d);
       }
-      if (!filtered && !(u && u.drive && window.bdSdnLock)) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
+      if (!filtered && !(u && u.drive && !window.bdIsAdmin)) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
       if (!rows.length) { prShow('pay-rnone'); return; }
       rows.sort((x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.consumer_no).localeCompare(String(y.consumer_no)));
       const out = rows.map((d, i) => Object.assign({}, d, { sr: i + 1 }));
