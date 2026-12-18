@@ -439,6 +439,32 @@
   .bd-nav-out { width: 100%; border: 1.5px solid #f3b4b4; background: #fdecec; color: #b3261e; font: inherit; font-weight: 600; font-size: 16px; padding: 12px; border-radius: 12px; cursor: pointer; }
   .bd-nav-foot p { margin: 12px 4px 0; font-size: 13px; color: var(--color-fg-muted); }
   @media (prefers-color-scheme: dark) { .bd-nav-i.on { background: #1f2a38; color: #cfe0f7; } .bd-nav-out { background: #3a1d1d; border-color: #6b2a2a; color: #f3b4b4; } }
+  /* Division admin panel (opened from the side menu) */
+  .bd-admpanel { position: fixed; inset: 0; background: rgba(10,20,40,.45); z-index: 70; display: flex; justify-content: flex-start; }
+  .bd-admpanel[hidden] { display: none; }
+  .bd-admsheet { background: var(--bd-card, #fff); width: min(560px, 100vw); height: 100%; overflow-y: auto; padding: 16px 18px 28px; box-shadow: 4px 0 24px rgba(0,0,0,.25); }
+  .bd-admhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 18px; }
+  .bd-admsheet #sb-admin { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 10px; border: 0; padding: 0; margin: 0; width: 100%; }
+  .bd-admsheet #sb-admin[hidden] { display: none; }
+  .bd-admsheet #sb-admin > .t { display: none; }
+  .bd-admsheet #sb-admin .bd-upl { padding: 0; }
+  /* Master file picker only in Consumer Dashboard */
+  body:not([data-tab="main"]) #ms-wrap { display: none !important; }
+  /* Mobile view */
+  @media (max-width: 640px) {
+    .bd-head { padding: 14px 14px 12px; }
+    .bd-hrow { gap: 10px; }
+    .bd-head .bd-htxt h1 { font-size: 17px; line-height: 1.25; }
+    .bd-head .bd-htxt .bd-eyebrow { font-size: 10px; letter-spacing: .08em; margin-bottom: 2px; }
+    .bd-head .bd-take { font-size: 13px; }
+    .bd-head .bd-prep { font-size: 11.5px; }
+    .bd-menu { width: 40px; height: 40px; flex: none; }
+    .bd-hout { padding: 6px 12px; font-size: 13px; flex: none; }
+    #dcorder, #dcorder * { min-width: 0; }
+    #dcorder select, #dcorder input, #dcorder button, #dcorder details { max-width: 100%; }
+    #dcorder label { flex-wrap: wrap; max-width: 100%; }
+    #dc-sort { width: 100%; }
+  }
 </style>
 
 <div class="bd" lang="en">
@@ -457,6 +483,24 @@
       <p>Prepared by- Mayur Rathava (JE Tech 2) Bodeli Division</p>
     </div>
   </nav>
+  <div class="bd-admpanel" id="adm-panel" hidden>
+    <div class="bd-admsheet" role="dialog" aria-label="Division admin">
+      <div class="bd-admhead"><b>⚙️ Division admin</b><button type="button" class="bd-btn" id="adm-close">Close</button></div>
+    <div class="bd-admin" id="sb-admin" hidden>
+      <span class="t">Division admin</span>
+      <label class="bd-upl" for="adm-file"><span>Upload latest master file(s) for everyone</span>
+        <input type="file" id="adm-file" class="bd-fileinput" multiple>
+      </label>
+      <span class="bd-status" id="adm-busy" hidden>Reading and uploading…</span>
+      <span class="bd-status" id="adm-done" hidden>Published. Each SDN login now sees its own SDN from this master file. Older master files are kept below.</span>
+      <span class="bd-status bad" id="adm-fail" hidden>Upload failed. Only the Division admin account can upload, and the file must be the LDG text export with its header row.</span>
+      <span class="bd-status bad" id="adm-err" hidden></span>
+      <div class="bd-status" id="adm-conv" hidden>This master file was saved before SDN logins, so SDN logins cannot see it yet.
+        <button type="button" class="bd-btn" id="adm-conv-btn">Make SDN files now (one time)</button> <span id="adm-conv-msg"></span></div>
+      <div class="bd-mlist" id="adm-list"></div>
+    </div>
+    </div>
+  </div>
   <header class="bd-head" id="top">
     <div class="bd-hrow">
       <button type="button" class="bd-menu" id="nav-open" aria-label="Open menu" aria-controls="bd-nav" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -484,19 +528,6 @@
       <button type="submit" class="bd-btn">Sign in</button>
       <span class="bd-status bad" id="sb-bad" hidden>Sign in failed. Check the email and password.</span>
     </form>
-    <div class="bd-admin" id="sb-admin" hidden>
-      <span class="t">Division admin</span>
-      <label class="bd-upl" for="adm-file"><span>Upload latest master file(s) for everyone</span>
-        <input type="file" id="adm-file" class="bd-fileinput" multiple>
-      </label>
-      <span class="bd-status" id="adm-busy" hidden>Reading and uploading…</span>
-      <span class="bd-status" id="adm-done" hidden>Published. Each SDN login now sees its own SDN from this master file. Older master files are kept below.</span>
-      <span class="bd-status bad" id="adm-fail" hidden>Upload failed. Only the Division admin account can upload, and the file must be the LDG text export with its header row.</span>
-      <span class="bd-status bad" id="adm-err" hidden></span>
-      <div class="bd-status" id="adm-conv" hidden>This master file was saved before SDN logins, so SDN logins cannot see it yet.
-        <button type="button" class="bd-btn" id="adm-conv-btn">Make SDN files now (one time)</button> <span id="adm-conv-msg"></span></div>
-      <div class="bd-mlist" id="adm-list"></div>
-    </div>
     <label class="bd-upl" for="up-file" id="up-local"><span>Upload an LDG text file (this browser only)</span>
       <input type="file" id="up-file" class="bd-fileinput" multiple>
     </label>
@@ -575,9 +606,9 @@
           <th data-field="address2"><span class="h">Address 2<button type="button" class="bd-hbtn" data-fcol="address2" data-flabel="Address 2" aria-label="Filter Address 2">▾</button></span></th>
           <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
-          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
-          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
           <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
+          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="location_code"><span class="h">Location Code<button type="button" class="bd-hbtn" data-fcol="location_code" data-flabel="Location Code" aria-label="Filter Location Code">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff Short<button type="button" class="bd-hbtn" data-fcol="tariff" data-flabel="Tariff Short" aria-label="Filter Tariff Short">▾</button></span></th>
@@ -686,9 +717,9 @@
           <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
-          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
-          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
           <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
+          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
           <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
@@ -809,13 +840,15 @@
           <th data-field="sdn"><span class="h">SDN<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="sdn" data-flabel="SDN" aria-label="Filter SDN">▾</button></span></th>
           <th data-field="consumer_no"><span class="h">Consumer No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="consumer_no" data-flabel="Consumer No" aria-label="Filter Consumer No">▾</button></span></th>
           <th data-field="consumer_name"><span class="h">Consumer Name<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="consumer_name" data-flabel="Consumer Name" aria-label="Filter Consumer Name">▾</button></span></th>
-          <th data-field="addr1_dc"><span class="h">Address 1<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="addr1_dc" data-flabel="Address 1" aria-label="Filter Address 1">▾</button></span></th>
+          <th data-field="mobile"><span class="h">Mo. No.<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="mobile" data-flabel="Mo. No." aria-label="Filter Mo. No.">▾</button></span></th>
+          <th data-field="addr1_c"><span class="h">Address 1<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="addr1_c" data-flabel="Address 1" aria-label="Filter Address 1">▾</button></span></th>
+          <th data-field="addr2_c"><span class="h">Address 2<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="addr2_c" data-flabel="Address 2" aria-label="Filter Address 2">▾</button></span></th>
           <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
-          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
-          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
           <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
+          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_no"><span class="h">Meter No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_no" data-flabel="Meter No" aria-label="Filter Meter No">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
@@ -974,9 +1007,9 @@
     ['address2', 'Address 2', 't', 62, 22],
     ['village', 'Village', 't', 52, 18],
     ['cycle_no', 'Billing Cycle', 't', 0, 10],
-    ['route_code', 'Route Code', 't', 0, 10],
+    ['meter_reader', 'Meter Reader No', 't', 0, 11],
     ['book_no', 'Book No', 't', 0, 9],
-    ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
+    ['route_code', 'Route Code', 't', 0, 10], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
     ['location_code', 'Location Code', 't', 0, 12],
     ['tariff', 'Tariff', 't', 24, 10, 'Tariff Short'],
     ['ind_type', 'Ind Type', 't', 0, 9],
@@ -1543,6 +1576,8 @@
     if (window.bdDcReload) window.bdDcReload();
     if (rows.length) await mf.done(rows.length); else mf.close();
   }
+  // Other sections always use the latest master: leaving Consumer Dashboard with an older master picked loads the latest again.
+  window.bdLatestOnly = () => { if (bdPick) { bdPick = ''; loadDrive(); } };
   document.querySelectorAll('#ms-sel').forEach((sel) => sel.addEventListener('change', () => {
     bdPick = sel.value === (bdHist[0] ? vid(bdHist[0]) : '') ? '' : sel.value;
     loadDrive();
@@ -2030,8 +2065,8 @@
   // ---------- Arrears Details section ----------
   window.bdArCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
-    ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
-    ['book_no', 'Book No', 't', 0, 9], ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
+    ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['meter_reader', 'Meter Reader No', 't', 0, 11],
+    ['book_no', 'Book No', 't', 0, 9], ['route_code', 'Route Code', 't', 0, 10], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
     ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16],
@@ -2519,8 +2554,8 @@
   // Payment report: every consumer in the payment file, with ledger details. Top search/filters, Billing cycle and column filters apply.
   window.bdPayCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
-    ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
-    ['book_no', 'Book No', 't', 0, 9], ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
+    ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['meter_reader', 'Meter Reader No', 't', 0, 11],
+    ['book_no', 'Book No', 't', 0, 9], ['route_code', 'Route Code', 't', 0, 10], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
     ['lp_date', 'Latest Payment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
   ];
   const PR = ['pay-rbusy', 'pay-rdone', 'pay-rfail', 'pay-rnone'];
@@ -2603,12 +2638,13 @@
   // Mobile numbers written inside Address 1 / Address 2 (e.g. "MO. 9638406687"): pulled out to a Mo. No. column and removed from the address.
   const MOB_RE = /(?:(?<![A-Z])(?:MOBILE|MOB|MO|PH|CONTACT)\s*(?:NO)?\s*[.:\-]*\s*)?(?:\+?91[\s-]?|(?<!\d)0)?(?<!\d)([6-9]\d{9})(?!\d)/gi;
   function dcMob(d) {
-    if (d.mobile !== undefined && d.addr1_dc !== undefined) return d;
+    if (d.mobile !== undefined && d.addr1_c !== undefined) return d;
     const nos = [];
     const clean = (v) => String(v || '').replace(MOB_RE, (m, no) => { if (!nos.includes(no)) nos.push(no); return ' '; }).replace(/\(\s*(?:M|MO|MOB|PH)?\.?\s*\)/gi, ' ').replace(/\s*,\s*(,\s*)+/g, ', ').replace(/\s{2,}/g, ' ').replace(/^[\s,.\-]+|[\s,\-]+$/g, '');
     // Address 1 + Address 2 (society / faliya name often sits in Address 2), mobile numbers taken out, Address 2 skipped when it repeats Address 1.
     const a1 = clean(d.address1), a2 = clean(d.address2), key = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
     d.addr1_dc = a2 && !key(a1).includes(key(a2)) ? (a1 ? a1 + ', ' + a2 : a2) : a1;
+    d.addr1_c = a1; d.addr2_c = a2;
     d.mobile = nos.join(', ');
     return d;
   }
@@ -2711,7 +2747,7 @@
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
-  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'addr1_dc', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_c', 'addr2_c', 'village', 'tariff', 'cycle_no', 'meter_reader', 'book_no', 'route_code', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
   dash.draw('dctable', (tb) => {
     tb.replaceChildren();
     const c = dcCompute();
@@ -3393,6 +3429,8 @@
     }
     curTab = name;
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
+    document.body.dataset.tab = name;
+    if (name !== 'main' && window.bdLatestOnly) window.bdLatestOnly();
     ['search', 'filters'].forEach((id) => { const e = document.getElementById(id); if (e) e.hidden = name === 'dcr'; });
     document.querySelectorAll('.bd-tab').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     document.querySelectorAll('.bd-nav-i[data-go]').forEach((b) => { if (TABP[b.dataset.go]) b.classList.toggle('on', b.dataset.go === name); });
@@ -3416,11 +3454,17 @@
       const go = b.dataset.go;
       open(false);
       if (TABP[go]) { bdShowTab(go); setOn(go); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      const el = document.getElementById(go === 'admin' ? 'sb-admin' : 'upload');
+      if (go === 'admin') { const pnl = document.getElementById('adm-panel'); if (pnl) { pnl.hidden = false; document.body.style.overflow = 'hidden'; } return; }
+      const el = document.getElementById('upload');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
     document.getElementById('nav-out').addEventListener('click', () => { open(false); const o = document.getElementById('sb-out'); if (o) o.click(); });
     window.bdNavTab = setOn;
+    const pnl = document.getElementById('adm-panel');
+    const closeP = () => { pnl.hidden = true; document.body.style.overflow = ''; };
+    document.getElementById('adm-close').addEventListener('click', closeP);
+    pnl.addEventListener('click', (ev) => { if (ev.target === pnl) closeP(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !pnl.hidden) closeP(); });
   })();
   bdShowTab(TABP[location.hash.slice(1)] ? location.hash.slice(1) : 'main');
 </script>
