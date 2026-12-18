@@ -2882,9 +2882,11 @@
       center('F2', 11, top - 8, 'MADHYA GUJARAT VIJ COMPANY LIMITED');
       center('F2', 9, top - 20, g + ' SUB DIVISION  -  BODELI O&M DIVISION');
       center('F2', 9.5, top - 31, 'DISCONNECTION (DC) ORDER  -  PENDING ARREARS AS ON ' + today);
-      if (c.staff) text('F2', 7.5, M, top - 44, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + (c.staff.emp ? ' (Emp No ' + c.staff.emp + ')' : '') + ', ' + c.staff.desig + '   |   Mobile ' + c.staff.mob + '   |   Date ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
-      // Outward No / Date in the middle of the header, with room to write by hand when blank.
-      center('F2', 9, top - 57, 'Outward No: ' + ((c.staff && c.staff.outNo) || '______________________') + '        Date: ' + ((c.staff && c.staff.outDate) || '________________'));
+      // Outward No / Date at the top right, one under the other, with room to write by hand when blank.
+      const owX = W - M - 175;
+      text('F2', 9, owX, top - 31, 'Outward No: ' + ((c.staff && c.staff.outNo) || '____________________'));
+      text('F2', 9, owX, top - 45, 'Date: ' + ((c.staff && c.staff.outDate) || '__________________________'));
+      if (c.staff) text('F2', 7.5, M, top - 56, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + (c.staff.emp ? ' (Emp No ' + c.staff.emp + ')' : '') + ', ' + c.staff.desig + '   |   Mobile ' + c.staff.mob + (c.staff.dcDate ? '   |   DC Date ' + c.staff.dcDate : '') + '   |   Issued ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
       const fx = xs[cols.length - 1];
       ops.push(`0.87 0.92 0.97 rg ${M} ${(tTop - hH).toFixed(1)} ${(fx - M).toFixed(1)} ${hH} re f 0 g`);
       ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(tTop - hH).toFixed(1)} ${(W - M - fx).toFixed(1)} ${hH} re f 0 g`);
@@ -3075,7 +3077,7 @@
       const mob = mk('input', { type: 'tel', value: last.mob || '', placeholder: '10 digit mobile number', maxLength: 10, inputMode: 'numeric', autocomplete: 'tel' });
       const emp = mk('input', { type: 'text', value: last.emp || '', placeholder: 'Optional', maxLength: 20 });
       const outNo = mk('input', { type: 'text', value: '', placeholder: 'Optional (blank = write by hand)', maxLength: 30 });
-      const outDate = mk('input', { type: 'date', value: '' });
+      const dcDate = mk('input', { type: 'date', value: (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })() });
       const L = (t, inp) => mk('label', {}, [t, inp]);
       const bad = mk('p', { className: 'bad', hidden: true });
       const done = (v) => { bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
@@ -3085,16 +3087,16 @@
       const no = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
       no.addEventListener('click', () => done(null));
       go.addEventListener('click', () => {
-        const v = { team: team.value.trim(), name: name.value.trim(), desig: desig.value.trim(), mob: mob.value.replace(/\D/g, ''), emp: emp.value.trim(), outNo: outNo.value.trim(), outDate: outDate.value ? dmyOfIso(outDate.value) : '' };
+        const v = { team: team.value.trim(), name: name.value.trim(), desig: desig.value.trim(), mob: mob.value.replace(/\D/g, ''), emp: emp.value.trim(), outNo: outNo.value.trim(), dcDate: dcDate.value ? dmyOfIso(dcDate.value) : '' };
         if (!v.team) { bad.textContent = 'Enter the team / gang name.'; bad.hidden = false; return; }
         if (!v.name) { bad.textContent = 'Enter the staff name.'; bad.hidden = false; return; }
         if (!v.desig) { bad.textContent = 'Enter the designation.'; bad.hidden = false; return; }
         if (!/^[6-9]\d{9}$/.test(v.mob)) { bad.textContent = 'Enter a 10 digit mobile number.'; bad.hidden = false; return; }
-        lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', outDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
+        lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', dcDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
         done(v);
       });
       box.append(mk('h3', { textContent: 'Issue DC order' }), mk('p', { className: 'who', textContent: bdFmt.int(c.rows.length) + ' consumers · Pending ₹' + bdFmt.int(c.sP) + ' · ' + dcToday() }),
-        L('Team / Gang', team), L('Staff name', name), L('Emp. No', emp), L('Designation', desig), L('Mobile no.', mob), L('Outward No.', outNo), L('Outward Date', outDate), dl1, dl2, bad, mk('div', { className: 'row' }, [no, go]));
+        L('Team / Gang', team), L('Staff name', name), L('Emp. No', emp), L('Designation', desig), L('Mobile no.', mob), L('Outward No.', outNo), L('DC Date', dcDate), dl1, dl2, bad, mk('div', { className: 'row' }, [no, go]));
       bg.append(box); document.body.append(bg);
       team.focus();
     });
@@ -3247,7 +3249,7 @@
       list.forEach((o) => {
         const it = mk('div', 'it'), st = o.staff || {};
         it.append(mk('b', '', dcrTime(o)), mk('b', '', st.team || '(No team)'),
-          mk('span', '', [st.name, st.emp ? 'Emp No ' + st.emp : '', st.desig].filter(Boolean).join(', ') + (st.mob ? ' · 📞 ' + st.mob : '') + (st.outNo || st.outDate ? ' · Outward ' + [st.outNo, st.outDate].filter(Boolean).join(' dt. ') : '')),
+          mk('span', '', [st.name, st.emp ? 'Emp No ' + st.emp : '', st.desig].filter(Boolean).join(', ') + (st.mob ? ' · 📞 ' + st.mob : '') + (st.outNo || st.outDate ? ' · Outward ' + [st.outNo, st.outDate].filter(Boolean).join(' dt. ') : '') + (st.dcDate ? ' · DC date ' + st.dcDate : '')),
           mk('span', '', bdFmt.int(o.n) + ' consumers · ₹' + bdFmt.lakh(o.total / 1e5) + ' Lakh'),
           mk('span', '', (o.slab ? o.slab.replace(/Rs /g, '₹') : 'all pending') + (o.rmkf ? ' · ' + o.rmkf : '') + ' · ' + (o.sdns || []).join(', ') + (o.loginLabel && window.bdIsAdmin ? ' · ' + o.loginLabel : '')));
         const oc = dcrOutcome([o]), key = (o.login || '') + '|' + o.id, open = window.bdDcrOpen.has(key);
@@ -3297,7 +3299,7 @@
   });
   window.bdDcrCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'Date', 't', 0, 12], ['time', 'Time', 't', 0, 9], ['login', 'Issued From', 't', 0, 18], ['sdn', 'SDN', 't', 0, 16],
-    ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['emp', 'Emp. No', 't', 0, 11], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13], ['outNo', 'Outward No', 't', 0, 14], ['outDate', 'Outward Date', 't', 0, 12],
+    ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['emp', 'Emp. No', 't', 0, 11], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13], ['outNo', 'Outward No', 't', 0, 14], ['dcDate', 'DC Date', 't', 0, 12],
     ['n', 'Consumers', 'n', 0, 11], ['total', 'Pending Arrears (Rs)', 'n', 0, 16], ['slab', 'Pending Slab', 't', 0, 18], ['rmkf', 'Remarks Filter', 't', 0, 18],
     ['done', 'Remarks Entered', 'n', 0, 11], ['left', 'No Remark Yet', 'n', 0, 11], ['rec', 'Amount Recovered (Rs)', 'n', 0, 15],
     ...Object.entries(RMK_DEF).map(([k, def]) => ['k_' + k, def.label, 'n', 0, 12]), ['by', 'Login Email', 't', 0, 24]
@@ -3313,7 +3315,7 @@
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
-      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
+      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', dcDate: (o.staff && o.staff.dcDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
         const oc = dcrOutcome([rows.slice().sort((p, q) => String(p.at).localeCompare(String(q.at)))[i]]);
         Object.assign(x, { done: oc.done, left: oc.n - oc.done, rec: oc.rec });
         Object.keys(RMK_DEF).forEach((k) => { x['k_' + k] = oc.k[k]; });
