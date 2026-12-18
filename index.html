@@ -763,7 +763,9 @@
           <datalist id="dc-n-list"><option value="10"><option value="25"><option value="50"><option value="100"><option value="150"><option value="200"><option value="250"><option value="300"></datalist>
         </label>
         <label class="bd-armode" for="dc-nox"><input type="checkbox" id="dc-nox" checked> Leave out meter status X</label>
-        <label class="bd-armode" for="dc-skip"><input type="checkbox" id="dc-skip"> Leave out consumers already in a DC order of the last 30 days</label>
+        <label class="bd-armode" for="dc-skip">Leave out consumers already in a DC order of the last
+          <select id="dc-skip"><option value="0" selected>— Off —</option><option value="1">1 day (today)</option><option value="2">2 days</option><option value="3">3 days</option></select>
+        </label>
         <button type="button" id="dc-pdf" class="bd-btn">DC Order PDF</button>
         <button type="button" id="dc-xlsx" class="bd-btn">DC Order Excel</button>
         <button type="button" id="dc-hf-clear" class="bd-btn">Clear column filters</button>
@@ -2724,21 +2726,24 @@
     const rows = left.slice(0, dcN());
     return Object.assign({}, c, { rows, sP: rows.reduce((a, d) => a + dcPend(d), 0), all: left.length, skipped: c.rows.length - left.length });
   }
-  // Consumer nos. already in this login's DC orders of the last 30 days (when the box is ticked).
+  // Days picked in "Leave out consumers already in a DC order of the last …" (0 = off; 1 = today, 2 = today and yesterday, …).
+  const dcSkipDays = () => +((document.getElementById('dc-skip') || {}).value || 0);
+  // Consumer nos. already in this login's DC orders of those days.
   function dcIssued() {
-    const out = new Set(), box = document.getElementById('dc-skip');
-    if (!box || !box.checked) return out;
-    const lim = Date.now() - 30 * 86400000;
-    (window.bdDcOrders || []).forEach((o) => { if (new Date(o.at).getTime() >= lim) (o.nos || []).forEach((n) => out.add(n)); });
+    const out = new Set(), n = dcSkipDays();
+    if (!n) return out;
+    const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - (n - 1));
+    const lim = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
+    (window.bdDcOrders || []).forEach((o) => { if (isoOfDmy(o.date).replace(/-/g, '') >= lim) (o.nos || []).forEach((x) => out.add(x)); });
     return out;
   }
-  const dcDoneMsg = (c) => (c.skipped ? bdFmt.int(c.skipped) + ' already issued left out. ' : '') + (c.all > c.rows.length ? 'DC order made for ' + bdFmt.int(c.rows.length) + ' of ' + bdFmt.int(c.all) + ' consumers.' + ((document.getElementById('dc-skip') || {}).checked ? ' Press again for the next ' + bdFmt.int(Math.min(dcN(), c.all - c.rows.length)) + '.' : '') : 'File is ready (' + bdFmt.int(c.rows.length) + ' consumers).');
+  const dcDoneMsg = (c) => (c.skipped ? bdFmt.int(c.skipped) + ' already issued left out. ' : '') + (c.all > c.rows.length ? 'DC order made for ' + bdFmt.int(c.rows.length) + ' of ' + bdFmt.int(c.all) + ' consumers.' + (dcSkipDays() ? ' Press again for the next ' + bdFmt.int(Math.min(dcN(), c.all - c.rows.length)) + '.' : '') : 'File is ready (' + bdFmt.int(c.rows.length) + ' consumers).');
   document.querySelectorAll('#dc-n').forEach((i) => i.addEventListener('change', () => { dcN(); dash.draw('dcmsg'); }));
   const dcTag = (c) => bdPeriod() + (c.cyc ? '_Cycle' + c.cyc : '') + '_' + c.rows.length;
   document.querySelectorAll('#dc-xlsx').forEach((b) => b.addEventListener('click', async () => {
     const c = dcPick();
     if (!c) { dcShow('dc-none', 'No consumers to export.'); return; }
-    if (!c.rows.length) { dcShow('dc-none', 'All ' + bdFmt.int(c.skipped) + ' consumers in this list are already in a DC order of the last 30 days. Untick the box to issue again.'); return; }
+    if (!c.rows.length) { dcShow('dc-none', 'All ' + bdFmt.int(c.skipped) + ' consumers in this list are already in a DC order of the last ' + dcSkipDays() + ' day(s). Set the box to Off to issue again.'); return; }
     const staff = await dcAskStaff(c);
     if (!staff) return;
     c.staff = staff;
@@ -3260,7 +3265,7 @@
   document.querySelectorAll('#dc-pdf').forEach((b) => b.addEventListener('click', async () => {
     const c = dcPick();
     if (!c) { dcShow('dc-none', 'No consumers to export.'); return; }
-    if (!c.rows.length) { dcShow('dc-none', 'All ' + bdFmt.int(c.skipped) + ' consumers in this list are already in a DC order of the last 30 days. Untick the box to issue again.'); return; }
+    if (!c.rows.length) { dcShow('dc-none', 'All ' + bdFmt.int(c.skipped) + ' consumers in this list are already in a DC order of the last ' + dcSkipDays() + ' day(s). Set the box to Off to issue again.'); return; }
     const staff = await dcAskStaff(c);
     if (!staff) return;
     c.staff = staff;
