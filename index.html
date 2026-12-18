@@ -2665,9 +2665,12 @@
       d.dc_days = dcDays(d.dc_date);
     }
   }
+  const dcPad = (v) => String(v ?? '').trim().split(/(\d+)/).map((t) => (/^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, '').padStart(10, '0') : t.toUpperCase())).join('');
+  const dcCmbrKey = (d) => d._ck || (d._ck = [d.sdn, d.cycle_no, d.meter_reader, d.book_no, d.route_code].map(dcPad).join('\u0001') + '\u0001' + String(d.consumer_no || ''));
   const dcSorts = {
     amt: (x, y) => dcPend(y) - dcPend(x),
-    cmbr: (x, y) => { const n = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true }); return String(x.sdn).localeCompare(String(y.sdn)) || n(x.cycle_no, y.cycle_no) || n(x.meter_reader, y.meter_reader) || n(x.book_no, y.book_no) || n(x.route_code, y.route_code) || String(x.consumer_no).localeCompare(String(y.consumer_no)); },
+    // Fast: each row gets a ready-made sort key once (numbers padded), so 2 lakh+ rows sort in well under a second.
+    cmbr: (x, y) => { const a = dcCmbrKey(x), b = dcCmbrKey(y); return a < b ? -1 : a > b ? 1 : 0; },
     route: (x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.route_code).localeCompare(String(y.route_code), undefined, { numeric: true }) || String(x.book_no).localeCompare(String(y.book_no), undefined, { numeric: true }) || String(x.consumer_no).localeCompare(String(y.consumer_no)),
     cno: (x, y) => String(x.consumer_no).localeCompare(String(y.consumer_no)),
     days: (x, y) => (y.dc_days == null ? 1e9 : y.dc_days) - (x.dc_days == null ? 1e9 : x.dc_days) || dcPend(y) - dcPend(x)
