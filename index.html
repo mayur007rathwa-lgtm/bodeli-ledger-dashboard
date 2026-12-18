@@ -3024,6 +3024,11 @@
   };
   async function dcSaveRemarks() {
     const me = dcOnline() ? dcMe() : '';
+    // Same login open on mobile and PC: first take in remarks saved from the other device since this page loaded (newest wins), so nothing is overwritten.
+    if (me) {
+      const j = await dcGetJson(dcFolder(me) + 'remarks.json.gz').catch(() => null);
+      ((j && j.list) || []).forEach(([no, r]) => { const cur = window.bdRmk.get(no); if (r && (!cur || String(cur.at || '') < String(r.at || ''))) window.bdRmk.set(no, Object.assign({}, r, { by: me })); });
+    }
     const list = [...window.bdRmk].filter(([, r]) => !me || (r.by || me) === me).map(([no, r]) => { const o = Object.assign({}, r); delete o.by; return [no, o]; });
     if (me) await dcPutJson(dcFolder(me) + 'remarks.json.gz', { at: new Date().toISOString(), list });
     else if (!lsSet(LS.rmk, { list })) throw new Error('This browser could not save the remark.');
