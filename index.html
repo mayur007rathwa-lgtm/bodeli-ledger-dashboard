@@ -346,6 +346,14 @@
   .bd-dchist .it { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); font-size: 13px; }
   .bd-dchist .it b { font-weight: 600; }
   .bd-dcrday { margin: 10px 0 2px; font-size: 14px; color: var(--bd-brand); }
+  .bd-dcrprog { flex: 1 1 100%; font-size: 12px; color: #92400e; }
+  .bd-dcrentry.on { background: var(--bd-brand); color: #fff; }
+  .bd-dcrcons { display: flex; flex-direction: column; gap: 4px; margin: -2px 0 8px 12px; padding: 8px; border-left: 3px solid var(--bd-brand); background: var(--bd-zebra); border-radius: 0 8px 8px 0; }
+  .bd-dcrcons .c { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--color-border-line); }
+  .bd-dcrcons .n { color: var(--color-fg-muted); min-width: 22px; }
+  .bd-dcrcons .no { font-variant-numeric: tabular-nums; }
+  .bd-dcrcons .nm { font-weight: 600; min-width: 160px; }
+  .bd-dcrcons .vl, .bd-dcrcons .pe { color: var(--color-fg-muted); }
   .bd-dchist .dates { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--color-fg-muted); align-items: center; }
   .bd-dchist .dates button { font: inherit; font-size: 12px; cursor: pointer; border: 1px solid var(--color-border-line); background: var(--bd-card); color: var(--color-fg); border-radius: 999px; padding: 2px 9px; }
   .bd-dchist .dates button.on { background: var(--bd-brand); color: #fff; border-color: var(--bd-brand); }
@@ -731,7 +739,12 @@
               <label><input type="checkbox" value="none"> No remark</label>
               <label><input type="checkbox" value="meter"> Meter Remove</label>
               <label><input type="checkbox" value="pole"> Pole Cut</label>
+              <label><input type="checkbox" value="full"> Fully Paid</label>
               <label><input type="checkbox" value="partial"> Partial Paid</label>
+              <label><input type="checkbox" value="online"> Online Paid</label>
+              <label><input type="checkbox" value="cheque"> Cheque Given</label>
+              <label><input type="checkbox" value="lock"> House Lock</label>
+              <label><input type="checkbox" value="head"> Head Strong Consumer</label>
               <label><input type="checkbox" value="other"> Other</label>
               <span class="hint">Tick the remarks to keep in the list and the DC order.</span>
             </div>
@@ -797,7 +810,7 @@
     <div class="bd-listbar">
       <div>
         <h2>DC Report</h2>
-        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Pick the dates to see the record date wise and team wise. PDF and Excel give the same DC order again.</p>
+        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks entered after the order was issued. PDF and Excel give the same DC order again.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="dcr-from">From <input type="date" id="dcr-from"></label>
@@ -805,6 +818,7 @@
         <label class="bd-armode" for="dcr-team">Team / Gang <select id="dcr-team"><option value="">All teams</option></select></label>
         <label class="bd-armode" for="dcr-login" id="dcr-login-w" hidden>Login <select id="dcr-login"></select></label>
         <button type="button" id="dcr-xlsx" class="bd-btn">DC Report Excel</button>
+        <button type="button" id="dcr-cxlsx" class="bd-btn">Consumer-wise Excel</button>
         <span class="bd-status" id="dcr-busy" hidden>Loading…</span>
         <span class="bd-status" id="dcr-done" hidden>File is ready.</span>
         <span class="bd-status bad" id="dcr-fail" hidden></span>
@@ -2521,11 +2535,33 @@
   const dcIsX = (d) => String(d.meter_status ?? '').trim().toUpperCase() === 'X';
   // Remarks of the SDN on each consumer (consumer no. -> {t, d, r, a, x, at, by}); bdRmkF = remark kinds kept ([] = all).
   window.bdRmk = new Map(); window.bdRmkVer = 0; window.bdRmkF = [];
-  const RMK = { meter: 'Meter Remove', pole: 'Pole Cut', partial: 'Partial Paid', other: 'Other' };
-  const rmkText = (r) => !r ? '' : r.t === 'meter' ? 'Meter removed' + (r.d ? ' on ' + r.d : '')
-    : r.t === 'pole' ? 'Pole cut' + (r.r ? ', reading ' + r.r : '') + (r.d ? ' on ' + r.d : '')
-    : r.t === 'partial' ? 'Partial paid' + (r.a ? ' Rs ' + r.a : '') + (r.d ? ' on ' + r.d : '')
-    : r.t === 'other' ? String(r.x || 'Other') : '';
+  // Remark kinds. f = detail fields shown (all optional): d date, r reading, a amount, c cheque no.; every kind also has a note (x).
+  // paid = the amount counts as money recovered in the DC Report.
+  const RMK_DEF = {
+    meter: { label: 'Meter Remove', short: 'MR', f: ['d'] },
+    pole: { label: 'Pole Cut', short: 'PC', f: ['r', 'd'] },
+    full: { label: 'Fully Paid', short: 'FP', f: ['a', 'd'], paid: 1 },
+    partial: { label: 'Partial Paid', short: 'PP', f: ['a', 'd'], paid: 1 },
+    online: { label: 'Online Paid', short: 'OP', f: ['a', 'd'], paid: 1 },
+    cheque: { label: 'Cheque Given', short: 'CQ', f: ['c', 'd', 'a'], paid: 1 },
+    lock: { label: 'House Lock', short: 'HL', f: [] },
+    head: { label: 'Head Strong Consumer', short: 'HS', f: [] },
+    other: { label: 'Other', short: '', f: [] }
+  };
+  const RMK = Object.fromEntries(Object.entries(RMK_DEF).map(([k, v]) => [k, v.label]));
+  const rmkText = (r) => {
+    if (!r || !r.t) return '';
+    const def = RMK_DEF[r.t] || RMK_DEF.other;
+    if (r.t === 'other') return String(r.x || 'Other');
+    return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '');
+  };
+  const rmkShortOf = (r) => {
+    if (!r || !r.t) return '';
+    const def = RMK_DEF[r.t] || RMK_DEF.other;
+    if (r.t === 'other') return String(r.x || 'Other');
+    const dd = r.d ? String(r.d).replace(/^(\d{2})-(\d{2})-\d{2}(\d{2})$/, '$1-$2-$3') : '';
+    return [def.short, r.r ? 'R:' + r.r : '', r.c ? 'No.' + r.c : '', r.a ? 'Rs' + r.a : '', dd, r.x || ''].filter(Boolean).join(' ');
+  };
   const dcSlabOf = (v) => { const m = String(v || '').split('-'); return { min: +m[0] || 0, max: m[1] ? +m[1] : Infinity }; };
   const dcInSlab = (x, S) => x > 0 && (!S.length || S.some((r) => x > r.min && x <= r.max));
   const dcSlabOne = (r) => (r.max === Infinity ? 'above Rs ' + bdFmt.int(r.min) : 'Rs ' + bdFmt.int(r.min ? r.min + 1 : 0) + ' - ' + bdFmt.int(r.max));
@@ -2542,7 +2578,7 @@
     u.dcKey = key;
     for (const d of u.rows) {
       const r = window.bdRmk.get(d.consumer_no);
-      d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r);
+      d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
       else if (d.last_pay_date) { d.dc_amt = +d.payment_amount || null; d.dc_date = d.last_pay_date; d.dc_src = 'Ledger'; }
       else { d.dc_amt = null; d.dc_date = ''; d.dc_src = ''; }
@@ -2564,7 +2600,7 @@
     const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX;
     if (dcMemo.key === key) return dcMemo.val;
     const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF, noX = window.bdDcNoX;
-    const rows = []; let sP = 0, sA = 0, nNo = 0, nX = 0; const nR = { meter: 0, pole: 0, partial: 0, other: 0 };
+    const rows = []; let sP = 0, sA = 0, nNo = 0, nX = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
@@ -2602,7 +2638,7 @@
       sel.value = window.bdDcCycle;
     });
   }
-  const dcRedraw = () => { dash.draw('dcchips'); dash.draw('dcmsg'); dash.draw('dctable'); dash.draw('dcslabsum'); dash.draw('dcrmksum'); dash.draw('dcrmkinfo'); };
+  const dcRedraw = () => { dash.draw('dcchips'); dash.draw('dcmsg'); dash.draw('dctable'); dash.draw('dcslabsum'); dash.draw('dcrmksum'); dash.draw('dcrmkinfo'); dash.draw('dcrchips'); dash.draw('dcrlist'); };
   dash.draw('dcchips', (el) => {
     el.replaceChildren();
     dcFillCycles();
@@ -2618,7 +2654,7 @@
     chip('Pending arrears', bdFmt.lakh(c.sP / 1e5), '₹ Lakh to recover', '#7f1d1d');
     chip('Average pending', bdFmt.int(n ? c.sP / n : 0), '₹ per consumer', '#0a7a8c');
     chip('No payment in 90 days', bdFmt.int(c.nNo), 'Consumers (or no payment date)', '#c2410c');
-    chip('Remarks in list', bdFmt.int(c.nR.meter + c.nR.pole + c.nR.partial + c.nR.other), 'MR ' + c.nR.meter + ' · PC ' + c.nR.pole + ' · PP ' + c.nR.partial + ' · Other ' + c.nR.other, '#b45309');
+    chip('Remarks in list', bdFmt.int(Object.values(c.nR).reduce((a, v) => a + v, 0)), Object.entries(c.nR).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(' · ') || 'No remark yet', '#b45309');
     chip('Payment file', window.bdPay ? 'Used' : 'Not uploaded', window.bdPay ? 'Latest payment from 117PRT, else ledger' : 'Latest payment from ledger; upload 117PRT in Arrears Details', '#475569');
   });
   dash.draw('dcmsg', (el) => {
@@ -2765,7 +2801,7 @@
       const slice = list.slice(k * perPage, (k + 1) * perPage);
       slice.forEach((d, j) => {
         cols.forEach(([key, , w, al], i) => {
-          if (al === 'f') { if (key === 'x4' && d.rmk_text) text('F1', 5.6, xs[i] + 1.5, y, fit(rmkShort(d.rmk_text), w, 5.6)); return; }
+          if (al === 'f') { if (key === 'x4' && d.rmk_text) text('F1', 5.6, xs[i] + 1.5, y, fit(d.rmk_short || rmkShort(d.rmk_text), w, 5.6)); return; }
           const s = fit(key === 'sr' ? k * perPage + j + 1 : val(d, key), w);
           const tx = al === 'r' ? xs[i] + w * scale - 2 - asc(s).length * cw(fs) : xs[i] + 1.5;
           text('F1', fs, tx, y, s);
@@ -2868,20 +2904,30 @@
   const isoToday = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const dmyOfIso = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
   const isoOfDmy = (v) => { const m = String(v || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
-  function dcRmkEdit(d) {
+  function dcRmkEdit(d, after) {
     const r = window.bdRmk.get(d.consumer_no) || {};
     const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
     const bg = mk('div', { className: 'bd-rmkbg' });
     const box = mk('div', { className: 'bd-rmkbox' }); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Remark');
     const sel = mk('select', {}, [new Option('— No remark —', ''), ...Object.entries(RMK).map(([k, v]) => new Option(v, k))]); sel.value = r.t || '';
-    const dt = mk('input', { type: 'date', value: isoOfDmy(r.d) || isoToday() });
-    const rd = mk('input', { type: 'text', inputMode: 'decimal', value: r.r || '', placeholder: 'Meter reading' });
-    const am = mk('input', { type: 'number', inputMode: 'decimal', min: '0', step: '0.01', value: r.a || '', placeholder: 'Amount paid (Rs)' });
-    const tx = mk('textarea', { rows: 3, value: r.x || '', placeholder: 'Type the remark' }); tx.maxLength = 200;
-    const L = (t, inp) => mk('label', {}, [t, inp]);
-    const lDt = L('Date', dt), lRd = L('Reading', rd), lAm = L('Amount (₹)', am), lTx = L('Remark', tx);
+    const inp = {
+      d: mk('input', { type: 'date', value: isoOfDmy(r.d) || (r.t ? '' : isoToday()) }),
+      r: mk('input', { type: 'text', inputMode: 'decimal', value: r.r || '', placeholder: 'Meter reading', maxLength: 20 }),
+      a: mk('input', { type: 'number', inputMode: 'decimal', min: '0', step: '0.01', value: r.a || '', placeholder: 'Amount (Rs)' }),
+      c: mk('input', { type: 'text', value: r.c || '', placeholder: 'Cheque number', maxLength: 20 }),
+      x: mk('textarea', { rows: 2, value: r.x || '', placeholder: 'Optional note', maxLength: 200 })
+    };
+    const L = (t, i) => mk('label', {}, [t, i]);
+    const lab = { d: L('Date (optional)', inp.d), r: L('Reading (optional)', inp.r), a: L('Amount ₹ (optional)', inp.a), c: L('Cheque number (optional)', inp.c), x: L('Note (optional)', inp.x) };
     const bad = mk('p', { className: 'bad', hidden: true });
-    const vis = () => { const t = sel.value; lDt.hidden = !t || t === 'other'; lRd.hidden = t !== 'pole'; lAm.hidden = t !== 'partial'; lTx.hidden = t !== 'other'; bad.hidden = true; };
+    const vis = () => {
+      const t = sel.value, def = RMK_DEF[t];
+      ['d', 'r', 'a', 'c'].forEach((k) => { lab[k].hidden = !def || !def.f.includes(k); });
+      lab.d.firstChild.textContent = t === 'cheque' ? 'Cheque date (optional)' : 'Date (optional)';
+      lab.x.hidden = !t; lab.x.firstChild.textContent = t === 'other' ? 'Remark' : 'Note (optional)';
+      if (def && def.f.includes('d') && !inp.d.value && !r.t) inp.d.value = isoToday();
+      bad.hidden = true;
+    };
     sel.addEventListener('change', vis); vis();
     const close = () => { bg.remove(); document.removeEventListener('keydown', esc); };
     const esc = (ev) => { if (ev.key === 'Escape') close(); };
@@ -2891,33 +2937,32 @@
     const cancel = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
     cancel.addEventListener('click', close);
     save.addEventListener('click', async () => {
-      const t = sel.value;
-      if (t === 'pole' && !rd.value.trim()) { bad.textContent = 'Enter the meter reading.'; bad.hidden = false; return; }
-      if (t === 'partial' && !(+am.value > 0)) { bad.textContent = 'Enter the amount paid.'; bad.hidden = false; return; }
-      if (t === 'other' && !tx.value.trim()) { bad.textContent = 'Type the remark.'; bad.hidden = false; return; }
-      if (t && t !== 'other' && !dt.value) { bad.textContent = 'Pick the date.'; bad.hidden = false; return; }
+      const t = sel.value, def = RMK_DEF[t];
       const old = window.bdRmk.get(d.consumer_no);
       const me = dcOnline() ? dcMe() : '';
-      const n = t ? { t, at: new Date().toISOString() } : { t: '', at: new Date().toISOString() };
-      if (t && t !== 'other') n.d = dmyOfIso(dt.value);
-      if (t === 'pole') n.r = rd.value.trim();
-      if (t === 'partial') n.a = String(Math.round(+am.value * 100) / 100);
-      if (t === 'other') n.x = tx.value.trim();
+      const n = { t: t || '', at: new Date().toISOString() };
+      if (def) {
+        if (def.f.includes('d') && inp.d.value) n.d = dmyOfIso(inp.d.value);
+        if (def.f.includes('r') && inp.r.value.trim()) n.r = inp.r.value.trim();
+        if (def.f.includes('a') && +inp.a.value > 0) n.a = String(Math.round(+inp.a.value * 100) / 100);
+        if (def.f.includes('c') && inp.c.value.trim()) n.c = inp.c.value.trim();
+        if (inp.x.value.trim()) n.x = inp.x.value.trim();
+      }
       if (me) n.by = me;
       save.disabled = true; save.textContent = 'Saving…';
       window.bdRmk.set(d.consumer_no, n);
-      try { await dcSaveRemarks(); window.bdRmkVer++; close(); dcRedraw(); }
+      try { await dcSaveRemarks(); window.bdRmkVer++; close(); dcRedraw(); if (after) after(); }
       catch (e) { if (old) window.bdRmk.set(d.consumer_no, old); else window.bdRmk.delete(d.consumer_no); bad.textContent = 'Could not save: ' + (e.message || e); bad.hidden = false; save.disabled = false; save.textContent = 'Save'; }
     });
     box.append(mk('h3', { textContent: 'Remark' }), mk('p', { className: 'who', textContent: d.consumer_no + ' · ' + (d.consumer_name || '') + ' · Pending ₹' + bdFmt.int(dcPend(d)) }),
-      L('Remark type', sel), lDt, lRd, lAm, lTx, bad, mk('div', { className: 'row' }, [cancel, save]));
+      L('Remark type', sel), lab.d, lab.r, lab.c, lab.a, lab.x, bad, mk('div', { className: 'row' }, [cancel, save]));
     bg.append(box); document.body.append(bg);
     sel.focus();
   }
   window.bdDcRmkEdit = dcRmkEdit;
 
   // ---------- Issued DC orders, date wise ----------
-  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text'];
+  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short'];
   const dcHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const dcStamp = () => { const t = new Date(), z = (v) => String(v).padStart(2, '0'); return t.getFullYear() + z(t.getMonth() + 1) + z(t.getDate()) + '-' + z(t.getHours()) + z(t.getMinutes()) + z(t.getSeconds()) + '-' + String(t.getMilliseconds()).padStart(3, '0') + Math.random().toString(36).slice(2, 5); };
   // ---------- Staff the DC order is given to (asked each time a DC order is issued) ----------
@@ -3053,9 +3098,25 @@
     return window.bdDcrOrders.filter((o) => { const iso = isoOfDmy(o.date); return iso >= a && iso <= b && (!team || ((o.staff && o.staff.team) || '(No team)') === team); });
   }
   const dcrTime = (o) => { const tm = new Date(o.at); return isNaN(tm) ? '' : tm.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); };
+  // Result of a DC order = the remarks entered on its consumers after it was issued.
+  const rmkAfter = (no, o) => { const r = window.bdRmk.get(no); return r && r.t && String(r.at || '') >= String(o.at || '') ? r : null; };
+  function dcrOutcome(list) {
+    const out = { n: 0, done: 0, rec: 0, k: Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0])), amt: Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0])) };
+    list.forEach((o) => (o.nos || []).forEach((no) => {
+      out.n++;
+      const r = rmkAfter(no, o);
+      if (!r) return;
+      out.done++; out.k[r.t] = (out.k[r.t] || 0) + 1;
+      const a = +r.a || 0; out.amt[r.t] = (out.amt[r.t] || 0) + a;
+      if (RMK_DEF[r.t] && RMK_DEF[r.t].paid) out.rec += a;
+    }));
+    return out;
+  }
+  const RMK_COL = { meter: '#7c3aed', pole: '#be185d', full: '#15803d', partial: '#65a30d', online: '#0891b2', cheque: '#0369a1', lock: '#b45309', head: '#b91c1c', other: '#475569' };
+  window.bdDcrOpen = new Set(); window.bdDcrCache = new Map();
   dash.draw('dcrchips', (el) => {
     el.replaceChildren();
-    const rows = dcrRows(), [a, b] = dcrRange();
+    const rows = dcrRows(), [a, b] = dcrRange(), oc = dcrOutcome(rows);
     const chip = (k, v, u, color) => { const d = document.createElement('div'); d.className = 'bd-archip'; d.style.setProperty('--ac', color); [['k', k], ['v', v], ['u', u]].forEach(([cl, t]) => { const x = document.createElement('span'); x.className = cl; x.textContent = t; d.append(x); }); el.append(d); };
     const range = dmyOfIso(a) + (a === b ? '' : ' to ' + dmyOfIso(b));
     chip('DC orders issued', bdFmt.int(rows.length), range, '#0b4f9c');
@@ -3063,6 +3124,10 @@
     chip('Pending arrears', bdFmt.lakh(rows.reduce((s, o) => s + (+o.total || 0), 0) / 1e5), '₹ Lakh in these DC orders', '#7f1d1d');
     chip('Teams / gangs', bdFmt.int(new Set(rows.map((o) => (o.staff && o.staff.team) || '(No team)')).size), 'Given DC orders', '#0a7a8c');
     chip('Dates', bdFmt.int(new Set(rows.map((o) => o.date)).size), 'With DC orders', '#475569');
+    chip('Remarks entered', bdFmt.int(oc.done) + ' / ' + bdFmt.int(oc.n), (oc.n ? Math.round(oc.done * 100 / oc.n) : 0) + '% of DC consumers', '#b45309');
+    chip('No remark yet', bdFmt.int(oc.n - oc.done), 'Consumers still to report', '#991b1b');
+    chip('Amount recovered', '₹' + bdFmt.int(oc.rec), 'Fully + Partial + Online + Cheque', '#15803d');
+    Object.entries(RMK_DEF).forEach(([k, def]) => { if (oc.k[k]) chip(def.label, bdFmt.int(oc.k[k]), def.paid ? '₹' + bdFmt.int(oc.amt[k]) + ' · consumers' : 'Consumers', RMK_COL[k]); });
   });
   dash.draw('dcrlist', (el) => {
     el.replaceChildren();
@@ -3089,6 +3154,16 @@
           mk('span', '', [st.name, st.desig].filter(Boolean).join(', ') + (st.mob ? ' · 📞 ' + st.mob : '')),
           mk('span', '', bdFmt.int(o.n) + ' consumers · ₹' + bdFmt.lakh(o.total / 1e5) + ' Lakh'),
           mk('span', '', (o.slab ? o.slab.replace(/Rs /g, '₹') : 'all pending') + (o.rmkf ? ' · ' + o.rmkf : '') + ' · ' + (o.sdns || []).join(', ') + (o.loginLabel && window.bdIsAdmin ? ' · ' + o.loginLabel : '')));
+        const oc = dcrOutcome([o]), key = (o.login || '') + '|' + o.id, open = window.bdDcrOpen.has(key);
+        it.append(mk('span', 'bd-dcrprog', 'Remarks ' + oc.done + ' / ' + oc.n + (oc.rec ? ' · Recovered ₹' + bdFmt.int(oc.rec) : '') + ' · ' + Object.entries(oc.k).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(', ')));
+        const eb = mk('button', 'bd-btn bd-dcrentry' + (open ? ' on' : ''), open ? 'Close remarks' : '✎ Remarks entry'); eb.type = 'button';
+        eb.addEventListener('click', async () => {
+          if (open) { window.bdDcrOpen.delete(key); dash.draw('dcrlist'); return; }
+          window.bdDcrOpen.add(key);
+          if (!window.bdDcrCache.has(key)) { eb.disabled = true; eb.textContent = 'Loading…'; try { window.bdDcrCache.set(key, (await dcOpenOrder(o)).rows); } catch (e) { window.bdDcrOpen.delete(key); rShow('dcr-fail', e.message || String(e)); } }
+          dash.draw('dcrlist');
+        });
+        it.append(eb);
         const btn = (txt, fn, cls) => { const b = mk('button', 'bd-btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { await fn(b); } catch (e) { rShow('dcr-fail', e.message || String(e)); } finally { b.disabled = false; } }); it.append(b); };
         btn('PDF', async () => {
           rShow('dcr-busy'); const { meta, rows: r } = await dcOpenOrder(o);
@@ -3110,24 +3185,72 @@
           window.bdDcOrders = next; rShow(''); await dcrLoad();
         }, 'del');
         el.append(it);
+        if (open && window.bdDcrCache.has(key)) {
+          const box = mk('div', 'bd-dcrcons');
+          window.bdDcrCache.get(key).forEach((d, i) => {
+            const r = rmkAfter(d.consumer_no, o), row = mk('div', 'c');
+            row.append(mk('span', 'n', String(i + 1)), mk('span', 'no', d.consumer_no), mk('span', 'nm', d.consumer_name || ''), mk('span', 'vl', d.village && d.village !== 'NOT MAPPED' ? d.village : ''), mk('span', 'pe', '₹' + bdFmt.int(dcPend(d))));
+            const rb = mk('button', 'bd-rmkbtn' + (r ? ' has' : ''), r ? rmkText(r) : '＋ Add remark'); rb.type = 'button'; rb.title = r ? rmkText(r) : 'Add the result for this consumer';
+            rb.addEventListener('click', () => dcRmkEdit(d));
+            row.append(rb); box.append(row);
+          });
+          el.append(box);
+        }
       });
     }
   });
   window.bdDcrCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'Date', 't', 0, 12], ['time', 'Time', 't', 0, 9], ['login', 'Issued From', 't', 0, 18], ['sdn', 'SDN', 't', 0, 16],
     ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13],
-    ['n', 'Consumers', 'n', 0, 11], ['total', 'Pending Arrears (Rs)', 'n', 0, 16], ['slab', 'Pending Slab', 't', 0, 18], ['rmkf', 'Remarks Filter', 't', 0, 18], ['by', 'Login Email', 't', 0, 24]
+    ['n', 'Consumers', 'n', 0, 11], ['total', 'Pending Arrears (Rs)', 'n', 0, 16], ['slab', 'Pending Slab', 't', 0, 18], ['rmkf', 'Remarks Filter', 't', 0, 18],
+    ['done', 'Remarks Entered', 'n', 0, 11], ['left', 'No Remark Yet', 'n', 0, 11], ['rec', 'Amount Recovered (Rs)', 'n', 0, 15],
+    ...Object.entries(RMK_DEF).map(([k, def]) => ['k_' + k, def.label, 'n', 0, 12]), ['by', 'Login Email', 't', 0, 24]
+  ];
+  window.bdDcrConsCols = [
+    ['sr', 'SR No', 'n', 0, 7], ['date', 'DC Order Date', 't', 0, 12], ['team', 'Team / Gang', 't', 0, 16], ['staff', 'Staff', 't', 0, 22], ['sdn', 'SDN', 't', 0, 14],
+    ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['village', 'Village', 't', 0, 16], ['route_code', 'Route Code', 't', 0, 10], ['book_no', 'Book No', 't', 0, 9],
+    ['meter_no', 'Meter No', 't', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['r_type', 'Remark', 't', 0, 18], ['r_date', 'Remark Date', 't', 0, 12],
+    ['r_amt', 'Amount (Rs)', 'n', 0, 12], ['r_read', 'Reading', 't', 0, 10], ['r_chq', 'Cheque No', 't', 0, 12], ['r_note', 'Note', 't', 0, 24], ['r_at', 'Entered On', 't', 0, 16]
   ];
   document.querySelectorAll('#dcr-xlsx').forEach((b) => b.addEventListener('click', async () => {
     const rows = dcrRows();
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
-      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' }));
+      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
+        const oc = dcrOutcome([rows.slice().sort((p, q) => String(p.at).localeCompare(String(q.at)))[i]]);
+        Object.assign(x, { done: oc.done, left: oc.n - oc.done, rec: oc.rec });
+        Object.keys(RMK_DEF).forEach((k) => { x['k_' + k] = oc.k[k]; });
+        return x;
+      });
       const [a, z] = dcrRange();
       const downloads = await claude.use('downloads');
       await downloads.save({ filename: 'Bodeli_DC_Report_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrCols, 'DC Report') });
       rShow('dcr-done');
+    } catch (e) { rShow('dcr-fail', 'Report failed or was cancelled.'); } finally { b.disabled = false; }
+  }));
+  document.querySelectorAll('#dcr-cxlsx').forEach((b) => b.addEventListener('click', async () => {
+    const rows = dcrRows();
+    if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
+    b.disabled = true; rShow('dcr-busy');
+    try {
+      const out = [];
+      for (const o of rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at)))) {
+        const key = (o.login || '') + '|' + o.id;
+        if (!window.bdDcrCache.has(key)) window.bdDcrCache.set(key, (await dcOpenOrder(o)).rows);
+        const st = o.staff || {};
+        window.bdDcrCache.get(key).forEach((d) => {
+          const r = rmkAfter(d.consumer_no, o) || {};
+          const tm = r.at ? new Date(r.at) : null;
+          out.push(Object.assign({}, d, { sr: out.length + 1, date: o.date, team: st.team || '', staff: [st.name, st.desig, st.mob].filter(Boolean).join(', '), pend_arrears: dcPend(d),
+            r_type: r.t ? RMK[r.t] : 'No remark yet', r_date: r.d || '', r_amt: r.a ? +r.a : null, r_read: r.r || '', r_chq: r.c || '', r_note: r.x || '', r_at: tm && !isNaN(tm) ? tm.toLocaleString('en-IN') : '' }));
+        });
+      }
+      const [a, z] = dcrRange();
+      const downloads = await claude.use('downloads');
+      await downloads.save({ filename: 'Bodeli_DC_Report_Consumers_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrConsCols, 'DC Report Consumers') });
+      rShow('dcr-done');
+      dash.draw('dcrlist');
     } catch (e) { rShow('dcr-fail', 'Report failed or was cancelled.'); } finally { b.disabled = false; }
   }));
   document.querySelectorAll('#dcr-from, #dcr-to, #dcr-team').forEach((i) => i.addEventListener('change', () => { dash.draw('dcrchips'); dash.draw('dcrlist'); }));
