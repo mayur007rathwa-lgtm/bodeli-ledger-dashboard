@@ -65,7 +65,7 @@
 <script>
   // Small stand-in for the dashboard runtime so the page works as a plain website.
   (function () {
-    const P = { q: '', mq: '', flt: '', aflt: '', pay: '', adj: '', src: '' };
+    const P = { q: '', mq: '', flt: '', aflt: '', dflt: '', pay: '', adj: '', src: '' };
     const draws = {}, ons = [];
     const runOne = (n) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { draws[n] && draws[n](el); } catch (e) { console.error(e); } });
     const runAll = () => { ons.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); Object.keys(draws).forEach(runOne); };
@@ -423,6 +423,7 @@
     <div class="bd-nav-list">
       <button type="button" class="bd-nav-i on" data-go="main"><span class="ic" aria-hidden="true">📊</span>Consumer Dashboard</button>
       <button type="button" class="bd-nav-i" data-go="arrears"><span class="ic" aria-hidden="true">💰</span>Arrears Details</button>
+      <button type="button" class="bd-nav-i" data-go="dc"><span class="ic" aria-hidden="true">✂️</span>DC Order</button>
       <button type="button" class="bd-nav-i" data-go="upload"><span class="ic" aria-hidden="true">🗂️</span>Ledger data</button>
       <button type="button" class="bd-nav-i" data-go="admin" id="nav-admin" hidden><span class="ic" aria-hidden="true">⚙️</span>Division admin</button>
     </div>
@@ -482,6 +483,7 @@
   <nav class="bd-tabs" id="tabs" role="tablist" aria-label="Dashboard views">
     <button type="button" class="bd-tab on" role="tab" data-tab="main" aria-selected="true">Consumer Dashboard</button>
     <button type="button" class="bd-tab" role="tab" data-tab="arrears" aria-selected="false">Arrears Details</button>
+    <button type="button" class="bd-tab" role="tab" data-tab="dc" aria-selected="false">DC Order</button>
   </nav>
 
   <div class="bd-searches" id="search">
@@ -496,6 +498,8 @@
   <section class="bd-filters" id="filters" aria-label="Filters">
     <div class="bd-fl"><span>Subdivision (SDN)</span><button type="button" class="bd-btn bd-fbtn" data-fcol="sdn" data-flabel="Subdivision (SDN)" aria-label="Filter Subdivision (SDN)"><span data-draw="fbtn" data-fcol="sdn">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Billing Cycle</span><button type="button" class="bd-btn bd-fbtn" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle"><span data-draw="fbtn" data-fcol="cycle_no">—</span><span aria-hidden="true">▾</span></button></div>
+    <div class="bd-fl"><span>Route Code</span><button type="button" class="bd-btn bd-fbtn" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code"><span data-draw="fbtn" data-fcol="route_code">—</span><span aria-hidden="true">▾</span></button></div>
+    <div class="bd-fl"><span>Book No</span><button type="button" class="bd-btn bd-fbtn" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No"><span data-draw="fbtn" data-fcol="book_no">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Tariff</span><button type="button" class="bd-btn bd-fbtn" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff"><span data-draw="fbtn" data-fcol="tariff">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Meter Status</span><button type="button" class="bd-btn bd-fbtn" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status"><span data-draw="fbtn" data-fcol="meter_status">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Feeder</span><button type="button" class="bd-btn bd-fbtn" data-fcol="feeder" data-flabel="Feeder" aria-label="Filter Feeder"><span data-draw="fbtn" data-fcol="feeder">—</span><span aria-hidden="true">▾</span></button></div>
@@ -682,6 +686,83 @@
     </div>
   </section>
 
+  <section class="bd-card" id="dcorder" data-view="dc" hidden>
+    <div class="bd-listbar">
+      <div>
+        <h2>DC Order</h2>
+        <p class="sub">Disconnection order list from the Arrears Details data: only consumers whose Pending Arrears is above ₹0 (Arrears − Total paid ± Adjustment). The search and filters above are kept separately for this tab. Pick a slab of Pending Arrears, then export the DC order as PDF (one SDN per set of pages, with blank columns for the site report) or Excel. The first 100 are shown here.</p>
+      </div>
+      <div class="bd-actions">
+        <label class="bd-armode" for="dc-cycle">Billing cycle
+          <select id="dc-cycle">
+            <option value="">All cycles</option>
+          </select>
+        </label>
+        <div class="bd-armode">Pending slab
+          <details class="bd-slab" id="dc-slab">
+            <summary data-draw="dcslabsum">All with pending arrears</summary>
+            <div class="bd-slabpop">
+              <label class="all"><input type="checkbox" value="" checked> All with pending arrears</label>
+              <label><input type="checkbox" value="0-2000"> ₹0 – 2,000</label>
+              <label><input type="checkbox" value="2000-5000"> ₹2,001 – 5,000</label>
+              <label><input type="checkbox" value="5000-10000"> ₹5,001 – 10,000</label>
+              <label><input type="checkbox" value="10000-15000"> ₹10,001 – 15,000</label>
+              <label><input type="checkbox" value="15000-25000"> ₹15,001 – 25,000</label>
+              <label><input type="checkbox" value="25000-50000"> ₹25,001 – 50,000</label>
+              <label><input type="checkbox" value="50000-100000"> ₹50,001 – 1,00,000</label>
+              <label><input type="checkbox" value="100000-"> Above ₹1 Lakh</label>
+              <span class="hint">Tick one or more slabs of Pending Arrears.</span>
+            </div>
+          </details>
+        </div>
+        <label class="bd-armode" for="dc-sort">Order
+          <select id="dc-sort">
+            <option value="amt">Pending arrears, highest first</option>
+            <option value="route">Route code, book no., consumer no.</option>
+            <option value="cno">Consumer no.</option>
+            <option value="days">Days since payment, oldest first</option>
+          </select>
+        </label>
+        <button type="button" id="dc-pdf" class="bd-btn">DC Order PDF</button>
+        <button type="button" id="dc-xlsx" class="bd-btn">DC Order Excel</button>
+        <button type="button" id="dc-hf-clear" class="bd-btn">Clear column filters</button>
+        <span class="bd-status" id="dc-busy" hidden>Preparing file…</span>
+        <span class="bd-status" id="dc-done" hidden>File is ready.</span>
+        <span class="bd-status" id="dc-cap" hidden>PDF has the first 5,000 consumers. Use Excel for the full list.</span>
+        <span class="bd-status bad" id="dc-fail" hidden>Export failed or was cancelled.</span>
+        <span class="bd-status bad" id="dc-none" hidden>No consumers to export.</span>
+      </div>
+    </div>
+    <div class="bd-archips" data-draw="dcchips"></div>
+    <p class="bd-msg" id="dc-list" data-draw="dcmsg">—</p>
+    <div class="bd-tablewrap">
+      <table class="bd-table">
+        <thead><tr>
+          <th data-field="sr"><span class="h">SR No</span></th>
+          <th data-field="sdn"><span class="h">SDN<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="sdn" data-flabel="SDN" aria-label="Filter SDN">▾</button></span></th>
+          <th data-field="consumer_no"><span class="h">Consumer No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="consumer_no" data-flabel="Consumer No" aria-label="Filter Consumer No">▾</button></span></th>
+          <th data-field="consumer_name"><span class="h">Consumer Name<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="consumer_name" data-flabel="Consumer Name" aria-label="Filter Consumer Name">▾</button></span></th>
+          <th data-field="address1"><span class="h">Address 1<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="address1" data-flabel="Address 1" aria-label="Filter Address 1">▾</button></span></th>
+          <th data-field="address2"><span class="h">Address 2<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="address2" data-flabel="Address 2" aria-label="Filter Address 2">▾</button></span></th>
+          <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
+          <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
+          <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
+          <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
+          <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="meter_no"><span class="h">Meter No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_no" data-flabel="Meter No" aria-label="Filter Meter No">▾</button></span></th>
+          <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
+          <th data-field="last_reading"><span class="h">Last Billed Reading<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="last_reading" data-flabel="Last Billed Reading" aria-label="Filter Last Billed Reading">▾</button></span></th>
+          <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
+          <th class="num" data-field="dc_amt"><span class="h">Latest Payment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="dc_amt" data-flabel="Latest Payment Amt (₹)" aria-label="Filter Latest Payment Amt (₹)">▾</button></span></th>
+          <th data-field="dc_date"><span class="h">Latest Payment Date<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="dc_date" data-flabel="Latest Payment Date" aria-label="Filter Latest Payment Date">▾</button></span></th>
+          <th class="num" data-field="dc_days"><span class="h">Days Since Payment<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="dc_days" data-flabel="Days Since Payment" aria-label="Filter Days Since Payment">▾</button></span></th>
+          <th class="num" data-field="pend_arrears"><span class="h">Pending Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="pend_arrears" data-flabel="Pending Arrears (₹)" aria-label="Filter Pending Arrears (₹)">▾</button></span></th>
+        </tr></thead>
+        <tbody data-draw="dctable"></tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="bd-pop" data-draw="pop" role="dialog" aria-label="Column filter"></div>
 
   <details class="bd-note" id="notes">
@@ -706,7 +787,7 @@
     const I = {
       cno: ix('CONSUMER_NO'), name: ix('CONSUMER_NAME'), sdn: ix('SUBDIV_NAME'), vil: ix('VILLAGE_NAME'), tar: ix('TARRIF_SHORT') >= 0 ? ix('TARRIF_SHORT') : ix('TARRIF'),
       fdr: ix('FEEDER_NAME'), ms: ix('METER_STATUS'), solar: ix('SOLAR_CONSUMER'), load: ix('CONTRACT_LOAD'), unit: ix('CONSUMPTION_UNIT'),
-      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), cyc: ix('CYCLE_NO'), route: ix('ROUTE_CODE'), book: ix('BOOK_NO'), bamt: ix('BILL_AMOUNT'), pamt: ix('PAYMENT_AMOUNT'), lpd: ix('LAST_PAYDATE'), bdt: ix('BILL_DATE'), ddt: ix('DUE_DATE'), meter: ix('METER_NO'),
+      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), cyc: ix('CYCLE_NO'), route: ix('ROUTE_CODE'), book: ix('BOOK_NO'), bamt: ix('BILL_AMOUNT'), pamt: ix('PAYMENT_AMOUNT'), lpd: ix('LAST_PAYDATE'), bdt: ix('BILL_DATE'), ddt: ix('DUE_DATE'), meter: ix('METER_NO'), endm: ix('END_METER'),
       a1: ix('ADDRESS1'), a2: ix('ADDRESS2'), cen: ix('CENCUS_CODE') >= 0 ? ix('CENCUS_CODE') : ix('CENSUS_CODE'), tl: ix('TRANS_LOCATION'),
       cd: ix('CONNECTION_DATE'), pdc: ix('PDC_DATE'), fno: ix('FEEDER_NO'),
       loc: ix('LOCATION_CODE'), tfull: ix('TARRIF'), ind: ix('IND_TYPE'), seas: ix('SEASONAL_IND'), cdem: ix('CONTRACT_DEMAND'), ph: ix('PHASE'), st: ix('STATUS'),
@@ -734,7 +815,7 @@
         connection_date: dmy(g(I.cd)), pdc_date: dmy(g(I.pdc)), feeder_no: sp(g(I.fno)),
         location_code: sp(g(I.loc)), tariff_full: sp(g(I.tfull)), ind_type: sp(g(I.ind)), seasonal_ind: sp(g(I.seas)), contract_demand: Math.round(num(g(I.cdem)) * 100) / 100,
         phase: sp(g(I.ph)), status: sp(g(I.st)), sd_amount: Math.round(num(g(I.sda)) * 100) / 100, sd_receipt_date: dmy(g(I.sdd)), sd_receipt_no: sp(g(I.sdn2)),
-        feeder_code: sp(g(I.fcode)), pole_code: sp(g(I.pole))
+        feeder_code: sp(g(I.fcode)), pole_code: sp(g(I.pole)), last_reading: sp(g(I.endm))
       });
     }
     if (!rows.length) throw new Error('norows');
@@ -832,11 +913,11 @@
   function allRows() { return window.bdUpload ? window.bdUpload.rows : null; }
 
   // ---------- Excel style filters ----------
-  const DATE_COLS = { connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1, adj_date: 1 };
-  const NUM_COLS = { contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, adj_amt: 1, adj_total: 1, pend_arrears: 1 };
+  const DATE_COLS = { dc_date: 1, connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1, adj_date: 1 };
+  const NUM_COLS = { dc_amt: 1, dc_days: 1, contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, adj_amt: 1, adj_total: 1, pend_arrears: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
-  const fltOf = (key) => (key === 'aflt' ? bdAFlt() : bdFlt());
+  const fltOf = (key) => (key === 'aflt' ? bdAFlt() : key === 'dflt' ? (window.bdDFlt ? bdDFlt() : {}) : bdFlt());
   const setFlt = (col, f, key) => { key = key || 'flt'; const all = fltOf(key); if (f) all[col] = f; else delete all[col]; const n = {}; n[key] = Object.keys(all).length ? JSON.stringify(all) : ''; dash.setParams(n); };
 
   dash.draw('fbtn', (el) => {
@@ -846,8 +927,7 @@
       : ((f.m || []).length ? (f.m.length + ' month' + (f.m.length > 1 ? 's' : '') + ((f.v || []).length ? ' + ' + f.v.length + ' dates' : '')) : f.v.length + ' selected');
   });
   dash.onData(() => {
-    const f = bdFlt(), af = bdAFlt();
-    document.querySelectorAll('[data-fcol].bd-fbtn, [data-fcol].bd-hbtn').forEach((b) => b.classList.toggle('on', !!(b.dataset.fkey === 'aflt' ? af : f)[b.dataset.fcol]));
+    document.querySelectorAll('[data-fcol].bd-fbtn, [data-fcol].bd-hbtn').forEach((b) => b.classList.toggle('on', !!fltOf(b.dataset.fkey || 'flt')[b.dataset.fcol]));
   });
 
   document.querySelectorAll('.bd-fbtn, .bd-hbtn').forEach((b) => b.addEventListener('click', (ev) => {
@@ -868,7 +948,7 @@
     el.style.display = 'flex';
     const col = st.col, isDate = !!DATE_COLS[col], fk = st.key || 'flt';
     // values left after every other filter, with counts
-    const ok = fk === 'aflt' && window.bdArBase ? window.bdArBase(col) : bdMatch(dash.params(), col);
+    const ok = fk === 'aflt' && window.bdArBase ? window.bdArBase(col) : fk === 'dflt' && window.bdDcBase ? window.bdDcBase(col) : bdMatch(dash.params(), col);
     const counts = new Map();
     for (const d of rows) if (ok(d)) { const k = String(d[col] ?? ''); counts.set(k, (counts.get(k) || 0) + 1); }
     let values = [...counts.keys()];
@@ -974,7 +1054,7 @@
   document.querySelectorAll('#hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ flt: '' }); }));
   document.querySelectorAll('#f-reset').forEach((b) => b.addEventListener('click', () => {
     clearInputs('#q'); clearInputs('#mq'); window.bdPop = null;
-    dash.setParams({ q: '', mq: '', flt: '', aflt: '' });
+    dash.setParams({ q: '', mq: '', flt: '', aflt: '', dflt: '' });
   }));
 
   // Ledger text file upload. The file is read only in this browser and is not saved to the dashboard.
@@ -1018,7 +1098,7 @@
       window.bdUpload = { id: Date.now(), rows, files: info, month, year };
       showUp(null); setUploaded(true);
       window.bdPop = null;
-      dash.setParams({ src: 'upload-' + Date.now(), flt: '', aflt: '' });
+      dash.setParams({ src: 'upload-' + Date.now(), flt: '', aflt: '', dflt: '' });
       dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable');
     } catch (e) {
       showUp('up-fail');
@@ -1026,7 +1106,7 @@
   }
   // Division master store (Supabase Storage, bucket "ledger"): master/index.json lists gzip parts of the used columns.
   const SB = { url: String(window.BD_SUPABASE_URL || '').replace(/\/+$/, ''), key: window.BD_SUPABASE_KEY || '', bucket: 'ledger' };
-  const SB_KEEP = ['MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
+  const SB_KEEP = ['END_METER', 'MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
     'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'CYCLE_NO', 'ROUTE_CODE', 'BOOK_NO', 'BILL_AMOUNT', 'PAYMENT_AMOUNT', 'LAST_PAYDATE', 'BILL_DATE', 'DUE_DATE', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE',
     'LOCATION_CODE', 'IND_TYPE', 'SEASONAL_IND', 'CONTRACT_DEMAND', 'PHASE', 'STATUS', 'SD_AMOUNT', 'SD_AMOUNT_RECEIPT_DATE', 'SD_AMOUNT_RECEIPT_NO', 'FEEDER_CODE', 'POLE_CODE'];
   const qs = (id) => [...document.querySelectorAll('#' + id)];
@@ -1363,7 +1443,7 @@
     if (rows.length) {
       window.bdUpload = { id: 'master-' + vid(ix) + '-' + (ix.at || Date.now()), rows, files, month: ix.month || '', year: ix.year || '', drive: true, updated, latest: vid(ix) === vid(bdHist[0]) };
       window.bdPop = null;
-      dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
+      dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '', dflt: '' });
     }
     redrawAll(); drawPicker(); admList();
     if (window.bdPayReload) window.bdPayReload();
@@ -1593,7 +1673,7 @@
   document.querySelectorAll('#up-reset').forEach((b) => b.addEventListener('click', () => {
     window.bdUpload = null; setUploaded(false); showUp(null);
     window.bdPop = null;
-    dash.setParams({ src: 'none-' + Date.now(), flt: '', aflt: '' });
+    dash.setParams({ src: 'none-' + Date.now(), flt: '', aflt: '', dflt: '' });
     dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable');
   }));
 
@@ -2380,9 +2460,268 @@
   }));
 </script>
 <script>
+  // ---------- DC Order section (uses the Arrears Details data; only Pending Arrears above ₹0) ----------
+  // Column filters of this list are kept apart (param dflt).
+  window.bdDFlt = function (p) { try { return JSON.parse((p || dash.params()).dflt || '{}') || {}; } catch (e) { return {}; } };
+  window.bdDcSlab = []; window.bdDcCycle = ''; window.bdDcSort = 'amt';
+  const dcSlabOf = (v) => { const m = String(v || '').split('-'); return { min: +m[0] || 0, max: m[1] ? +m[1] : Infinity }; };
+  const dcInSlab = (x, S) => x > 0 && (!S.length || S.some((r) => x > r.min && x <= r.max));
+  const dcSlabOne = (r) => (r.max === Infinity ? 'above Rs ' + bdFmt.int(r.min) : 'Rs ' + bdFmt.int(r.min ? r.min + 1 : 0) + ' - ' + bdFmt.int(r.max));
+  const dcPend = (d) => (d.pend_arrears == null ? +d.closing_arrears || 0 : +d.pend_arrears || 0);
+  const dcToday = () => { const t = new Date(); return String(t.getDate()).padStart(2, '0') + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + t.getFullYear(); };
+  const dcDays = (dmy) => { const m = String(dmy || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.max(0, Math.round((t - new Date(+m[3], +m[2] - 1, +m[1])) / 86400000)); };
+  // Latest payment for the DC order: the payment file (117PRT) when the consumer is in it, otherwise the ledger's last payment.
+  function dcPrep() {
+    const u = window.bdUpload;
+    if (!u) return;
+    if (window.bdPayApply) window.bdPayApply();
+    const key = (u.payKey || '') + '|' + dcToday();
+    if (u.dcKey === key) return;
+    u.dcKey = key;
+    for (const d of u.rows) {
+      if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
+      else if (d.last_pay_date) { d.dc_amt = +d.payment_amount || null; d.dc_date = d.last_pay_date; d.dc_src = 'Ledger'; }
+      else { d.dc_amt = null; d.dc_date = ''; d.dc_src = ''; }
+      d.dc_days = dcDays(d.dc_date);
+    }
+  }
+  const dcSorts = {
+    amt: (x, y) => dcPend(y) - dcPend(x),
+    route: (x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.route_code).localeCompare(String(y.route_code), undefined, { numeric: true }) || String(x.book_no).localeCompare(String(y.book_no), undefined, { numeric: true }) || String(x.consumer_no).localeCompare(String(y.consumer_no)),
+    cno: (x, y) => String(x.consumer_no).localeCompare(String(y.consumer_no)),
+    days: (x, y) => (y.dc_days == null ? 1e9 : y.dc_days) - (x.dc_days == null ? 1e9 : x.dc_days) || dcPend(y) - dcPend(x)
+  };
+  let dcMemo = { key: null };
+  function dcCompute() {
+    const u = window.bdUpload;
+    if (!u) return null;
+    dcPrep();
+    const p = dash.params();
+    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort;
+    if (dcMemo.key === key) return dcMemo.val;
+    const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle;
+    const rows = []; let sP = 0, sA = 0, nNo = 0;
+    for (const d of u.rows) {
+      if (!ok(d)) continue;
+      if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
+      const pe = dcPend(d);
+      if (!dcInSlab(pe, S)) continue;
+      if (at.length && !at.every((t) => t(d))) continue;
+      rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0);
+      if (d.dc_days == null || d.dc_days > 90) nNo++;
+    }
+    rows.sort(dcSorts[window.bdDcSort] || dcSorts.amt);
+    const val = { rows, sP, sA, nNo, S, slab: S.map(dcSlabOne).join(' + '), cyc };
+    dcMemo = { key, val };
+    return val;
+  }
+  window.bdDcBase = function (skip) {
+    dcPrep();
+    const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdDFlt(p), skip), S = window.bdDcSlab, cyc = window.bdDcCycle;
+    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && at.every((t) => t(d));
+  };
+  let dcCycFor = null;
+  function dcFillCycles() {
+    const u = window.bdUpload;
+    if (!u || dcCycFor === u.id) return;
+    dcCycFor = u.id;
+    const set = new Set();
+    for (const d of u.rows) { const v = String(d.cycle_no ?? '').trim(); if (v) set.add(v); }
+    const list = [...set].sort((a, b) => (+a - +b) || a.localeCompare(b));
+    if (window.bdDcCycle && !set.has(window.bdDcCycle)) window.bdDcCycle = '';
+    document.querySelectorAll('#dc-cycle').forEach((sel) => {
+      sel.replaceChildren(new Option('All cycles', ''));
+      list.forEach((v) => sel.append(new Option('Cycle ' + v, v)));
+      sel.value = window.bdDcCycle;
+    });
+  }
+  const dcRedraw = () => { dash.draw('dcchips'); dash.draw('dcmsg'); dash.draw('dctable'); dash.draw('dcslabsum'); };
+  dash.draw('dcchips', (el) => {
+    el.replaceChildren();
+    dcFillCycles();
+    const c = dcCompute();
+    if (!c) return;
+    const chip = (k, v, u, color) => {
+      const d = document.createElement('div'); d.className = 'bd-archip'; d.style.setProperty('--ac', color);
+      [['k', k], ['v', v], ['u', u]].forEach(([cl, t]) => { const s = document.createElement('span'); s.className = cl; s.textContent = t; d.append(s); });
+      el.append(d);
+    };
+    const n = c.rows.length, sl = c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : '';
+    chip('Consumers for DC', bdFmt.int(n), c.slab ? 'Pending arrears ' + c.slab.replace(/Rs /g, '₹') : 'Pending arrears above ₹0', '#b91c1c');
+    chip('Pending arrears', bdFmt.lakh(c.sP / 1e5), '₹ Lakh to recover', '#7f1d1d');
+    chip('Average pending', bdFmt.int(n ? c.sP / n : 0), '₹ per consumer', '#0a7a8c');
+    chip('No payment in 90 days', bdFmt.int(c.nNo), 'Consumers (or no payment date)', '#c2410c');
+    chip('Payment file', window.bdPay ? 'Used' : 'Not uploaded', window.bdPay ? 'Latest payment from 117PRT, else ledger' : 'Latest payment from ledger; upload 117PRT in Arrears Details', '#475569');
+  });
+  dash.draw('dcmsg', (el) => {
+    const c = dcCompute();
+    if (!c) { el.textContent = 'The DC order list shows here once the master file is loaded.'; return; }
+    const n = c.rows.length;
+    el.textContent = 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + '. '
+      + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '. Export gives the full list.' : 'Showing all ' + bdFmt.int(n) + '.');
+  });
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
+  dash.draw('dctable', (tb) => {
+    tb.replaceChildren();
+    const c = dcCompute();
+    if (!c) return;
+    c.rows.slice(0, 100).forEach((d, i) => {
+      const tr = document.createElement('tr');
+      const td0 = document.createElement('td'); td0.textContent = i + 1; tr.append(td0);
+      DC_TCOLS.forEach((k) => {
+        const td = document.createElement('td');
+        if (k === 'closing_arrears' || k === 'dc_amt' || k === 'pend_arrears' || k === 'dc_days') { td.className = 'num'; td.textContent = d[k] == null ? '' : k === 'closing_arrears' || k === 'dc_days' ? bdFmt.int(d[k]) : bdFmt.num(d[k]); }
+        else td.textContent = d[k] ?? '';
+        if (k === 'dc_date' && d.dc_src === 'Ledger') td.title = 'From the ledger (LAST_PAYDATE)';
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+  });
+  document.querySelectorAll('#dc-slab').forEach((box) => box.addEventListener('change', (ev) => {
+    const all = box.querySelector('label.all input'), each = [...box.querySelectorAll('label:not(.all) input')];
+    if (ev.target === all) { if (all.checked) each.forEach((c) => { c.checked = false; }); else all.checked = true; }
+    else all.checked = !each.some((c) => c.checked);
+    window.bdDcSlab = each.filter((c) => c.checked).map((c) => dcSlabOf(c.value));
+    dcRedraw();
+  }));
+  dash.draw('dcslabsum', (el) => { const S = window.bdDcSlab; el.textContent = !S.length ? 'All with pending arrears' : S.length === 1 ? dcSlabOne(S[0]).replace('Rs ', '₹') : S.length + ' slabs selected'; });
+  document.addEventListener('click', (ev) => document.querySelectorAll('#dc-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
+  document.querySelectorAll('#dc-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ dflt: '' }); }));
+  document.querySelectorAll('#dc-cycle').forEach((s) => s.addEventListener('change', () => { window.bdDcCycle = s.value; dcRedraw(); }));
+  document.querySelectorAll('#dc-sort').forEach((s) => s.addEventListener('change', () => { window.bdDcSort = s.value; dcRedraw(); }));
+
+  // Excel: the list plus empty columns for the site report.
+  window.bdDcCols = [
+    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
+    ['address1', 'Address 1', 't', 0, 26], ['address2', 'Address 2', 't', 0, 22], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
+    ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10], ['book_no', 'Book No', 't', 0, 9], ['meter_no', 'Meter No', 't', 0, 18],
+    ['meter_status', 'Meter Status', 't', 0, 10], ['last_reading', 'Last Billed Reading', 't', 0, 12], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 13],
+    ['dc_amt', 'Latest Payment Amt (Rs)', 'n', 0, 15], ['dc_date', 'Latest Payment Date', 't', 0, 14], ['dc_src', 'Payment Source', 't', 0, 13], ['dc_days', 'Days Since Payment', 'n', 0, 11],
+    ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15],
+    ['x_dcdate', 'DC Date', 't', 0, 12], ['x_read', 'Reading at DC', 't', 0, 12], ['x_amt', 'Amount Recovered (Rs)', 't', 0, 14], ['x_rcpt', 'Receipt No', 't', 0, 12], ['x_rem', 'Remarks', 't', 0, 22]
+  ];
+  const dcShow = (id) => ['dc-busy', 'dc-done', 'dc-cap', 'dc-fail', 'dc-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; }));
+  const dcTag = (c) => bdPeriod() + (c.cyc ? '_Cycle' + c.cyc : '') + '_' + c.rows.length;
+  document.querySelectorAll('#dc-xlsx').forEach((b) => b.addEventListener('click', async () => {
+    const c = dcCompute();
+    if (!c || !c.rows.length) { dcShow('dc-none'); return; }
+    b.disabled = true; dcShow('dc-busy');
+    try {
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      const blob = await makeXlsx(c.rows, bdDcCols, 'DC Order');
+      await downloads.save({ filename: 'Bodeli_DC_Order_' + dcTag(c) + '.xlsx', data: blob });
+      dcShow('dc-done');
+    } catch (e) { dcShow('dc-fail'); } finally { b.disabled = false; }
+  }));
+
+  // PDF: A4 landscape, one SDN per set of pages, office heading, totals and signature lines.
+  function makeDcPdf(rows, c) {
+    const W = 842, H = 595, M = 22, fs = 6.4, lh = 11.5, top = H - M;
+    const cols = [
+      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 44], ['consumer_name', 'Consumer Name', 92], ['address1', 'Address 1', 64], ['address2', 'Address 2 / Village', 62],
+      ['tariff', 'Tariff', 25], ['route_code', 'Route', 24], ['book_no', 'Book', 22], ['meter_no', 'Meter No', 48],
+      ['pend_arrears', 'Pending Rs', 44, 'r'], ['dc_amt', 'Paid (Rs)', 36, 'r'], ['dc_date', 'Pay Date', 40], ['dc_days', 'Days', 20, 'r'],
+      ['x1', 'DC Date', 40, 'f'], ['x2', 'Reading', 40, 'f'], ['x3', 'Amt Recd', 38, 'f'], ['x4', 'Remarks / Sign', 52, 'f']
+    ];
+    const scale = (W - 2 * M) / cols.reduce((a, x) => a + x[2], 0);
+    const xs = []; let x = M; cols.forEach((cl) => { xs.push(x); x += cl[2] * scale; });
+    const asc = (s) => String(s ?? '').replace(/₹/g, 'Rs').replace(/–/g, '-').replace(/[^\x20-\x7e]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    const cw = (f) => f * 0.6;
+    const fit = (s, w, f) => { const max = Math.max(2, Math.floor((w * scale - 3) / cw(f || fs))); s = String(s ?? ''); return s.length > max ? s.slice(0, max - 1) + '.' : s; };
+    const val = (d, k) => (k === 'address2' ? [d.address2, d.village].filter((v) => v && v !== 'NOT MAPPED').join(', ') : k === 'pend_arrears' ? bdFmt.int(dcPend(d)) : k === 'dc_amt' ? (d.dc_amt == null ? '' : bdFmt.int(d.dc_amt)) : d[k] ?? '');
+    const groups = new Map();
+    rows.forEach((d) => { const g = d.sdn || 'BLANK'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); });
+    const head = 74, foot = 40, perPage = Math.floor((top - head - foot - M) / lh);
+    const today = dcToday(), slab = c.slab ? c.slab : 'above Rs 0';
+    const streams = [];
+    let pageNo = 0; const plan = [];
+    for (const [g, list] of groups) { const n = Math.max(1, Math.ceil(list.length / perPage)); for (let k = 0; k < n; k++) plan.push([g, list, k, n]); }
+    for (const [g, list, k, n] of plan) {
+      pageNo++;
+      const ops = [];
+      const text = (font, size, tx, ty, s) => ops.push(`BT /${font} ${size} Tf ${tx.toFixed(1)} ${ty.toFixed(1)} Td (${asc(s)}) Tj ET`);
+      const center = (font, size, ty, s) => text(font, size, W / 2 - (asc(s).length * size * (font === 'F2' ? 0.56 : 0.5)) / 2, ty, s);
+      const line = (x1, y1, x2, y2, gr) => ops.push(`${gr || 0} G 0.4 w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S 0 G`);
+      center('F2', 11, top - 8, 'MADHYA GUJARAT VIJ COMPANY LIMITED');
+      center('F2', 9, top - 21, g + ' SUB DIVISION  -  BODELI O&M DIVISION');
+      center('F2', 9.5, top - 34, 'DISCONNECTION (DC) ORDER  -  PENDING ARREARS AS ON ' + today + '  (' + slab + ')');
+      text('F1', 7, M, top - 47, fit('Ledger ' + bdPeriod() + (c.cyc ? '  |  Billing cycle ' + c.cyc : '') + '  |  Pending = Arrears - Payments + Adjustment  |  Last payment from ' + (window.bdPay ? '117PRT payment file (else ledger)' : 'ledger'), 560, 7));
+      text('F1', 7, W - M - 120, top - 47, `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`);
+      let y = top - head + 12;
+      const fx = xs[13];
+      ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(y + lh - 2).toFixed(1)} ${(W - M - fx).toFixed(1)} ${lh} re f 0 g`);
+      text('F2', 6.6, fx + 4, y + lh + 1, 'DISCONNECTION REPORT (fill at site)');
+      ops.push(`0.87 0.92 0.97 rg ${M} ${(y - 3.5).toFixed(1)} ${(fx - M).toFixed(1)} ${lh} re f 0 g`);
+      ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(y - 3.5).toFixed(1)} ${(W - M - fx).toFixed(1)} ${lh} re f 0 g`);
+      cols.forEach((cl, i) => text('F2', fs, xs[i] + 1.5, y, fit(cl[1], cl[2])));
+      const yTop = y + lh - 3.5;
+      y -= lh;
+      const slice = list.slice(k * perPage, (k + 1) * perPage);
+      slice.forEach((d, j) => {
+        cols.forEach(([key, , w, al], i) => {
+          if (al === 'f') return;
+          const s = fit(key === 'sr' ? k * perPage + j + 1 : val(d, key), w);
+          const tx = al === 'r' ? xs[i] + w * scale - 2 - asc(s).length * cw(fs) : xs[i] + 1.5;
+          text('F1', fs, tx, y, s);
+        });
+        line(M, y - 3.5, W - M, y - 3.5, 0.75);
+        y -= lh;
+      });
+      const yBot = y + lh - 3.5;
+      xs.forEach((xx) => line(xx, yTop, xx, yBot, 0.75)); line(W - M, yTop, W - M, yBot, 0.75); line(M, yTop, W - M, yTop, 0.75);
+      if (k === n - 1) {
+        const tot = list.reduce((a, d) => a + dcPend(d), 0);
+        text('F2', 7.5, M, y - 4, 'Total ' + g + ': ' + bdFmt.int(list.length) + ' consumers  |  Pending arrears Rs ' + bdFmt.int(tot));
+      }
+      const fy = M + 8;
+      text('F1', 7.5, M, fy, 'Lineman / Helper: ____________________');
+      text('F1', 7.5, M + 230, fy, 'Junior Engineer: ____________________');
+      text('F1', 7.5, M + 460, fy, 'Deputy Engineer: ____________________');
+      text('F1', 6, W - M - 150, M - 6, 'Prepared from Bodeli Ledger & Arrears Dashboard');
+      streams.push(ops.join('\n'));
+    }
+    const objs = [];
+    objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    const kids = [];
+    streams.forEach((s, i) => {
+      const po = 5 + i * 2, co = po + 1;
+      kids.push(po + ' 0 R');
+      objs[po] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${co} 0 R >>`;
+      objs[co] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
+    });
+    objs[2] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+    let out = '%PDF-1.4\n';
+    const offs = [];
+    for (let i = 1; i < objs.length; i++) { offs[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
+    const xref = out.length;
+    out += `xref\n0 ${objs.length}\n0000000000 65535 f \n` + offs.slice(1).map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+    out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    return out;
+  }
+  window.bdMakeDcPdf = makeDcPdf;
+  document.querySelectorAll('#dc-pdf').forEach((b) => b.addEventListener('click', async () => {
+    const c = dcCompute();
+    if (!c || !c.rows.length) { dcShow('dc-none'); return; }
+    b.disabled = true; dcShow('dc-busy');
+    try {
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      // Keep the picked order inside each SDN; SDNs in name order.
+      const rows = c.rows.slice(0, 5000).map((d, i) => [d, i]).sort((a, z) => String(a[0].sdn).localeCompare(String(z[0].sdn)) || a[1] - z[1]).map((a) => a[0]);
+      const pdf = makeDcPdf(rows, c);
+      await downloads.save({ filename: 'Bodeli_DC_Order_' + dcTag(c) + '.pdf', data: new TextEncoder().encode(pdf) });
+      dcShow(c.rows.length > 5000 ? 'dc-cap' : 'dc-done');
+    } catch (e) { console.error(e); dcShow('dc-fail'); } finally { b.disabled = false; }
+  }));
+</script>
+<script>
   // ---------- Tabs: Consumer Dashboard | Arrears Details (search, filters and ledger data are shared) ----------
   // Each tab keeps its own search boxes and filters (q, mq, flt). Switching tabs saves one set and brings back the other.
-  const TABP = { main: { q: '', mq: '', flt: '' }, arrears: { q: '', mq: '', flt: '' } };
+  const TABP = { main: { q: '', mq: '', flt: '' }, arrears: { q: '', mq: '', flt: '' }, dc: { q: '', mq: '', flt: '' } };
   let curTab = null, tabSrc = null;
   dash.onData(() => { const src = dash.params().src; if (tabSrc !== null && src !== tabSrc) Object.keys(TABP).forEach((k) => { if (k !== curTab) TABP[k] = { q: '', mq: '', flt: '' }; }); tabSrc = src; });
   function bdShowTab(name) {
@@ -2398,8 +2737,8 @@
     curTab = name;
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
     document.querySelectorAll('.bd-tab').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    document.querySelectorAll('.bd-nav-i[data-go]').forEach((b) => { if (b.dataset.go === 'main' || b.dataset.go === 'arrears') b.classList.toggle('on', b.dataset.go === name); });
-    try { history.replaceState(null, '', name === 'arrears' ? '#arrears' : '#'); } catch (e) { /* file view */ }
+    document.querySelectorAll('.bd-nav-i[data-go]').forEach((b) => { if (TABP[b.dataset.go]) b.classList.toggle('on', b.dataset.go === name); });
+    try { history.replaceState(null, '', name === 'main' ? '#' : '#' + name); } catch (e) { /* file view */ }
   }
   document.querySelectorAll('.bd-tab').forEach((b) => b.addEventListener('click', () => bdShowTab(b.dataset.tab)));
   // Left side menu: ☰ opens it, a tap outside (or Esc) closes it.
@@ -2418,14 +2757,14 @@
     nav.querySelectorAll('.bd-nav-i').forEach((b) => b.addEventListener('click', () => {
       const go = b.dataset.go;
       open(false);
-      if (go === 'main' || go === 'arrears') { bdShowTab(go); setOn(go); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (TABP[go]) { bdShowTab(go); setOn(go); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       const el = document.getElementById(go === 'admin' ? 'sb-admin' : 'upload');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
     document.getElementById('nav-out').addEventListener('click', () => { open(false); const o = document.getElementById('sb-out'); if (o) o.click(); });
     window.bdNavTab = setOn;
   })();
-  bdShowTab(location.hash === '#arrears' ? 'arrears' : 'main');
+  bdShowTab(location.hash === '#arrears' ? 'arrears' : location.hash === '#dc' ? 'dc' : 'main');
 </script>
 <script>window.__bdRunAll();</script>
 </body>
