@@ -421,6 +421,10 @@
   .bd-dcrday { margin: 10px 0 2px; font-size: 14px; color: var(--bd-brand); }
   .bd-dcrprog { flex: 1 1 100%; font-size: 12px; color: #92400e; }
   .bd-dcrentry.on { background: var(--bd-brand); color: #fff; }
+  .bd-dcrshare.on { background: #15803d; border-color: #15803d; color: #fff; }
+  .bd-sharebox input[type=text] { width: 100%; box-sizing: border-box; font-size: 13px; }
+  .bd-sharebox .bd-wa { background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; text-align: center; }
+  .bd-sharebox .bd-danger { color: #b91c1c; border-color: #fca5a5; }
   .bd-dcrcons { display: flex; flex-direction: column; gap: 4px; margin: -2px 0 8px 12px; padding: 8px; border-left: 3px solid var(--bd-brand); background: var(--bd-zebra); border-radius: 0 8px 8px 0; }
   .bd-dcrcons .c { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--color-border-line); }
   .bd-dcrcons .n { color: var(--color-fg-muted); min-width: 22px; }
@@ -1345,7 +1349,9 @@
   }
   const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
   const gunzipText = async (res) => new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();
-  window.bdSb = { url: SB.url && SB.key ? SB.url : '', get: sbGet, put: sbPut, del: (paths) => sbDel(paths, true), gzip, gunzipText };
+  window.bdSb = { url: SB.url && SB.key ? SB.url : '', get: sbGet, put: sbPut, del: (paths) => sbDel(paths, true), gzip, gunzipText,
+    // Table / function calls (PostgREST): rest('bd_dc_share?select=...'), rest('bd_dc_share', { method: 'POST', body }).
+    rest: async (path, o) => { o = o || {}; const r = await fetch(SB.url + '/rest/v1/' + path, { method: o.method || 'GET', headers: await sbHeaders(Object.assign({ 'Content-Type': 'application/json' }, o.headers || {})), body: o.body === undefined ? undefined : JSON.stringify(o.body), cache: 'no-store' }); if (!r.ok) throw new Error((await r.text().catch(() => '')).slice(0, 200) || ('Server error ' + r.status)); return r.status === 204 ? null : r.json().catch(() => null); } };
   function trimLedger(text) {
     const lines = text.split(/\r?\n/);
     const head = (lines[0] || '').replace(/^﻿/, '');
@@ -2717,8 +2723,8 @@
   const rmkText = (r) => {
     if (!r || !r.t) return '';
     const def = RMK_DEF[r.t] || RMK_DEF.other;
-    if (r.t === 'other') return String(r.x || 'Other');
-    return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '');
+    if (r.t === 'other') return String(r.x || 'Other') + (r.s ? ' (staff: ' + r.s + ')' : '');
+    return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '') + (r.s ? ' (staff: ' + r.s + ')' : '');
   };
   const rmkShortOf = (r) => {
     if (!r || !r.t) return '';
@@ -3115,6 +3121,7 @@
       }
       from = window.bdIsAdmin ? 'all logins' : 'server';
     } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) map.set(no, r);
+    if (dcOnline()) await dcStaffLoad(map);
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
     dcrFillLogins();
     await dcLoadIndex();
@@ -3288,6 +3295,77 @@
     return { meta: j, rows };
   }
 
+  // ---------- Staff mobile link: one issued DC order shared as a secret link (staff.html#<token>) ----------
+  // Tables bd_dc_share / bd_dc_staff_rmk (supabase/staff-link.sql). Staff save remarks without a login; they come back here.
+  window.bdShares = new Map(); // order id -> {token, expires_at, revoked}
+  const SHARE_DAYS = [3, 7, 15, 30];
+  async function dcStaffLoad(map) {
+    try {
+      const me = String(window.bdEmail || '').toLowerCase();
+      const sh = await window.bdSb.rest('bd_dc_share?select=token,order_id,expires_at,revoked&owner=eq.' + encodeURIComponent(me) + '&order=created_at.desc');
+      const m = new Map(); (sh || []).forEach((x) => { if (!m.has(x.order_id)) m.set(x.order_id, x); }); window.bdShares = m;
+      const since = new Date(Date.now() - 90 * 86400000).toISOString();
+      const list = await window.bdSb.rest('bd_dc_staff_rmk?select=consumer_no,r,staff,at,owner&at=gte.' + encodeURIComponent(since) + '&order=at.asc&limit=20000');
+      (list || []).forEach((x) => {
+        const at = new Date(x.at).toISOString(), o = map.get(x.consumer_no);
+        if (!o || String(o.at || '') < at) map.set(x.consumer_no, Object.assign({}, x.r, { at, s: x.staff || 'Staff', by: dcKeyOf(x.owner) }));
+      });
+    } catch (e) { /* staff link tables not set up yet: the app works as before */ }
+  }
+  const shareUrl = (token) => { const u = new URL('staff.html', location.href); u.search = ''; u.hash = token; return u.href; };
+  const shareLive = (x) => x && !x.revoked && new Date(x.expires_at) > new Date();
+  const newToken = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map((v) => a[v % a.length]).join(''); };
+  async function dcShareCreate(o, days) {
+    const { meta, rows } = await dcOpenOrder(o);
+    const kinds = Object.fromEntries(Object.entries(RMK_DEF).map(([k, v]) => [k, { label: v.label, short: v.short, f: v.f }]));
+    const st = meta.staff || {};
+    const sRows = rows.map((d) => ({ consumer_no: String(d.consumer_no), name: d.consumer_name || '', mobile: d.mobile || '', addr: d.addr1_dc || d.address1 || '', village: d.village || '', cmbr: d.cmbr || '', meter_no: d.meter_no || '', meter_status: d.meter_status || '', pend: Math.round(dcPend(d)), last_pay: d.dc_date || '', sdn: d.sdn || '' }));
+    const token = newToken(), exp = new Date(Date.now() + days * 86400000).toISOString();
+    await window.bdSb.rest('bd_dc_share', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: {
+      token, owner: String(window.bdEmail || '').toLowerCase(), order_id: o.id, expires_at: exp, rows: sRows,
+      meta: { id: o.id, date: meta.date, at: meta.at, n: sRows.length, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '' }, kinds } } });
+    const x = { token, order_id: o.id, expires_at: exp, revoked: false }; window.bdShares.set(o.id, x); return x;
+  }
+  async function dcShareStop(x) {
+    await window.bdSb.rest('bd_dc_share?token=eq.' + encodeURIComponent(x.token), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { revoked: true } });
+    x.revoked = true;
+  }
+  function dcShareDlg(o) {
+    const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+    const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-sharebox' });
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Staff mobile link');
+    const close = () => { bg.remove(); document.removeEventListener('keydown', esc); dash.draw('dcrlist'); };
+    const esc = (ev) => { if (ev.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc);
+    bg.addEventListener('click', (ev) => { if (ev.target === bg) close(); });
+    const st = o.staff || {}, body = mk('div');
+    const bad = mk('p', { className: 'bad', hidden: true });
+    const fail = (e) => { bad.textContent = 'Could not do it: ' + (e.message || e); bad.hidden = false; };
+    const btn = (txt, fn, cls) => { const b = mk('button', { type: 'button', className: 'bd-btn' + (cls ? ' ' + cls : ''), textContent: txt }); b.addEventListener('click', async () => { b.disabled = true; bad.hidden = true; try { await fn(b); } catch (e) { fail(e); } finally { b.disabled = false; } }); return b; };
+    const draw = () => {
+      const x = window.bdShares.get(o.id);
+      body.replaceChildren();
+      if (shareLive(x)) {
+        const url = shareUrl(x.token), till = new Date(x.expires_at).toLocaleDateString('en-GB').replace(/\//g, '-');
+        const inp = mk('input', { type: 'text', readOnly: true, value: url }); inp.addEventListener('focus', () => inp.select());
+        const msg = 'DC Order ' + o.date + ' (' + o.n + ' consumers). Open this link, enter remark for each consumer:\n' + url;
+        const wa = mk('a', { className: 'bd-btn bd-wa', textContent: '🟢 Send on WhatsApp', target: '_blank', rel: 'noopener', href: (st.mob ? 'https://wa.me/91' + st.mob : 'https://wa.me/') + '?text=' + encodeURIComponent(msg) });
+        body.append(mk('p', { className: 'who', textContent: 'Link is ON till ' + till + '. Staff need no login; they see only these ' + o.n + ' consumers. Remarks they save come to this login.' }), inp,
+          mk('div', { className: 'row' }, [btn('Copy link', async (b) => { try { await navigator.clipboard.writeText(url); } catch (e) { inp.select(); document.execCommand('copy'); } b.textContent = 'Copied ✓'; }), wa]),
+          mk('div', { className: 'row' }, [btn('Stop link', async (b) => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to stop'; return; } await dcShareStop(x); draw(); }, 'bd-danger')]));
+      } else {
+        const days = mk('select', {}, SHARE_DAYS.map((d) => new Option(d + ' days', d))); days.value = '7';
+        body.append(mk('p', { className: 'who', textContent: (x ? 'The old link is ' + (x.revoked ? 'stopped' : 'expired') + '. ' : '') + 'Make a link for the staff mobile. Staff open it without login, see only the ' + o.n + ' consumers of this DC order and enter remarks from the app\'s remark list.' }),
+          mk('label', {}, ['Link stays on for', days]),
+          mk('div', { className: 'row' }, [btn('Make staff link', async () => { await dcShareCreate(o, +days.value); draw(); })]));
+      }
+    };
+    draw();
+    box.append(mk('h3', { textContent: '📱 Staff mobile link' }), mk('p', { className: 'who', textContent: o.date + ' · ' + (st.team || '(No team)') + (st.name ? ' · ' + st.name : '') + (st.mob ? ' · 📞 ' + st.mob : '') + ' · ' + o.n + ' consumers' }), body, bad,
+      mk('div', { className: 'row' }, [mk('button', { type: 'button', className: 'bd-btn', textContent: 'Close', onclick: close })]));
+    bg.append(box); document.body.append(bg);
+  }
+
   // ---------- DC Report tab ----------
   window.bdDcrOrders = []; window.bdDcrLogin = '';
   const LOGIN_ALL = '*';
@@ -3405,6 +3483,11 @@
           dash.draw('dcrlist');
         });
         it.append(eb);
+        if (dcOnline() && (o.login || dcMe()) === dcMe()) {
+          const sx = window.bdShares.get(o.id), sb = mk('button', 'bd-btn bd-dcrshare' + (shareLive(sx) ? ' on' : ''), shareLive(sx) ? '📱 Staff link ON' : '📱 Staff link'); sb.type = 'button';
+          sb.addEventListener('click', () => dcShareDlg(o));
+          it.append(sb);
+        }
         const btn = (txt, fn, cls) => { const b = mk('button', 'bd-btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { await fn(b); } catch (e) { rShow('dcr-fail', e.message || String(e)); } finally { b.disabled = false; } }); it.append(b); };
         btn('PDF', async () => {
           rShow('dcr-busy'); const { meta, rows: r } = await dcOpenOrder(o);

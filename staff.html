@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b4f9c">
+<title>DC Order · Staff remarks · Bodeli Division</title>
+<style>
+  :root { --brand: #0b4f9c; --ink: #0f172a; --mute: #64748b; --line: #e2e8f0; --ok: #15803d; --okbg: #f0fdf4; --bad: #b91c1c; --bg: #f1f5f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: linear-gradient(150deg, #0b3d78, #0b4f9c 55%, #0a7a8c); color: #fff; padding: 14px 16px 16px; position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  .eye { font-size: 11px; letter-spacing: .14em; color: #f5c542; font-weight: 700; }
+  h1 { font-size: 18px; margin: 2px 0; }
+  .sub { font-size: 13px; opacity: .9; }
+  .cnt { display: flex; gap: 8px; margin-top: 10px; }
+  .cnt span { background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  .bar { height: 6px; background: rgba(255,255,255,.25); border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #f5c542; width: 0; transition: width .4s; }
+  main { padding: 12px; max-width: 640px; margin: 0 auto; }
+  .tools { display: grid; gap: 8px; margin-bottom: 10px; }
+  input, select, textarea { font: inherit; width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: var(--ink); }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font: inherit; font-weight: 600; color: var(--mute); }
+  .tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .me { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 10px; font-size: 13px; }
+  .me label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card.done { background: var(--okbg); border-color: #86efac; }
+  .no { font-weight: 700; }
+  .nm { font-weight: 600; }
+  .ad { font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .ln { font-size: 13px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .pend { color: var(--bad); font-weight: 700; }
+  a.tel { color: var(--brand); font-weight: 600; text-decoration: none; }
+  .got { margin-top: 8px; color: var(--ok); font-weight: 600; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips button { padding: 7px 11px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .chips button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .fields { display: grid; gap: 8px; margin-top: 10px; }
+  .fields label { font-size: 12px; color: var(--mute); display: grid; gap: 3px; }
+  .save { margin-top: 10px; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-weight: 700; }
+  .save:disabled { opacity: .6; }
+  .edit { margin-top: 8px; background: none; border: 1px solid #86efac; color: var(--ok); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; }
+  .err { color: var(--bad); font-size: 13px; margin-top: 6px; }
+  .msg { text-align: center; color: var(--mute); padding: 40px 16px; }
+  .msg b { display: block; font-size: 18px; color: var(--ink); margin-bottom: 6px; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ok); color: #fff; padding: 9px 16px; border-radius: 999px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.2); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  footer { text-align: center; font-size: 12px; color: var(--mute); padding: 6px 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eye" id="eye">MGVCL · BODELI DIVISION</div>
+  <h1 id="ttl">DC Order</h1>
+  <div class="sub" id="sub">Loading…</div>
+  <div class="cnt"><span id="c-done">✔ 0 done</span><span id="c-pend">0 pending</span></div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+<main id="main"><p class="msg">Loading the DC order…</p></main>
+<footer>Bodeli Division Ledger &amp; Arrears Dashboard · Staff remarks</footer>
+<div class="toast" id="toast">Saved ✓</div>
+<script>
+(function () {
+  'use strict';
+  const URL0 = 'https://ffqftuvfrbmwkevdzzgn.supabase.co', KEY = 'sb_publishable_Mv1u1109JQAmSRDZKhsdJA_Y-jZt35n';
+  const SBURL = (window.BD_STAFF_URL || URL0).replace(/\/+$/, '');
+  const token = decodeURIComponent(location.hash.slice(1)).trim();
+  const $ = (id) => document.getElementById(id);
+  const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => k != null && e.append(k)); return e; };
+  const fmt = (v) => Math.round(+v || 0).toLocaleString('en-IN');
+  const LSN = 'bd-staff-name';
+  let D = null, view = 'pend', q = '', open = new Set();
+
+  async function rpc(fn, body) {
+    const r = await fetch(SBURL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+    const t = await r.text();
+    if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch (e) { /* plain text */ } throw new Error(m || ('Server error ' + r.status)); }
+    return t ? JSON.parse(t) : null;
+  }
+  const fail = (title, text) => { $('main').replaceChildren(mk('div', { className: 'msg' }, [mk('b', { textContent: title }), text])); $('sub').textContent = ''; };
+
+  const isoToday = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+  const dmy = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+  const tm = (at) => { const d = new Date(at); return isNaN(d) ? '' : d.toLocaleString('en-IN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  function rText(r) {
+    if (!r || !r.t) return '';
+    const def = (D.meta.kinds || {})[r.t] || { label: r.t };
+    if (r.t === 'other') return r.x || 'Other';
+    return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? ' on ' + r.d : '') + (r.x ? ' - ' + r.x : '');
+  }
+
+  async function load() {
+    if (!/^[A-Za-z0-9]{24,}$/.test(token)) { fail('Link is not complete', 'Open the full link sent on WhatsApp.'); return; }
+    try { D = await rpc('bd_share_get', { p_token: token }); }
+    catch (e) { fail('Could not open the DC order', 'Check the internet and open the link again. (' + e.message + ')'); return; }
+    if (!D) { fail('This link is stopped or has expired', 'Ask your SDN office for a new link.'); return; }
+    D.rmk = D.rmk || {};
+    const m = D.meta, st = m.staff || {};
+    $('eye').textContent = 'MGVCL · BODELI' + (m.sdns && m.sdns.length ? ' · ' + m.sdns.join(', ') : '');
+    $('ttl').textContent = 'DC Order · ' + (st.dcDate || m.date || '');
+    $('sub').textContent = [st.team, st.name].filter(Boolean).join(' · ') + ' · ' + m.n + ' consumers · ₹' + fmt(m.total);
+    draw();
+  }
+
+  function counts() {
+    const done = D.rows.filter((d) => D.rmk[d.consumer_no]).length;
+    $('c-done').textContent = '✔ ' + done + ' done'; $('c-pend').textContent = (D.rows.length - done) + ' pending';
+    $('bar').style.width = (D.rows.length ? done * 100 / D.rows.length : 0) + '%';
+    return done;
+  }
+
+  function draw() {
+    const done = counts(), main = $('main'), keepFocus = document.activeElement && document.activeElement.id === 'q';
+    const name = mk('input', { id: 'me', type: 'text', maxLength: 60, placeholder: 'Your name', value: localStorage.getItem(LSN) || (D.meta.staff && D.meta.staff.name) || '' });
+    name.addEventListener('change', () => { try { localStorage.setItem(LSN, name.value.trim()); } catch (e) { /* ignore */ } });
+    const search = mk('input', { id: 'q', type: 'search', placeholder: '🔍 Search consumer no / name / village', value: q });
+    search.addEventListener('input', () => { q = search.value; drawList(); });
+    const tab = (k, t) => { const b = mk('button', { type: 'button', className: view === k ? 'on' : '', textContent: t }); b.addEventListener('click', () => { view = k; draw(); }); return b; };
+    main.replaceChildren(
+      mk('div', { className: 'tools' }, [
+        mk('div', { className: 'me' }, [mk('label', { textContent: 'Your name (saved with each remark)', htmlFor: 'me' }), name]),
+        search,
+        mk('div', { className: 'tabs' }, [tab('pend', 'Pending (' + (D.rows.length - done) + ')'), tab('done', 'Done (' + done + ')'), tab('all', 'All (' + D.rows.length + ')')])
+      ]),
+      mk('div', { id: 'list' }));
+    drawList();
+    if (keepFocus) { search.focus(); search.setSelectionRange(q.length, q.length); }
+  }
+
+  function drawList() {
+    const s = q.trim().toLowerCase();
+    const rows = D.rows.filter((d) => {
+      const has = !!D.rmk[d.consumer_no];
+      if (view === 'pend' && has && !open.has(d.consumer_no)) return false;
+      if (view === 'done' && !has) return false;
+      return !s || [d.consumer_no, d.name, d.village, d.addr, d.meter_no].join(' ').toLowerCase().includes(s);
+    });
+    const list = $('list');
+    list.replaceChildren(...rows.map(card));
+    if (!rows.length) list.append(mk('p', { className: 'msg', textContent: view === 'pend' && !s ? 'All consumers are done. Thank you! 🎉' : 'No consumer found.' }));
+  }
+
+  function card(d) {
+    const got = D.rmk[d.consumer_no], editing = !got || open.has(d.consumer_no);
+    const c = mk('div', { className: 'card' + (got && !editing ? ' done' : '') });
+    c.append(mk('div', { className: 'no' }, [d.consumer_no + ' · ', mk('span', { className: 'nm', textContent: d.name || '(no name)' })]));
+    c.append(mk('div', { className: 'ad', textContent: d.village && !String(d.addr || '').toUpperCase().includes(String(d.village).toUpperCase()) ? [d.addr, d.village].filter(Boolean).join(', ') : d.addr || d.village || '' }));
+    const ln = mk('div', { className: 'ln' });
+    ln.append(mk('span', {}, ['Pending ', mk('span', { className: 'pend', textContent: '₹' + fmt(d.pend) })]));
+    if (d.last_pay) ln.append(mk('span', { textContent: 'Last paid ' + d.last_pay }));
+    if (d.mobile) ln.append(mk('a', { className: 'tel', href: 'tel:' + d.mobile, textContent: '📞 ' + d.mobile }));
+    c.append(ln);
+    const l2 = mk('div', { className: 'ln ad' });
+    if (d.cmbr) l2.append(mk('span', { textContent: 'Cycle/MR/Book/Route ' + d.cmbr }));
+    if (d.meter_no) l2.append(mk('span', { textContent: 'Meter ' + d.meter_no }));
+    if (l2.childNodes.length) c.append(l2);
+    if (got && !editing) {
+      c.append(mk('div', { className: 'got', textContent: '✔ ' + rText(got.r) + ' · ' + tm(got.at) + (got.staff ? ' · ' + got.staff : '') }));
+      const e = mk('button', { type: 'button', className: 'edit', textContent: 'Change remark' });
+      e.addEventListener('click', () => { open.add(d.consumer_no); drawList(); });
+      c.append(e);
+    } else c.append(...editor(d, got && got.r));
+    return c;
+  }
+
+  function editor(d, old) {
+    const kinds = D.meta.kinds || {};
+    let t = (old && old.t) || '';
+    const chips = mk('div', { className: 'chips' }), fields = mk('div', { className: 'fields' }), err = mk('p', { className: 'err', hidden: true });
+    const inp = {
+      d: mk('input', { type: 'date', value: (old && old.d && old.d.split('-').reverse().join('-')) || isoToday() }),
+      r: mk('input', { type: 'text', inputMode: 'decimal', maxLength: 20, placeholder: 'Meter reading', value: (old && old.r) || '' }),
+      a: mk('input', { type: 'number', inputMode: 'decimal', min: '0', step: '0.01', placeholder: 'Amount (Rs)', value: (old && old.a) || '' }),
+      c: mk('input', { type: 'text', maxLength: 20, placeholder: 'Cheque number', value: (old && old.c) || '' }),
+      x: mk('textarea', { rows: 2, maxLength: 200, placeholder: 'Note (optional)', value: (old && old.x) || '' })
+    };
+    const L = (txt, i) => mk('label', {}, [txt, i]);
+    const showF = () => {
+      fields.replaceChildren();
+      const def = kinds[t]; if (!def) return;
+      if (def.f.includes('r')) fields.append(L('Reading (optional)', inp.r));
+      if (def.f.includes('c')) fields.append(L('Cheque number (optional)', inp.c));
+      if (def.f.includes('a')) fields.append(L('Amount ₹ (optional)', inp.a));
+      if (def.f.includes('d')) fields.append(L(t === 'cheque' ? 'Cheque date (optional)' : 'Date (optional)', inp.d));
+      fields.append(L(t === 'other' ? 'Remark' : 'Note (optional)', inp.x));
+    };
+    Object.entries(kinds).forEach(([k, def]) => {
+      const b = mk('button', { type: 'button', textContent: def.label, className: k === t ? 'on' : '' });
+      b.addEventListener('click', () => { t = k; chips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); err.hidden = true; showF(); });
+      chips.append(b);
+    });
+    showF();
+    const save = mk('button', { type: 'button', className: 'save', textContent: 'Save remark' });
+    save.addEventListener('click', async () => {
+      const def = kinds[t];
+      if (!def) { err.textContent = 'Pick a remark.'; err.hidden = false; return; }
+      if (t === 'other' && !inp.x.value.trim()) { err.textContent = 'Write the remark.'; err.hidden = false; return; }
+      const staff = ($('me') && $('me').value.trim()) || '';
+      if (!staff) { err.textContent = 'Enter your name at the top first.'; err.hidden = false; $('me').focus(); return; }
+      try { localStorage.setItem(LSN, staff); } catch (e) { /* ignore */ }
+      const r = { t };
+      if (def.f.includes('d') && inp.d.value) r.d = dmy(inp.d.value);
+      if (def.f.includes('r') && inp.r.value.trim()) r.r = inp.r.value.trim();
+      if (def.f.includes('a') && +inp.a.value > 0) r.a = String(Math.round(+inp.a.value * 100) / 100);
+      if (def.f.includes('c') && inp.c.value.trim()) r.c = inp.c.value.trim();
+      if (inp.x.value.trim()) r.x = inp.x.value.trim();
+      save.disabled = true; save.textContent = 'Saving…'; err.hidden = true;
+      try {
+        const at = await rpc('bd_share_remark', { p_token: token, p_no: d.consumer_no, p_r: r, p_staff: staff });
+        D.rmk[d.consumer_no] = { r, staff, at: at || new Date().toISOString() };
+        open.delete(d.consumer_no);
+        const tt = $('toast'); tt.classList.add('show'); setTimeout(() => tt.classList.remove('show'), 1500);
+        draw();
+      } catch (e) { err.textContent = 'Not saved: ' + e.message + ' Check internet and press Save again.'; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; }
+    });
+    const out = [chips, fields, err, save];
+    if (old) { const cn = mk('button', { type: 'button', className: 'edit', textContent: 'Cancel' }); cn.addEventListener('click', () => { open.delete(d.consumer_no); drawList(); }); out.push(cn); }
+    return out;
+  }
+
+  window.addEventListener('hashchange', () => location.reload());
+  load();
+})();
+</script>
+</body>
+</html>
