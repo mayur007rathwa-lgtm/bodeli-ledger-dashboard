@@ -2576,6 +2576,16 @@
   const dcToday = () => { const t = new Date(); return String(t.getDate()).padStart(2, '0') + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + t.getFullYear(); };
   const dcDays = (dmy) => { const m = String(dmy || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.max(0, Math.round((t - new Date(+m[3], +m[2] - 1, +m[1])) / 86400000)); };
   // Latest payment for the DC order: the payment file (117PRT) when the consumer is in it, otherwise the ledger's last payment.
+  // Mobile numbers written inside Address 1 / Address 2 (e.g. "MO. 9638406687"): pulled out to a Mo. No. column and removed from the address.
+  const MOB_RE = /(?:(?<![A-Z])(?:MOBILE|MOB|MO|PH|CONTACT)\s*(?:NO)?\s*[.:\-]*\s*)?(?:\+?91[\s-]?|(?<!\d)0)?(?<!\d)([6-9]\d{9})(?!\d)/gi;
+  function dcMob(d) {
+    if (d.mobile !== undefined && d.addr1_dc !== undefined) return d;
+    const nos = [];
+    const clean = (v) => String(v || '').replace(MOB_RE, (m, no) => { if (!nos.includes(no)) nos.push(no); return ' '; }).replace(/\s*,\s*(,\s*)+/g, ', ').replace(/\s{2,}/g, ' ').replace(/^[\s,.\-]+|[\s,\-]+$/g, '');
+    d.addr1_dc = clean(d.address1); clean(d.address2);
+    d.mobile = nos.join(', ');
+    return d;
+  }
   function dcPrep() {
     const u = window.bdUpload;
     if (!u) return;
@@ -2584,6 +2594,7 @@
     if (u.dcKey === key) return;
     u.dcKey = key;
     for (const d of u.rows) {
+      dcMob(d);
       const r = window.bdRmk.get(d.consumer_no);
       d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
@@ -2710,8 +2721,8 @@
 
   // Excel: the list plus empty columns for the site report.
   window.bdDcCols = [
-    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
-    ['address1', 'Address 1', 't', 0, 26], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
+    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['mobile', 'Mo. No.', 't', 0, 13],
+    ['addr1_dc', 'Address 1', 't', 0, 26], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
     ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_no', 'Meter No', 't', 0, 18],
     ['meter_status', 'Meter Status', 't', 0, 10], ['last_reading', 'Last Billed Reading', 't', 0, 12], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 13],
     ['dc_amt', 'Latest Payment Amt (Rs)', 'n', 0, 15], ['dc_date', 'Latest Payment Date', 't', 0, 14], ['dc_src', 'Payment Source', 't', 0, 13], ['dc_days', 'Days Since Payment', 'n', 0, 11],
@@ -2800,10 +2811,10 @@
   function makeDcPdf(rows, c) {
     const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = 30;
     const cols = [
-      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 48], ['consumer_name', 'Consumer Name', 100], ['address1', 'Address 1', 74], ['village', 'Village', 62],
+      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 48], ['consumer_name', 'Consumer Name', 98], ['mobile', 'Mo. No.', 44], ['addr1_dc', 'Address 1', 66], ['village', 'Village', 56],
       ['tariff', 'Tariff', 26], ['cmbr', 'Cycle / MR / Book / Route', 60], ['meter_no', 'Meter No', 62],
       ['pend_arrears', 'Pending (Rs)', 44, 'r'], ['dc_amt', 'Paid (Rs)', 38, 'r'], ['dc_date', 'Pay Date', 42], ['dc_days', 'Days', 22, 'r'],
-      ['x4', 'Remarks (fill at site)', 124, 'f']
+      ['x4', 'Remarks (fill at site)', 112, 'f']
     ];
     const scale = (W - 2 * M) / cols.reduce((a, x) => a + x[2], 0);
     const xs = []; let x = M; cols.forEach((cl) => { xs.push(x); x += cl[2] * scale; });
@@ -3008,7 +3019,7 @@
   window.bdDcRmkEdit = dcRmkEdit;
 
   // ---------- Issued DC orders, date wise ----------
-  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short'];
+  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_dc', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short'];
   const dcHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const dcStamp = () => { const t = new Date(), z = (v) => String(v).padStart(2, '0'); return t.getFullYear() + z(t.getMonth() + 1) + z(t.getDate()) + '-' + z(t.getHours()) + z(t.getMinutes()) + z(t.getSeconds()) + '-' + String(t.getMilliseconds()).padStart(3, '0') + Math.random().toString(36).slice(2, 5); };
   // ---------- Staff the DC order is given to (asked each time a DC order is issued) ----------
@@ -3092,7 +3103,7 @@
     else j = lsGet(LS.ord + o.id);
     if (!j) throw new Error('This DC order file was not found.');
     const cols = j.cols || DC_SNAP;
-    const rows = (j.rows || []).map((a) => { const d = {}; cols.forEach((k, i) => { d[k] = a[i]; }); if (!d.cmbr) d.cmbr = [d.cycle_no, d.meter_reader || '', d.book_no, d.route_code].join('/'); return d; });
+    const rows = (j.rows || []).map((a) => { const d = {}; cols.forEach((k, i) => { d[k] = a[i]; }); if (!d.cmbr) d.cmbr = [d.cycle_no, d.meter_reader || '', d.book_no, d.route_code].join('/'); return dcMob(d); });
     return { meta: j, rows };
   }
 
