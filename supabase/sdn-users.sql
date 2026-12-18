@@ -40,6 +40,16 @@ language sql stable security definer set search_path = public as $$
   where lower(trim(u.email)) = public.bd_email() and u.role = 'sdn'
 $$;
 
+-- True when a Storage path is in the signed-in login's own payment folder payment/user/<LOGIN>/.
+create or replace function public.bd_own_pay_folder(name text) returns boolean
+language sql stable as $$
+  select public.bd_email() <> ''
+     and (storage.foldername(name))[1] = 'payment'
+     and (storage.foldername(name))[2] = 'user'
+     and (storage.foldername(name))[3] = public.bd_sdn_key(public.bd_email())
+$$;
+grant execute on function public.bd_own_pay_folder(text) to authenticated;
+
 -- What the dashboard needs after sign in.
 create or replace function public.bd_me() returns json
 language sql stable security definer set search_path = public as $$
@@ -68,17 +78,29 @@ create policy "bd_users_admin_write" on public.bd_users for all to authenticated
   using (public.bd_is_admin()) with check (public.bd_is_admin());
 grant select, insert, update, delete on public.bd_users to authenticated;
 
--- Ledger bucket read rule: sign in needed. File lists (master/*.json) and the payment files for every listed login,
--- master data for the Division admin (everything) or the login's own SDN folders sdn/<SDN>/... only.
+-- Ledger bucket read rule: sign in needed. Division admin reads everything. An SDN login reads the file lists
+-- (master/*.json) and its own SDN folders sdn/<SDN>/... Every login reads only its own payment folder.
 drop policy if exists "ledger_read_all" on storage.objects;
 drop policy if exists "ledger_read" on storage.objects;
 create policy "ledger_read" on storage.objects for select to authenticated using (
   bucket_id = 'ledger' and (
     public.bd_is_admin()
+    or public.bd_own_pay_folder(name)
     or (cardinality(public.bd_my_sdn_keys()) > 0 and (
           name in ('master/index.json', 'master/history.json')
-          or name like 'payment/%'
           or ((storage.foldername(name))[1] = 'sdn' and (storage.foldername(name))[2] = any (public.bd_my_sdn_keys()))))));
+
+-- 117PRT / G22 uploads of each login: payment/user/<LOGIN>/... (LOGIN = email in capitals, signs as _).
+-- Each login saves, replaces and deletes only its own files, and no other login sees them.
+drop policy if exists "ledger_own_pay_insert" on storage.objects;
+drop policy if exists "ledger_own_pay_update" on storage.objects;
+drop policy if exists "ledger_own_pay_delete" on storage.objects;
+create policy "ledger_own_pay_insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'ledger' and public.bd_own_pay_folder(name));
+create policy "ledger_own_pay_update" on storage.objects for update to authenticated
+  using (bucket_id = 'ledger' and public.bd_own_pay_folder(name)) with check (bucket_id = 'ledger' and public.bd_own_pay_folder(name));
+create policy "ledger_own_pay_delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'ledger' and public.bd_own_pay_folder(name));
 
 -- First logins (change any time from the dashboard's Users panel).
 -- chhotaudepur2@ and kawant2@ must also be made in Supabase > Authentication > Users (with a password).

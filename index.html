@@ -621,8 +621,8 @@
       <button type="button" id="pay-xlsx" class="bd-btn">Payment report Excel</button>
       <button type="button" id="pay-del" class="bd-btn del" hidden>Delete payment file</button>
       <span class="bd-status" id="pay-busy" hidden>Reading payment file…</span>
-      <span class="bd-status" id="pay-pub" hidden>Published. Everyone now sees these payments.</span>
-      <span class="bd-status" id="pay-local" hidden>Added in this browser only. Sign in as Division admin to publish for everyone.</span>
+      <span class="bd-status" id="pay-pub" hidden>Saved on the server. Only this login sees this payment file.</span>
+      <span class="bd-status" id="pay-local" hidden>Added in this browser only (not saved on the server).</span>
       <span class="bd-status bad" id="pay-pubfail" hidden></span>
       <span class="bd-status" id="pay-delok" hidden></span>
       <span class="bd-status bad" id="pay-fail" hidden></span>
@@ -639,8 +639,8 @@
       </label>
       <button type="button" id="adj-del" class="bd-btn del" hidden>Delete adjustment file</button>
       <span class="bd-status" id="adj-busy" hidden>Reading adjustment file…</span>
-      <span class="bd-status" id="adj-pub" hidden>Published. Everyone now sees these adjustments.</span>
-      <span class="bd-status" id="adj-local" hidden>Added in this browser only. Sign in as Division admin to publish for everyone.</span>
+      <span class="bd-status" id="adj-pub" hidden>Saved on the server. Only this login sees this adjustment file.</span>
+      <span class="bd-status" id="adj-local" hidden>Added in this browser only (not saved on the server).</span>
       <span class="bd-status bad" id="adj-pubfail" hidden></span>
       <span class="bd-status" id="adj-delok" hidden></span>
       <span class="bd-status bad" id="adj-fail" hidden></span>
@@ -1036,6 +1036,8 @@
     set(v) { try { if (v) localStorage.setItem('bd-sb-session', JSON.stringify(v)); else localStorage.removeItem('bd-sb-session'); } catch (e) { /* private window */ } }
   };
   let sbSession = sbStore.get();
+  Object.defineProperty(window, 'bdSession', { get: () => !!sbSession });
+  Object.defineProperty(window, 'bdEmail', { get: () => (sbSession && sbSession.email) || '' });
   const sbSave = (j) => { sbSession = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || (sbSession && sbSession.email) || '' }; sbStore.set(sbSession); };
   async function sbAuth(body, grant) {
     const r = await fetch(SB.url + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -1364,6 +1366,7 @@
       dash.setParams({ src: 'master-' + Date.now(), flt: '', aflt: '' });
     }
     redrawAll(); drawPicker(); admList();
+    if (window.bdPayReload) window.bdPayReload();
     if (rows.length) await mf.done(rows.length); else mf.close();
   }
   document.querySelectorAll('#ms-sel').forEach((sel) => sel.addEventListener('change', () => {
@@ -1535,6 +1538,7 @@
     window.bdShowLogin = false;
     try { await fetch(SB.url + '/auth/v1/logout', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
     sbSession = null; sbStore.set(null); window.bdMySdns = []; window.bdIsAdmin = false;
+    window.bdPay = null; window.bdAdj = null;
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
     await loadDrive(); redrawAll();
   }));
@@ -2127,6 +2131,58 @@
   const payPack = (pay) => JSON.stringify({ at: pay.at, files: pay.files, sheets: pay.sheets, from: pay.from, to: pay.to, payments: pay.payments, list: [...pay.map].map(([no, e]) => [no, e.amt, e.iso, e.total, e.n, e.cr, e.dr]) });
   const payUnpack = (j) => { const map = new Map(); for (const [no, amt, iso, total, n, cr, dr] of j.list || []) map.set(no, { amt, iso, total, n, cr: cr ?? Math.min(0, total), dr: dr ?? Math.max(0, total) }); return { id: 'pay-' + (j.at || Date.now()), map, at: j.at, files: j.files || [], sheets: j.sheets || [], from: j.from || '', to: j.to || '', payments: j.payments || 0, shared: true }; };
 
+  // Saved payment / adjustment files in Storage, one set per login: each login sees only its own upload.
+  // Division admin: payment/latest.json.gz and payment/adjustment.json.gz. Any other login:
+  // payment/user/<LOGIN>/payment.json.gz and .../adjustment.json.gz (LOGIN = email in capitals, signs as _).
+  const PAYF = { pay: { div: 'payment/latest.json.gz', own: 'payment.json.gz' }, adj: { div: 'payment/adjustment.json.gz', own: 'adjustment.json.gz' } };
+  const loginKey = () => String(window.bdEmail || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const payOwnPath = (kind) => !window.bdSession ? '' : window.bdIsAdmin ? PAYF[kind].div : loginKey() ? 'payment/user/' + loginKey() + '/' + PAYF[kind].own : '';
+  async function payLoadKind(kind) {
+    const sb = window.bdSb;
+    if (!sb || !sb.url) return null;
+    const own = payOwnPath(kind);
+    const paths = own ? [own] : [];
+    const got = [];
+    for (const path of paths) {
+      try { const r = await sb.get(path); if (r.ok) got.push({ path, j: JSON.parse(await sb.gunzipText(r)) }); } catch (e) { /* missing file */ }
+    }
+    if (!got.length) return null;
+    got.sort((a, b) => String(a.j.at || '').localeCompare(String(b.j.at || ''))); // older first, newer overwrite
+    const out = payUnpack({ list: [] });
+    out.map = new Map(); out.files = []; out.sheets = []; out.payments = 0; out.from = ''; out.to = ''; out.at = '';
+    for (const { j } of got) {
+      const one = payUnpack(j);
+      for (const [no, e] of one.map) out.map.set(no, e);
+      out.files.push(...one.files); out.sheets.push(...one.sheets); out.payments += one.payments;
+      if (one.from && (!out.from || one.from < out.from)) out.from = one.from;
+      if (one.to && one.to > out.to) out.to = one.to;
+      if (String(one.at || '') > out.at) out.at = String(one.at || '');
+    }
+    out.id = (kind === 'adj' ? 'adj-' : 'pay-') + out.at + '-' + got.length;
+    out.shared = true; out.paths = got.map((g) => g.path);
+    return out;
+  }
+  // Saves a new upload in this login's own file (an SDN login keeps only its own consumers).
+  async function paySave(kind, data) {
+    const sb = window.bdSb;
+    const path = payOwnPath(kind);
+    if (!sb || !sb.url || !path) return '';
+    if (!window.bdIsAdmin) {
+      const u = window.bdUpload, mine = new Set(((u && u.drive && u.rows) || []).map((d) => d.consumer_no));
+      if (mine.size) for (const no of [...data.map.keys()]) if (!mine.has(no)) data.map.delete(no);
+    }
+    await sb.put(path, await sb.gzip(payPack(data)), 'application/gzip');
+    return path;
+  }
+  window.bdPayReload = async () => {
+    for (const kind of ['pay', 'adj']) {
+      const key = kind === 'pay' ? 'bdPay' : 'bdAdj';
+      if (window[key] && !window[key].shared) continue; // a browser-only upload stays
+      window[key] = await payLoadKind(kind);
+      if (kind === 'pay') payRefresh(); else adjRefresh();
+    }
+  };
+
   // Put the two payment columns on every ledger row.
   function payApply() {
     const u = window.bdUpload, pay = window.bdPay, adj = window.bdAdj;
@@ -2163,21 +2219,9 @@
     const range = pay.from ? isoToDmy(pay.from) + ' to ' + isoToDmy(pay.to) : '';
     el.textContent = 'Payment file' + (range ? ' (' + range + ')' : '') + ': ' + bdFmt.int(pay.payments) + ' payments of ' + bdFmt.int(pay.map.size) + ' consumers'
       + (pay.sheets && pay.sheets.length ? ', ' + pay.sheets.length + ' SDN sheet' + (pay.sheets.length > 1 ? 's' : '') + ' (' + pay.sheets.join(', ') + ')' : '')
-      + (u ? '. Matched with ledger: ' + bdFmt.int(u.payHit || 0) + '.' : '.') + (pay.shared ? ' Shared for everyone.' : ' This browser only.');
+      + (u ? '. Matched with ledger: ' + bdFmt.int(u.payHit || 0) + '.' : '.') + (pay.shared ? ' Saved on the server.' : ' This browser only.');
   });
 
-  async function payLoadShared() {
-    const sb = window.bdSb;
-    if (!sb || !sb.url) return;
-    try {
-      const r = await sb.get('payment/latest.json.gz');
-      if (!r.ok) return;
-      if (window.bdPay && !window.bdPay.shared) return; // a local upload stays
-      window.bdPay = payUnpack(JSON.parse(await sb.gunzipText(r)));
-      payRefresh();
-    } catch (e) { /* no shared payment file */ }
-  }
-  setTimeout(payLoadShared, 0);
 
   document.querySelectorAll('#pay-file').forEach((inp) => inp.addEventListener('change', async () => {
     const files = [...(inp.files || [])];
@@ -2201,15 +2245,12 @@
       if (!all.length) throw new Error('nopay');
       const pay = payBuild(all, { files: names, sheets, from, to, at: new Date().toISOString() });
       let shared = false;
-      const sb = window.bdSb;
-      if (sb && sb.url && window.bdIsAdmin) {
-        try { await sb.put('payment/latest.json.gz', await sb.gzip(payPack(pay)), 'application/gzip'); shared = true; }
-        catch (e) { payShow('pay-pubfail', 'Read, but could not publish for everyone: ' + String((e && e.message) || e).slice(0, 160)); }
-      }
-      pay.shared = shared;
-      window.bdPay = pay;
-      payRefresh();
-      if (shared) payShow('pay-pub'); else if (!document.querySelector('#pay-pubfail:not([hidden])')) payShow('pay-local');
+      try { shared = !!(await paySave('pay', pay)); }
+      catch (e) { payShow('pay-pubfail', 'Read, but could not save to the server: ' + String((e && e.message) || e).slice(0, 160)); }
+      if (shared) { window.bdPay = null; await window.bdPayReload(); }
+      else { pay.shared = false; window.bdPay = pay; payRefresh(); }
+      if (shared) payShow('pay-pub', 'Saved on the server. Only this login sees this payment file.');
+      else if (!document.querySelector('#pay-pubfail:not([hidden])')) payShow('pay-local');
     } catch (e) {
       const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
       payShow('pay-fail', fileErr ? 'The phone or browser could not open the file. Save it to Downloads or use a computer, then choose it again.'
@@ -2233,21 +2274,8 @@
     let tot = 0; for (const e of adj.map.values()) tot += e.total;
     el.textContent = 'Adjustment file' + (range ? ' (' + range + ')' : '') + ': ' + bdFmt.int(adj.payments) + ' entries of ' + bdFmt.int(adj.map.size) + ' consumers, net ₹' + bdFmt.num(Math.round(tot * 100) / 100)
       + (adj.sheets && adj.sheets.length ? ', ' + adj.sheets.length + ' SDN sheet' + (adj.sheets.length > 1 ? 's' : '') + ' (' + adj.sheets.join(', ') + ')' : '')
-      + (u ? '. Matched with ledger: ' + bdFmt.int(u.adjHit || 0) + '.' : '.') + (adj.shared ? ' Shared for everyone.' : ' This browser only.');
+      + (u ? '. Matched with ledger: ' + bdFmt.int(u.adjHit || 0) + '.' : '.') + (adj.shared ? ' Saved on the server.' : ' This browser only.');
   });
-  async function adjLoadShared() {
-    const sb = window.bdSb;
-    if (!sb || !sb.url) return;
-    try {
-      const r = await sb.get('payment/adjustment.json.gz');
-      if (!r.ok) return;
-      if (window.bdAdj && !window.bdAdj.shared) return;
-      const a = payUnpack(JSON.parse(await sb.gunzipText(r))); a.id = 'adj-' + a.id;
-      window.bdAdj = a;
-      adjRefresh();
-    } catch (e) { /* no shared adjustment file */ }
-  }
-  setTimeout(adjLoadShared, 0);
   document.querySelectorAll('#adj-file').forEach((inp) => inp.addEventListener('change', async () => {
     const files = [...(inp.files || [])];
     if (!files.length) return;
@@ -2271,15 +2299,12 @@
       const adj = payBuild(all, { files: names, sheets, from, to, at: new Date().toISOString() });
       adj.id = 'adj-' + adj.id;
       let shared = false;
-      const sb = window.bdSb;
-      if (sb && sb.url && window.bdIsAdmin) {
-        try { await sb.put('payment/adjustment.json.gz', await sb.gzip(payPack(adj)), 'application/gzip'); shared = true; }
-        catch (e) { adjShow('adj-pubfail', 'Read, but could not publish for everyone: ' + String((e && e.message) || e).slice(0, 160)); }
-      }
-      adj.shared = shared;
-      window.bdAdj = adj;
-      adjRefresh();
-      if (shared) adjShow('adj-pub'); else if (!document.querySelector('#adj-pubfail:not([hidden])')) adjShow('adj-local');
+      try { shared = !!(await paySave('adj', adj)); }
+      catch (e) { adjShow('adj-pubfail', 'Read, but could not save to the server: ' + String((e && e.message) || e).slice(0, 160)); }
+      if (shared) { window.bdAdj = null; await window.bdPayReload(); }
+      else { adj.shared = false; window.bdAdj = adj; adjRefresh(); }
+      if (shared) adjShow('adj-pub', 'Saved on the server. Only this login sees this adjustment file.');
+      else if (!document.querySelector('#adj-pubfail:not([hidden])')) adjShow('adj-local');
     } catch (e) {
       const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
       adjShow('adj-fail', fileErr ? 'The phone or browser could not open the file. Save it to Downloads or use a computer, then choose it again.'
@@ -2290,12 +2315,13 @@
   // Delete the payment / adjustment file: a shared file is removed from Storage (admin only); a file added only in this
   // browser is just cleared. The button must be pressed twice.
   function fileDelVis() {
-    const vis = (f) => !!f && (!f.shared || !!window.bdIsAdmin);
+    const visK = (f, kind) => !!f && (!f.shared || (f.paths || []).includes(payOwnPath(kind)));
+    const vis = (f) => visK(f, f === window.bdAdj ? 'adj' : 'pay');
     document.querySelectorAll('#pay-del').forEach((b) => { b.hidden = !vis(window.bdPay); });
     document.querySelectorAll('#adj-del').forEach((b) => { b.hidden = !vis(window.bdAdj); });
   }
   window.bdFileDelVis = fileDelVis;
-  const fileDel = (btnId, key, path, label, show, refresh, okId, failId) => document.querySelectorAll('#' + btnId).forEach((b) => {
+  const fileDel = (btnId, key, kind, label, show, refresh, okId, failId) => document.querySelectorAll('#' + btnId).forEach((b) => {
     let t = null;
     const reset = () => { b.classList.remove('sure'); b.textContent = 'Delete ' + label + ' file'; b.disabled = false; };
     b.addEventListener('click', async () => {
@@ -2303,15 +2329,18 @@
       clearTimeout(t); b.disabled = true; b.textContent = 'Deleting…';
       const f = window[key];
       try {
-        if (f && f.shared) await window.bdSb.del([path]);
-        window[key] = null; refresh();
-        show(okId, 'The ' + label + ' file was deleted' + (f && f.shared ? ' for everyone.' : ' from this browser.'));
+        // Each login removes only its own saved file.
+        const paths = f && f.shared ? (f.paths || []).filter((x) => x === payOwnPath(kind)) : [];
+        if (paths.length) await window.bdSb.del(paths);
+        window[key] = null;
+        if (f && f.shared) await window.bdPayReload(); else refresh();
+        show(okId, 'The ' + label + ' file was deleted' + (paths.length ? ' from the server for this login.' : ' from this browser.'));
       } catch (e) { show(failId, 'Delete failed: ' + String((e && e.message) || e).slice(0, 160)); }
       reset(); fileDelVis();
     });
   });
-  fileDel('pay-del', 'bdPay', 'payment/latest.json.gz', 'payment', payShow, payRefresh, 'pay-delok', 'pay-pubfail');
-  fileDel('adj-del', 'bdAdj', 'payment/adjustment.json.gz', 'adjustment', adjShow, adjRefresh, 'adj-delok', 'adj-pubfail');
+  fileDel('pay-del', 'bdPay', 'pay', 'payment', payShow, payRefresh, 'pay-delok', 'pay-pubfail');
+  fileDel('adj-del', 'bdAdj', 'adj', 'adjustment', adjShow, adjRefresh, 'adj-delok', 'adj-pubfail');
 
   // Payment report: every consumer in the payment file, with ledger details. Top search/filters, Billing cycle and column filters apply.
   window.bdPayCols = [
