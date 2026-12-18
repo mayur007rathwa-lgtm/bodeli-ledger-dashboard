@@ -731,6 +731,21 @@
             </div>
           </details>
         </div>
+        <div class="bd-armode">Days since payment
+          <details class="bd-slab" id="dc-days">
+            <summary data-draw="dcdayssum">All days</summary>
+            <div class="bd-slabpop">
+              <label class="all"><input type="checkbox" value="" checked> All days</label>
+              <label><input type="checkbox" value="30-60"> More than 30 days (31 – 60)</label>
+              <label><input type="checkbox" value="60-90"> More than 60 days (61 – 90)</label>
+              <label><input type="checkbox" value="90-120"> More than 90 days (91 – 120)</label>
+              <label><input type="checkbox" value="120-150"> More than 120 days (121 – 150)</label>
+              <label><input type="checkbox" value="150-"> More than 150 days</label>
+              <label><input type="checkbox" value="none"> No payment date</label>
+              <span class="hint">Tick one or more. Days = today − latest payment date.</span>
+            </div>
+          </details>
+        </div>
         <div class="bd-armode">Remarks
           <details class="bd-slab" id="dc-rmkf">
             <summary data-draw="dcrmksum">All remarks</summary>
@@ -2532,6 +2547,9 @@
   window.bdDcSlab = []; window.bdDcCycle = ''; window.bdDcSort = 'amt';
   // Meter status X consumers are not disconnected, so they are left out unless the box is unticked.
   window.bdDcNoX = true;
+  // Days-since-payment slabs picked ([] = all). {min, max} keeps days > min and <= max; {none: true} keeps consumers with no payment date.
+  window.bdDcDays = [];
+  const dcDaysOk = (d, D) => !D.length || D.some((r) => (r.none ? d.dc_days == null : d.dc_days != null && d.dc_days > r.min && d.dc_days <= r.max));
   const dcIsX = (d) => String(d.meter_status ?? '').trim().toUpperCase() === 'X';
   // Remarks of the SDN on each consumer (consumer no. -> {t, d, r, a, x, at, by}); bdRmkF = remark kinds kept ([] = all).
   window.bdRmk = new Map(); window.bdRmkVer = 0; window.bdRmkF = [];
@@ -2597,9 +2615,9 @@
     if (!u) return null;
     dcPrep();
     const p = dash.params();
-    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX;
+    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays);
     if (dcMemo.key === key) return dcMemo.val;
-    const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF, noX = window.bdDcNoX;
+    const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF, noX = window.bdDcNoX, DD = window.bdDcDays;
     const rows = []; let sP = 0, sA = 0, nNo = 0, nX = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
     for (const d of u.rows) {
       if (!ok(d)) continue;
@@ -2607,6 +2625,7 @@
       const pe = dcPend(d);
       if (!dcInSlab(pe, S)) continue;
       if (noX && dcIsX(d)) { nX++; continue; }
+      if (!dcDaysOk(d, DD)) continue;
       if (RF.length && !RF.includes(d.rmk_k)) continue;
       if (at.length && !at.every((t) => t(d))) continue;
       if (d.rmk_k in nR) nR[d.rmk_k]++;
@@ -2621,7 +2640,7 @@
   window.bdDcBase = function (skip) {
     dcPrep();
     const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdDFlt(p), skip), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF;
-    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && !(window.bdDcNoX && dcIsX(d)) && (!RF.length || RF.includes(d.rmk_k)) && at.every((t) => t(d));
+    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && !(window.bdDcNoX && dcIsX(d)) && dcDaysOk(d, window.bdDcDays) && (!RF.length || RF.includes(d.rmk_k)) && at.every((t) => t(d));
   };
   let dcCycFor = null;
   function dcFillCycles() {
@@ -2638,7 +2657,7 @@
       sel.value = window.bdDcCycle;
     });
   }
-  const dcRedraw = () => { dash.draw('dcchips'); dash.draw('dcmsg'); dash.draw('dctable'); dash.draw('dcslabsum'); dash.draw('dcrmksum'); dash.draw('dcrmkinfo'); dash.draw('dcrchips'); dash.draw('dcrlist'); };
+  const dcRedraw = () => { dash.draw('dcchips'); dash.draw('dcmsg'); dash.draw('dctable'); dash.draw('dcslabsum'); dash.draw('dcrmksum'); dash.draw('dcdayssum'); dash.draw('dcrmkinfo'); dash.draw('dcrchips'); dash.draw('dcrlist'); };
   dash.draw('dcchips', (el) => {
     el.replaceChildren();
     dcFillCycles();
@@ -2661,7 +2680,7 @@
     const c = dcCompute();
     if (!c) { el.textContent = 'The DC order list shows here once the master file is loaded.'; return; }
     const n = c.rows.length;
-    el.textContent = 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + (c.nX ? ', ' + bdFmt.int(c.nX) + ' with meter status X left out' : '') + '. '
+    el.textContent = 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + (window.bdDcDays.length ? ', days since payment: ' + window.bdDcDays.map(dcDaysLabel).join(' + ') : '') + (c.nX ? ', ' + bdFmt.int(c.nX) + ' with meter status X left out' : '') + '. '
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
@@ -2698,6 +2717,16 @@
   document.addEventListener('click', (ev) => document.querySelectorAll('#dc-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ dflt: '' }); }));
   document.querySelectorAll('#dc-cycle').forEach((s) => s.addEventListener('change', () => { window.bdDcCycle = s.value; dcRedraw(); }));
+  document.querySelectorAll('#dc-days').forEach((box) => box.addEventListener('change', (ev) => {
+    const all = box.querySelector('label.all input'), each = [...box.querySelectorAll('label:not(.all) input')];
+    if (ev.target === all) { if (all.checked) each.forEach((c) => { c.checked = false; }); else all.checked = true; }
+    else all.checked = !each.some((c) => c.checked);
+    window.bdDcDays = each.filter((c) => c.checked).map((c) => (c.value === 'none' ? { none: true, v: c.value } : Object.assign(dcSlabOf(c.value), { v: c.value })));
+    dcRedraw();
+  }));
+  const dcDaysLabel = (r) => (r.none ? 'no payment date' : r.max === Infinity ? 'more than ' + r.min + ' days' : r.min + 1 + '–' + r.max + ' days');
+  dash.draw('dcdayssum', (el) => { const D = window.bdDcDays; el.textContent = !D.length ? 'All days' : D.length === 1 ? dcDaysLabel(D[0]).replace(/^./, (x) => x.toUpperCase()) : D.length + ' selected'; });
+  document.addEventListener('click', (ev) => document.querySelectorAll('#dc-days[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-nox').forEach((b) => b.addEventListener('change', () => { window.bdDcNoX = b.checked; dcRedraw(); }));
   document.querySelectorAll('#dc-sort').forEach((s) => s.addEventListener('change', () => { window.bdDcSort = s.value; dcRedraw(); }));
 
