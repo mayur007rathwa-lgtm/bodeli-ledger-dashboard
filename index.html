@@ -774,8 +774,8 @@
         </div>
         <label class="bd-armode" for="dc-sort">Order
           <select id="dc-sort">
+            <option value="cmbr" selected>Cycle / Meter reader / Book no. / Route code</option>
             <option value="amt">Pending arrears, highest first</option>
-            <option value="route">Route code, book no., consumer no.</option>
             <option value="cno">Consumer no.</option>
             <option value="days">Days since payment, oldest first</option>
           </select>
@@ -2557,7 +2557,7 @@
   // ---------- DC Order section (uses the Arrears Details data; only Pending Arrears above ₹0) ----------
   // Column filters of this list are kept apart (param dflt).
   window.bdDFlt = function (p) { try { return JSON.parse((p || dash.params()).dflt || '{}') || {}; } catch (e) { return {}; } };
-  window.bdDcSlab = []; window.bdDcCycle = ''; window.bdDcSort = 'amt';
+  window.bdDcSlab = []; window.bdDcCycle = ''; window.bdDcSort = 'cmbr';
   // Meter status X consumers are not disconnected, so they are left out unless the box is unticked.
   window.bdDcNoX = true;
   // Days-since-payment slabs picked ([] = all). {min, max} keeps days > min and <= max; {none: true} keeps consumers with no payment date.
@@ -2631,6 +2631,7 @@
   }
   const dcSorts = {
     amt: (x, y) => dcPend(y) - dcPend(x),
+    cmbr: (x, y) => { const n = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true }); return String(x.sdn).localeCompare(String(y.sdn)) || n(x.cycle_no, y.cycle_no) || n(x.meter_reader, y.meter_reader) || n(x.book_no, y.book_no) || n(x.route_code, y.route_code) || String(x.consumer_no).localeCompare(String(y.consumer_no)); },
     route: (x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.route_code).localeCompare(String(y.route_code), undefined, { numeric: true }) || String(x.book_no).localeCompare(String(y.book_no), undefined, { numeric: true }) || String(x.consumer_no).localeCompare(String(y.consumer_no)),
     cno: (x, y) => String(x.consumer_no).localeCompare(String(y.consumer_no)),
     days: (x, y) => (y.dc_days == null ? 1e9 : y.dc_days) - (x.dc_days == null ? 1e9 : x.dc_days) || dcPend(y) - dcPend(x)
@@ -2658,7 +2659,7 @@
       rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0);
       if (d.dc_days == null || d.dc_days > 90) nNo++;
     }
-    rows.sort(dcSorts[window.bdDcSort] || dcSorts.amt);
+    rows.sort(dcSorts[window.bdDcSort] || dcSorts.cmbr);
     const val = { rows, sP, sA, nNo, nR, nX, S, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
     dcMemo = { key, val };
     return val;
