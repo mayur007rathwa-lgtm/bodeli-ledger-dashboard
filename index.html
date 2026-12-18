@@ -711,7 +711,7 @@
     <div class="bd-listbar">
       <div>
         <h2>DC Order</h2>
-        <p class="sub">Disconnection order list from the Arrears Details data: only consumers whose Pending Arrears is above ₹0 (Arrears − Total paid ± Adjustment). The search and filters above are kept separately for this tab. Pick a slab of Pending Arrears, then type or pick how many consumers (at most 100) go in one DC order and export it as PDF (with blank columns for the site report) or Excel. The first 100 are shown here.</p>
+        <p class="sub">Disconnection order list from the Arrears Details data: only consumers whose Pending Arrears is above ₹0 (Arrears − Total paid ± Adjustment). The search and filters above are kept separately for this tab. Pick a slab of Pending Arrears, then type or pick how many consumers (at most 300) go in one DC order and export it as PDF (with blank columns for the site report) or Excel. The first 100 are shown here.</p>
       </div>
       <div class="bd-actions">
         <div class="bd-armode">Pending slab
@@ -759,8 +759,8 @@
           </select>
         </label>
         <label class="bd-armode" for="dc-n">Consumers in DC order
-          <input type="number" id="dc-n" min="1" max="100" step="1" value="100" list="dc-n-list" inputmode="numeric" style="width:84px;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--bd-card);color:var(--color-fg)">
-          <datalist id="dc-n-list"><option value="10"><option value="25"><option value="50"><option value="75"><option value="100"></datalist>
+          <input type="number" id="dc-n" min="1" max="300" step="1" value="300" list="dc-n-list" inputmode="numeric" style="width:84px;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--bd-card);color:var(--color-fg)">
+          <datalist id="dc-n-list"><option value="10"><option value="25"><option value="50"><option value="100"><option value="150"><option value="200"><option value="250"><option value="300"></datalist>
         </label>
         <label class="bd-armode" for="dc-nox"><input type="checkbox" id="dc-nox" checked> Leave out meter status X</label>
         <label class="bd-armode" for="dc-skip"><input type="checkbox" id="dc-skip"> Leave out consumers already in a DC order of the last 30 days</label>
@@ -2663,7 +2663,7 @@
     const n = c.rows.length;
     el.textContent = 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + (c.nX ? ', ' + bdFmt.int(c.nX) + ' with meter status X left out' : '') + '. '
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
-      + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 100 per DC order).' : '');
+      + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
   const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
   dash.draw('dctable', (tb) => {
@@ -2712,8 +2712,8 @@
     ['x_dcdate', 'DC Date', 't', 0, 12], ['x_read', 'Reading at DC', 't', 0, 12], ['x_amt', 'Amount Recovered (Rs)', 't', 0, 14], ['x_rcpt', 'Receipt No', 't', 0, 12], ['x_rem', 'Remarks', 't', 0, 22]
   ];
   const dcShow = (id, msg) => ['dc-busy', 'dc-done', 'dc-cap', 'dc-fail', 'dc-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
-  // One DC order holds at most 100 consumers: the first N of the list in the order picked (N typed or picked, 1 to 100).
-  const DC_MAX = 100;
+  // One DC order holds at most 300 consumers: the first N of the list in the order picked (N typed or picked, 1 to 300).
+  const DC_MAX = 300;
   const dcN = () => { const i = document.getElementById('dc-n'); let n = Math.floor(+(i && i.value) || DC_MAX); n = Math.max(1, Math.min(DC_MAX, n)); if (i) i.value = n; return n; };
   function dcPick() {
     const c = dcCompute();
@@ -2732,7 +2732,7 @@
     (window.bdDcOrders || []).forEach((o) => { if (new Date(o.at).getTime() >= lim) (o.nos || []).forEach((n) => out.add(n)); });
     return out;
   }
-  const dcDoneMsg = (c) => (c.skipped ? bdFmt.int(c.skipped) + ' already issued left out. ' : '') + (c.all > c.rows.length ? 'DC order made for ' + bdFmt.int(c.rows.length) + ' of ' + bdFmt.int(c.all) + ' consumers. Press again for the next ' + bdFmt.int(Math.min(dcN(), c.all - c.rows.length)) + '.' : 'File is ready (' + bdFmt.int(c.rows.length) + ' consumers).');
+  const dcDoneMsg = (c) => (c.skipped ? bdFmt.int(c.skipped) + ' already issued left out. ' : '') + (c.all > c.rows.length ? 'DC order made for ' + bdFmt.int(c.rows.length) + ' of ' + bdFmt.int(c.all) + ' consumers.' + ((document.getElementById('dc-skip') || {}).checked ? ' Press again for the next ' + bdFmt.int(Math.min(dcN(), c.all - c.rows.length)) + '.' : '') : 'File is ready (' + bdFmt.int(c.rows.length) + ' consumers).');
   document.querySelectorAll('#dc-n').forEach((i) => i.addEventListener('change', () => { dcN(); dash.draw('dcmsg'); }));
   const dcTag = (c) => bdPeriod() + (c.cyc ? '_Cycle' + c.cyc : '') + '_' + c.rows.length;
   document.querySelectorAll('#dc-xlsx').forEach((b) => b.addEventListener('click', async () => {
