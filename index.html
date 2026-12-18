@@ -576,6 +576,7 @@
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="location_code"><span class="h">Location Code<button type="button" class="bd-hbtn" data-fcol="location_code" data-flabel="Location Code" aria-label="Filter Location Code">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff Short<button type="button" class="bd-hbtn" data-fcol="tariff" data-flabel="Tariff Short" aria-label="Filter Tariff Short">▾</button></span></th>
@@ -686,6 +687,7 @@
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
           <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
@@ -812,6 +814,7 @@
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_no"><span class="h">Meter No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_no" data-flabel="Meter No" aria-label="Filter Meter No">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
@@ -972,7 +975,7 @@
     ['cycle_no', 'Billing Cycle', 't', 0, 10],
     ['route_code', 'Route Code', 't', 0, 10],
     ['book_no', 'Book No', 't', 0, 9],
-    ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
+    ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
     ['location_code', 'Location Code', 't', 0, 12],
     ['tariff', 'Tariff', 't', 24, 10, 'Tariff Short'],
     ['ind_type', 'Ind Type', 't', 0, 9],
@@ -2027,7 +2030,7 @@
   window.bdArCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
-    ['book_no', 'Book No', 't', 0, 9], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
+    ['book_no', 'Book No', 't', 0, 9], ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
     ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16],
@@ -2516,7 +2519,7 @@
   window.bdPayCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
-    ['book_no', 'Book No', 't', 0, 9], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
+    ['book_no', 'Book No', 't', 0, 9], ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
     ['lp_date', 'Latest Payment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
   ];
   const PR = ['pay-rbusy', 'pay-rdone', 'pay-rfail', 'pay-rnone'];
@@ -2704,7 +2707,7 @@
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
-  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
   dash.draw('dctable', (tb) => {
     tb.replaceChildren();
     const c = dcCompute();
@@ -2754,7 +2757,7 @@
   window.bdDcCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['mobile', 'Mo. No.', 't', 0, 13],
     ['addr1_dc', 'Address 1', 't', 0, 26], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
-    ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_no', 'Meter No', 't', 0, 18],
+    ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_no', 'Meter No', 't', 0, 18],
     ['meter_status', 'Meter Status', 't', 0, 10], ['last_reading', 'Last Billed Reading', 't', 0, 12], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 13],
     ['dc_amt', 'Latest Payment Amt (Rs)', 'n', 0, 15], ['dc_date', 'Latest Payment Date', 't', 0, 14], ['dc_src', 'Payment Source', 't', 0, 13], ['dc_days', 'Days Since Payment', 'n', 0, 11],
     ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['rmk_t', 'Remark Type', 't', 0, 13], ['rmk_text', 'SDN Remarks', 't', 0, 30],
@@ -3299,7 +3302,7 @@
   ];
   window.bdDcrConsCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'DC Order Date', 't', 0, 12], ['team', 'Team / Gang', 't', 0, 16], ['staff', 'Staff', 't', 0, 22], ['sdn', 'SDN', 't', 0, 14],
-    ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['village', 'Village', 't', 0, 16], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
+    ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['village', 'Village', 't', 0, 16], ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
     ['meter_no', 'Meter No', 't', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['r_type', 'Remark', 't', 0, 18], ['r_date', 'Remark Date', 't', 0, 12],
     ['r_amt', 'Amount (Rs)', 'n', 0, 12], ['r_read', 'Reading', 't', 0, 10], ['r_chq', 'Cheque No', 't', 0, 12], ['r_note', 'Note', 't', 0, 24], ['r_at', 'Entered On', 't', 0, 16]
   ];
