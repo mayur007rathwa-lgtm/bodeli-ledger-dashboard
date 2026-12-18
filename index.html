@@ -1437,6 +1437,28 @@
     for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); onBytes(value.byteLength); }
     return new Blob(chunks);
   }
+  // Master parts saved on this device (IndexedDB), one copy per login. Part file names carry a time stamp and never change,
+  // so a saved part is always right: only a newly published master is downloaded again. Kept on Logout (Sir's choice).
+  let mcDb = null;
+  const mcOpen = () => mcDb || (mcDb = new Promise((res) => {
+    try { const r = indexedDB.open('bd-master-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('parts'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); }
+    catch (e) { res(null); }
+  }));
+  const mcReq = (mode, fn) => mcOpen().then((db) => db && new Promise((res) => {
+    try { const tx = db.transaction('parts', mode), q = fn(tx.objectStore('parts')); tx.oncomplete = () => res(q && 'result' in q ? q.result : true); tx.onerror = tx.onabort = () => res(null); }
+    catch (e) { res(null); }
+  })).catch(() => null);
+  const mcKey = (path) => ((sbSession && sbSession.email) || '') + '|' + path;
+  const mcGet = async (path) => { const v = await mcReq('readonly', (st) => st.get(mcKey(path))); return v ? new Blob([v]) : null; };
+  const mcPut = async (path, blob) => { try { const buf = await blob.arrayBuffer(); return await mcReq('readwrite', (st) => st.put(buf, mcKey(path))); } catch (e) { return null; } };
+  // Drop this login's saved parts that no saved master file uses any more.
+  async function mcTidy(hist) {
+    const keep = new Set(); (hist || []).forEach((v) => (v.parts || []).forEach((p) => keep.add(mcKey(p.path))));
+    const pre = mcKey('');
+    const keys = (await mcReq('readonly', (st) => st.getAllKeys())) || [];
+    const drop = keys.filter((k) => String(k).startsWith(pre) && !keep.has(k));
+    if (drop.length) await mcReq('readwrite', (st) => { drop.forEach((k) => st.delete(k)); return null; });
+  }
   const gunzipBlob = (blob) => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const errText = (e) => {
     const m = String((e && e.message) || e || '');
@@ -1497,6 +1519,8 @@
       if (!live()) return null;
       const label = 'Downloading part ' + (i + 1) + ' of ' + parts.length;
       mf.progress(i / parts.length, label + '…');
+      const saved = await mcGet(parts[i].path);
+      if (saved) { blobs.push(saved); mf.progress((i + 1) / parts.length, 'Part ' + (i + 1) + ' of ' + parts.length + ' from this device (no download)'); continue; }
       const pr = await sbGet(parts[i].path);
       if (!pr.ok) throw new Error('part ' + pr.status);
       const size = +pr.headers.get('content-length') || 0;
@@ -1506,7 +1530,9 @@
         const inPart = size ? Math.min(1, got / size) : 0.5;
         mf.progress((i + inPart) / parts.length, label + (size ? ' (' + Math.round(got / 1024) + ' of ' + Math.round(size / 1024) + ' KB)' : '…'));
       }));
+      mcPut(parts[i].path, blobs[blobs.length - 1]);
     }
+    mcTidy(bdHist);
     // Step 2: unzip and read the rows.
     mf.step(1, 'Reading rows…');
     const rows = [];
