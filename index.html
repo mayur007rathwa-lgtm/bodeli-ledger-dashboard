@@ -2844,13 +2844,13 @@
     }
     const f = 3.6; return { f, lines: pdfWrap(s, w, f, bold), lead: f * 1.1 };
   }
-  // PDF: A4 landscape, 30 consumers per page, one SDN per set of pages, office heading, totals and signature lines.
+  // PDF: A4 landscape, 25 consumers per page, one SDN per set of pages, office heading, totals and signature lines.
   function makeDcPdf(rows, c) {
-    const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = 30;
+    const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = 25;
     const cols = [
       ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 48], ['consumer_name', 'Consumer Name', 98], ['mobile', 'Mo. No.', 42], ['addr1_dc', 'Address 1', 90], ['village', 'Village', 52],
       ['tariff', 'Tariff', 26], ['cmbr', 'Cycle / MR / Book / Route', 60], ['meter_no', 'Meter No', 62],
-      ['pend_arrears', 'Pending (Rs)', 44, 'r'], ['dc_amt', 'Paid (Rs)', 38, 'r'], ['dc_date', 'Pay Date', 42], ['dc_days', 'Days', 22, 'r'],
+      ['pend_arrears', 'Pending (Rs)', 44, 'r'], ['dc_amt', 'Paid (Rs)', 38, 'r'], ['dc_date', 'Pay Date', 42],
       ['x4', 'Remarks (fill at site)', 94, 'f']
     ];
     const scale = (W - 2 * M) / cols.reduce((a, x) => a + x[2], 0);
