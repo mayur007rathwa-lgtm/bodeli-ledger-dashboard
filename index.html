@@ -51,6 +51,31 @@
   .bd-gate-bad { color: #b3261e; font-size: 14px; margin: 10px 0 0; }
   .bd-gate-by { text-align: center; color: #0b4f9c; font-weight: 700; font-size: 17px; margin: 18px 0 10px; }
   .bd-gate-help { color: #5d6470; font-size: 14px; margin: 0; }
+  /* Login page: rotating March-target lines with a glow */
+  .bd-gate-mot { min-height: 78px; }
+  #gate-mot-t { transition: opacity .45s ease, transform .45s ease; }
+  #gate-mot-t.out { opacity: 0; transform: translateY(6px); }
+  .bd-gate-mot.glow { animation: bdglow 1.6s ease-out; }
+  @keyframes bdglow { 0% { box-shadow: 0 0 0 0 rgba(255,214,90,.0); transform: scale(1); } 25% { box-shadow: 0 0 0 6px rgba(255,214,90,.55), 0 0 34px 10px rgba(255,200,60,.65); transform: scale(1.025); } 100% { box-shadow: 0 6px 22px rgba(242,169,0,.35); transform: scale(1); } }
+  /* Splash screen (5 seconds, once a day) */
+  .bd-splash { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #fff;
+    background: linear-gradient(150deg, #0b3d78 0%, #0b4f9c 45%, #0a7a8c 100%); font-family: Inter, system-ui, sans-serif; transition: opacity .6s ease; }
+  .bd-splash.hide { opacity: 0; pointer-events: none; }
+  .bd-splash[hidden] { display: none; }
+  .bd-sp-logo { width: 96px; height: 96px; border-radius: 26px; background: #fff; display: grid; place-items: center; font-size: 52px; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: bdsppop .9s cubic-bezier(.2,1.4,.4,1) both; }
+  .bd-sp-eye { color: #f5c542; font-weight: 700; letter-spacing: .18em; font-size: 13px; margin: 6px 0 0; animation: bdspup .6s .3s both; }
+  .bd-sp-title { font-size: clamp(22px, 6vw, 34px); font-weight: 700; line-height: 1.2; margin: 0; max-width: 560px; animation: bdspup .7s .5s both; }
+  .bd-sp-icons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .bd-sp-icons div { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 14px; padding: 10px 12px; min-width: 74px; font-size: 13px; font-weight: 600; opacity: 0; animation: bdspup .5s both; }
+  .bd-sp-icons div b { display: block; font-size: 26px; margin-bottom: 4px; }
+  .bd-sp-icons div:nth-child(1) { animation-delay: 1s; } .bd-sp-icons div:nth-child(2) { animation-delay: 1.6s; } .bd-sp-icons div:nth-child(3) { animation-delay: 2.2s; } .bd-sp-icons div:nth-child(4) { animation-delay: 2.8s; }
+  .bd-sp-bar { width: min(320px, 80vw); height: 6px; border-radius: 6px; background: rgba(255,255,255,.2); overflow: hidden; margin-top: 14px; }
+  .bd-sp-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f5c542, #ffe28a); animation: bdspbar 5s linear forwards; }
+  .bd-sp-foot { font-size: 12px; color: rgba(255,255,255,.75); margin-top: 6px; }
+  @keyframes bdsppop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes bdspup { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes bdspbar { to { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .bd-splash *, .bd-gate-mot.glow { animation-duration: .01s !important; animation-delay: 0s !important; } }
 </style>
 <script>
   // Not signed in: show the login page first (no flash of the dashboard).
@@ -92,13 +117,61 @@
 </script>
 </head>
 <body>
+<div class="bd-splash" id="bd-splash" hidden aria-label="Bodeli Division Ledger and Arrears Dashboard is opening">
+  <div class="bd-sp-logo" aria-hidden="true">⚡</div>
+  <p class="bd-sp-eye">MGVCL · BODELI DIVISION</p>
+  <p class="bd-sp-title">Bodeli Division Ledger &amp; Arrears Dashboard</p>
+  <div class="bd-sp-icons" aria-hidden="true"><div><b>📒</b>Ledger</div><div><b>💰</b>Arrears</div><div><b>✂️</b>DC Order</div><div><b>🧾</b>Payment</div></div>
+  <div class="bd-sp-bar" aria-hidden="true"><i></i></div>
+  <p class="bd-sp-foot">Tap to skip</p>
+</div>
+<script>
+  // Splash screen: 5 seconds, the first time the app is opened each day. The page keeps loading behind it.
+  (function () {
+    const sp = document.getElementById('bd-splash');
+    const t = new Date(), day = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate();
+    let seen = ''; try { seen = localStorage.getItem('bd-splash-day') || ''; } catch (e) { /* private window */ }
+    if (seen === day || /[?&]nosplash/.test(location.search)) return;
+    try { localStorage.setItem('bd-splash-day', day); } catch (e) { /* ignore */ }
+    sp.hidden = false;
+    let done = false;
+    const close = () => { if (done) return; done = true; sp.classList.add('hide'); setTimeout(() => { sp.hidden = true; }, 650); };
+    setTimeout(close, 5000);
+    sp.addEventListener('click', close);
+  })();
+</script>
 <div class="bd-gate" id="bd-gate">
   <div class="bd-gate-in">
     <div class="bd-gate-logo" aria-hidden="true">⚡</div>
     <p class="bd-gate-eye">MGVCL · BODELI DIVISION</p>
     <h1>Bodeli Division Ledger &amp; Arrears Dashboard</h1>
     <p class="bd-gate-sub">Consumer Ledger · Division &amp; SDN data</p>
-    <div class="bd-gate-mot"><span aria-hidden="true">✨</span><span>Every rupee recovered counts. Target March: 100% Recovery.</span></div>
+    <div class="bd-gate-mot" id="gate-mot" aria-live="polite"><span aria-hidden="true">✨</span><span id="gate-mot-t">March Target: 100% Arrears Recovery. Every rupee counts!</span></div>
+    <script>
+      // March target lines on the login page: a new line every 5 seconds, with a glow so the eye goes to it.
+      (function () {
+        const box = document.getElementById('gate-mot'), t = document.getElementById('gate-mot-t');
+        const daysLeft = () => { const n = new Date(); n.setHours(0, 0, 0, 0); let y = n.getFullYear(); let e = new Date(y, 2, 31); if (n > e) e = new Date(y + 1, 2, 31); return Math.round((e - n) / 864e5); };
+        const L = [
+          () => 'March Target: 100% Arrears Recovery. Every rupee counts!',
+          () => "Recover today, achieve tomorrow. Let's hit the March target together.",
+          () => 'Every visit, every receipt brings Bodeli Division closer to the target.',
+          () => 'Zero pending arrears is our goal. One consumer at a time.',
+          () => 'Teamwork wins targets. Your effort makes MGVCL stronger.',
+          () => 'Smart data, smart recovery. Use the dashboard, reach the target.',
+          () => 'Disconnect the defaulters, connect with success!',
+          () => 'Days left to March 31: ' + daysLeft() + ". Let's finish strong!"
+        ];
+        let i = 0;
+        const glow = () => { box.classList.remove('glow'); void box.offsetWidth; box.classList.add('glow'); };
+        glow();
+        setInterval(() => {
+          if (!document.documentElement.classList.contains('bd-locked')) return;
+          t.classList.add('out');
+          setTimeout(() => { i = (i + 1) % L.length; t.textContent = L[i](); t.classList.remove('out'); glow(); }, 450);
+        }, 5000);
+      })();
+    </script>
     <form class="bd-gate-card" id="gate-form" autocomplete="on">
       <h2>Login</h2>
       <label for="gate-office">Office</label>
