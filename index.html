@@ -576,6 +576,7 @@
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="location_code"><span class="h">Location Code<button type="button" class="bd-hbtn" data-fcol="location_code" data-flabel="Location Code" aria-label="Filter Location Code">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff Short<button type="button" class="bd-hbtn" data-fcol="tariff" data-flabel="Tariff Short" aria-label="Filter Tariff Short">▾</button></span></th>
           <th data-field="ind_type"><span class="h">Ind Type<button type="button" class="bd-hbtn" data-fcol="ind_type" data-flabel="Ind Type" aria-label="Filter Ind Type">▾</button></span></th>
@@ -685,6 +686,7 @@
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
           <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
           <th class="num" data-field="theft_arrears"><span class="h">Theft Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="theft_arrears" data-flabel="Theft Arrears (₹)" aria-label="Filter Theft Arrears (₹)">▾</button></span></th>
@@ -810,6 +812,7 @@
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="route_code"><span class="h">Route Code<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="route_code" data-flabel="Route Code" aria-label="Filter Route Code">▾</button></span></th>
           <th data-field="book_no"><span class="h">Book No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="book_no" data-flabel="Book No" aria-label="Filter Book No">▾</button></span></th>
+          <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_no"><span class="h">Meter No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_no" data-flabel="Meter No" aria-label="Filter Meter No">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
           <th data-field="last_reading"><span class="h">Last Billed Reading<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="last_reading" data-flabel="Last Billed Reading" aria-label="Filter Last Billed Reading">▾</button></span></th>
@@ -871,7 +874,7 @@
     const I = {
       cno: ix('CONSUMER_NO'), name: ix('CONSUMER_NAME'), sdn: ix('SUBDIV_NAME'), vil: ix('VILLAGE_NAME'), tar: ix('TARRIF_SHORT') >= 0 ? ix('TARRIF_SHORT') : ix('TARRIF'),
       fdr: ix('FEEDER_NAME'), ms: ix('METER_STATUS'), solar: ix('SOLAR_CONSUMER'), load: ix('CONTRACT_LOAD'), unit: ix('CONSUMPTION_UNIT'),
-      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), cyc: ix('CYCLE_NO'), route: ix('ROUTE_CODE'), book: ix('BOOK_NO'), bamt: ix('BILL_AMOUNT'), pamt: ix('PAYMENT_AMOUNT'), lpd: ix('LAST_PAYDATE'), bdt: ix('BILL_DATE'), ddt: ix('DUE_DATE'), meter: ix('METER_NO'), endm: ix('END_METER'),
+      theft: ix('THEFT_ARREARS'), lit: ix('LITIGATION_ARREARS'), arr: ix('CLOSING_ARREARS'), cyc: ix('CYCLE_NO'), route: ix('ROUTE_CODE'), book: ix('BOOK_NO'), bamt: ix('BILL_AMOUNT'), pamt: ix('PAYMENT_AMOUNT'), lpd: ix('LAST_PAYDATE'), bdt: ix('BILL_DATE'), ddt: ix('DUE_DATE'), meter: ix('METER_NO'), endm: ix('END_METER'), mr: ix('METER_READER_NO'),
       a1: ix('ADDRESS1'), a2: ix('ADDRESS2'), cen: ix('CENCUS_CODE') >= 0 ? ix('CENCUS_CODE') : ix('CENSUS_CODE'), tl: ix('TRANS_LOCATION'),
       cd: ix('CONNECTION_DATE'), pdc: ix('PDC_DATE'), fno: ix('FEEDER_NO'),
       loc: ix('LOCATION_CODE'), tfull: ix('TARRIF'), ind: ix('IND_TYPE'), seas: ix('SEASONAL_IND'), cdem: ix('CONTRACT_DEMAND'), ph: ix('PHASE'), st: ix('STATUS'),
@@ -899,7 +902,8 @@
         connection_date: dmy(g(I.cd)), pdc_date: dmy(g(I.pdc)), feeder_no: sp(g(I.fno)),
         location_code: sp(g(I.loc)), tariff_full: sp(g(I.tfull)), ind_type: sp(g(I.ind)), seasonal_ind: sp(g(I.seas)), contract_demand: Math.round(num(g(I.cdem)) * 100) / 100,
         phase: sp(g(I.ph)), status: sp(g(I.st)), sd_amount: Math.round(num(g(I.sda)) * 100) / 100, sd_receipt_date: dmy(g(I.sdd)), sd_receipt_no: sp(g(I.sdn2)),
-        feeder_code: sp(g(I.fcode)), pole_code: sp(g(I.pole)), last_reading: sp(g(I.endm))
+        feeder_code: sp(g(I.fcode)), pole_code: sp(g(I.pole)), last_reading: sp(g(I.endm)), meter_reader: sp(g(I.mr)),
+        cmbr: [sp(g(I.cyc)), sp(g(I.mr)), sp(g(I.book)), sp(g(I.route))].join('/')
       });
     }
     if (!rows.length) throw new Error('norows');
@@ -968,6 +972,7 @@
     ['cycle_no', 'Billing Cycle', 't', 0, 10],
     ['route_code', 'Route Code', 't', 0, 10],
     ['book_no', 'Book No', 't', 0, 9],
+    ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
     ['location_code', 'Location Code', 't', 0, 12],
     ['tariff', 'Tariff', 't', 24, 10, 'Tariff Short'],
     ['ind_type', 'Ind Type', 't', 0, 9],
@@ -1190,7 +1195,7 @@
   }
   // Division master store (Supabase Storage, bucket "ledger"): master/index.json lists gzip parts of the used columns.
   const SB = { url: String(window.BD_SUPABASE_URL || '').replace(/\/+$/, ''), key: window.BD_SUPABASE_KEY || '', bucket: 'ledger' };
-  const SB_KEEP = ['END_METER', 'MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
+  const SB_KEEP = ['END_METER', 'METER_READER_NO', 'MONTH', 'YEAR', 'CONSUMER_NO', 'CONSUMER_NAME', 'SUBDIV_NAME', 'VILLAGE_NAME', 'TARRIF_SHORT', 'TARRIF', 'FEEDER_NAME', 'FEEDER_NO', 'METER_STATUS', 'SOLAR_CONSUMER',
     'CONTRACT_LOAD', 'CONSUMPTION_UNIT', 'THEFT_ARREARS', 'LITIGATION_ARREARS', 'CLOSING_ARREARS', 'CYCLE_NO', 'ROUTE_CODE', 'BOOK_NO', 'BILL_AMOUNT', 'PAYMENT_AMOUNT', 'LAST_PAYDATE', 'BILL_DATE', 'DUE_DATE', 'METER_NO', 'ADDRESS1', 'ADDRESS2', 'CENCUS_CODE', 'CENSUS_CODE', 'TRANS_LOCATION', 'CONNECTION_DATE', 'PDC_DATE',
     'LOCATION_CODE', 'IND_TYPE', 'SEASONAL_IND', 'CONTRACT_DEMAND', 'PHASE', 'STATUS', 'SD_AMOUNT', 'SD_AMOUNT_RECEIPT_DATE', 'SD_AMOUNT_RECEIPT_NO', 'FEEDER_CODE', 'POLE_CODE'];
   const qs = (id) => [...document.querySelectorAll('#' + id)];
@@ -2022,7 +2027,7 @@
   window.bdArCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
-    ['book_no', 'Book No', 't', 0, 9], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
+    ['book_no', 'Book No', 't', 0, 9], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
     ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16],
@@ -2511,7 +2516,7 @@
   window.bdPayCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10],
-    ['book_no', 'Book No', 't', 0, 9], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
+    ['book_no', 'Book No', 't', 0, 9], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16],
     ['lp_date', 'Latest Payment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16], ['lp_n', 'No. of Payments', 'n', 0, 10]
   ];
   const PR = ['pay-rbusy', 'pay-rdone', 'pay-rfail', 'pay-rnone'];
@@ -2591,6 +2596,16 @@
   const dcToday = () => { const t = new Date(); return String(t.getDate()).padStart(2, '0') + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + t.getFullYear(); };
   const dcDays = (dmy) => { const m = String(dmy || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.max(0, Math.round((t - new Date(+m[3], +m[2] - 1, +m[1])) / 86400000)); };
   // Latest payment for the DC order: the payment file (117PRT) when the consumer is in it, otherwise the ledger's last payment.
+  // Mobile numbers written inside Address 1 / Address 2 (e.g. "MO. 9638406687"): pulled out to a Mo. No. column and removed from the address.
+  const MOB_RE = /(?:(?<![A-Z])(?:MOBILE|MOB|MO|PH|CONTACT)\s*(?:NO)?\s*[.:\-]*\s*)?(?:\+?91[\s-]?|(?<!\d)0)?(?<!\d)([6-9]\d{9})(?!\d)/gi;
+  function dcMob(d) {
+    if (d.mobile !== undefined && d.addr1_dc !== undefined) return d;
+    const nos = [];
+    const clean = (v) => String(v || '').replace(MOB_RE, (m, no) => { if (!nos.includes(no)) nos.push(no); return ' '; }).replace(/\s*,\s*(,\s*)+/g, ', ').replace(/\s{2,}/g, ' ').replace(/^[\s,.\-]+|[\s,\-]+$/g, '');
+    d.addr1_dc = clean(d.address1); clean(d.address2);
+    d.mobile = nos.join(', ');
+    return d;
+  }
   function dcPrep() {
     const u = window.bdUpload;
     if (!u) return;
@@ -2599,6 +2614,7 @@
     if (u.dcKey === key) return;
     u.dcKey = key;
     for (const d of u.rows) {
+      dcMob(d);
       const r = window.bdRmk.get(d.consumer_no);
       d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
@@ -2688,7 +2704,7 @@
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
-  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
   dash.draw('dctable', (tb) => {
     tb.replaceChildren();
     const c = dcCompute();
@@ -2736,9 +2752,9 @@
 
   // Excel: the list plus empty columns for the site report.
   window.bdDcCols = [
-    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
-    ['address1', 'Address 1', 't', 0, 26], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
-    ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10], ['book_no', 'Book No', 't', 0, 9], ['meter_no', 'Meter No', 't', 0, 18],
+    ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['mobile', 'Mo. No.', 't', 0, 13],
+    ['addr1_dc', 'Address 1', 't', 0, 26], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
+    ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_no', 'Meter No', 't', 0, 18],
     ['meter_status', 'Meter Status', 't', 0, 10], ['last_reading', 'Last Billed Reading', 't', 0, 12], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 13],
     ['dc_amt', 'Latest Payment Amt (Rs)', 'n', 0, 15], ['dc_date', 'Latest Payment Date', 't', 0, 14], ['dc_src', 'Payment Source', 't', 0, 13], ['dc_days', 'Days Since Payment', 'n', 0, 11],
     ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['rmk_t', 'Remark Type', 't', 0, 13], ['rmk_text', 'SDN Remarks', 't', 0, 30],
@@ -2792,70 +2808,106 @@
   // Short remark for the PDF column: MR = meter removed, PC = pole cut, PP = partial paid.
   const rmkShort = (t) => String(t || '').replace(/^Meter removed/, 'MR').replace(/^Pole cut, reading /, 'PC R:').replace(/^Pole cut/, 'PC').replace(/^Partial paid Rs /, 'PP Rs').replace(/^Partial paid/, 'PP').replace(/ on /, ' ').replace(/(\d{2})-(\d{2})-\d{2}(\d{2})/, '$1-$2-$3');
   // PDF: A4 landscape, one SDN per set of pages, office heading, totals and signature lines.
+  // Helvetica / Helvetica-Bold glyph widths (1/1000 em) for ASCII 32-126, so PDF cell text is measured, wrapped and never cut.
+  const HV_W = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  const HB_W = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  const pdfPlain = (s) => String(s ?? '').replace(/₹/g, 'Rs').replace(/[–—]/g, '-').replace(/\s+/g, ' ').replace(/[^\x20-\x7e]/g, '?').trim();
+  const pdfTw = (s, f, bold) => { const t = bold ? HB_W : HV_W; let w = 0; for (const ch of s) w += t[ch.charCodeAt(0) - 32] || 556; return w * f / 1000; };
+  // Wrap words into lines no wider than w; a word wider than w is split by letters.
+  function pdfWrap(s, w, f, bold, noSplit) {
+    const out = []; let cur = '';
+    for (const word of s.split(' ')) {
+      const tryS = cur ? cur + ' ' + word : word;
+      if (pdfTw(tryS, f, bold) <= w) { cur = tryS; continue; }
+      if (cur) out.push(cur);
+      cur = '';
+      if (noSplit && pdfTw(word, f, bold) > w) return null;
+      let piece = '';
+      for (const ch of word) { if (pdfTw(piece + ch, f, bold) > w && piece) { out.push(piece); piece = ch; } else piece += ch; }
+      cur = piece;
+    }
+    if (cur) out.push(cur);
+    return out.length ? out : [''];
+  }
+  // Best layout for a cell: one line at the normal size, else wrap, else a smaller size, so the whole text fits the cell.
+  function pdfCell(s, w, h, f0, bold) {
+    s = pdfPlain(s);
+    for (const noSplit of [true, false]) for (let f = f0; f >= 3.6; f -= 0.3) {
+      const ls = pdfWrap(s, w, f, bold, noSplit), lead = f * 1.05;
+      if (ls && ls.length * lead <= h - 1.5) return { f, lines: ls, lead };
+    }
+    const f = 3.6; return { f, lines: pdfWrap(s, w, f, bold), lead: f * 1.1 };
+  }
+  // PDF: A4 landscape, 30 consumers per page, one SDN per set of pages, office heading, totals and signature lines.
   function makeDcPdf(rows, c) {
-    const W = 842, H = 595, M = 22, fs = 6.4, lh = 11.5, top = H - M;
+    const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = 30;
     const cols = [
-      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 44], ['consumer_name', 'Consumer Name', 86], ['address1', 'Address 1', 58], ['village', 'Village', 62],
-      ['tariff', 'Tariff', 25], ['route_code', 'Route', 24], ['book_no', 'Book', 22], ['meter_no', 'Meter No', 48],
-      ['pend_arrears', 'Pending Rs', 44, 'r'], ['dc_amt', 'Paid (Rs)', 36, 'r'], ['dc_date', 'Pay Date', 40], ['dc_days', 'Days', 20, 'r'],
-      ['x1', 'DC Date', 40, 'f'], ['x2', 'Reading', 40, 'f'], ['x3', 'Amt Recd', 38, 'f'], ['x4', 'Remarks / Sign', 64, 'f']
+      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 48], ['consumer_name', 'Consumer Name', 98], ['mobile', 'Mo. No.', 44], ['addr1_dc', 'Address 1', 66], ['village', 'Village', 56],
+      ['tariff', 'Tariff', 26], ['cmbr', 'Cycle / MR / Book / Route', 60], ['meter_no', 'Meter No', 62],
+      ['pend_arrears', 'Pending (Rs)', 44, 'r'], ['dc_amt', 'Paid (Rs)', 38, 'r'], ['dc_date', 'Pay Date', 42], ['dc_days', 'Days', 22, 'r'],
+      ['x4', 'Remarks (fill at site)', 112, 'f']
     ];
     const scale = (W - 2 * M) / cols.reduce((a, x) => a + x[2], 0);
     const xs = []; let x = M; cols.forEach((cl) => { xs.push(x); x += cl[2] * scale; });
-    const asc = (s) => String(s ?? '').replace(/₹/g, 'Rs').replace(/–/g, '-').replace(/[^\x20-\x7e]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-    const cw = (f) => f * 0.6;
-    const fit = (s, w, f) => { const max = Math.max(2, Math.floor((w * scale - 3) / cw(f || fs))); s = String(s ?? ''); return s.length > max ? s.slice(0, max - 1) + '.' : s; };
-    const val = (d, k) => (k === 'village' ? (d.village && d.village !== 'NOT MAPPED' ? d.village : '') : k === 'pend_arrears' ? bdFmt.int(dcPend(d)) : k === 'dc_amt' ? (d.dc_amt == null ? '' : bdFmt.int(d.dc_amt)) : d[k] ?? '');
+    const asc = (s) => pdfPlain(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    const fit = (s, w, f) => { s = pdfPlain(s); if (pdfTw(s, f || fs) <= w) return s; while (s.length > 2 && pdfTw(s + '.', f || fs) > w) s = s.slice(0, -1); return s + '.'; };
+    const val = (d, k) => (k === 'cmbr' ? (d.cmbr || [d.cycle_no, d.meter_reader || '', d.book_no, d.route_code].join('/')) : k === 'village' ? (d.village && d.village !== 'NOT MAPPED' ? d.village : '') : k === 'pend_arrears' ? bdFmt.int(dcPend(d)) : k === 'dc_amt' ? (d.dc_amt == null ? '' : bdFmt.int(d.dc_amt)) : d[k] ?? '');
     const groups = new Map();
     rows.forEach((d) => { const g = d.sdn || 'BLANK'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); });
-    const head = 84, foot = 40, perPage = Math.floor((top - head - foot - M) / lh);
+    const tTop = top - 59, hH = 17, bottom = 46, RH = (tTop - hH - bottom) / PER;
     const today = c.date || dcToday(), slab = c.slab ? c.slab : 'above Rs 0', period = c.period || bdPeriod(), pay = c.pay != null ? c.pay : !!window.bdPay;
     const streams = [];
     let pageNo = 0; const plan = [];
-    for (const [g, list] of groups) { const n = Math.max(1, Math.ceil(list.length / perPage)); for (let k = 0; k < n; k++) plan.push([g, list, k, n]); }
+    for (const [g, list] of groups) { const n = Math.max(1, Math.ceil(list.length / PER)); for (let k = 0; k < n; k++) plan.push([g, list, k, n]); }
     for (const [g, list, k, n] of plan) {
       pageNo++;
       const ops = [];
       const text = (font, size, tx, ty, s) => ops.push(`BT /${font} ${size} Tf ${tx.toFixed(1)} ${ty.toFixed(1)} Td (${asc(s)}) Tj ET`);
-      const center = (font, size, ty, s) => text(font, size, W / 2 - (asc(s).length * size * (font === 'F2' ? 0.56 : 0.5)) / 2, ty, s);
+      const center = (font, size, ty, s) => text(font, size, W / 2 - pdfTw(pdfPlain(s), size, font === 'F2') / 2, ty, s);
       const line = (x1, y1, x2, y2, gr) => ops.push(`${gr || 0} G 0.4 w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S 0 G`);
+      // Text block inside a cell [x0, x0+w] x [yb, yb+h], vertically centred.
+      const cell = (font, s, x0, w, yb, h, al) => {
+        const bold = font === 'F2', L = pdfCell(s, w - 5, h, fs, bold);
+        const blockH = L.lines.length * L.lead;
+        let ty = yb + (h + blockH) / 2 - L.f * 0.8;
+        L.lines.forEach((ln) => { const tx = al === 'r' ? x0 + w - 2.5 - pdfTw(ln, L.f, bold) : x0 + 2.5; text(font, L.f.toFixed(1), tx, ty, ln); ty -= L.lead; });
+      };
       center('F2', 11, top - 8, 'MADHYA GUJARAT VIJ COMPANY LIMITED');
-      center('F2', 9, top - 21, g + ' SUB DIVISION  -  BODELI O&M DIVISION');
-      center('F2', 9.5, top - 34, 'DISCONNECTION (DC) ORDER  -  PENDING ARREARS AS ON ' + today + '  (' + slab + ')');
-      text('F1', 7, M, top - 47, fit('Ledger ' + period + (c.cyc ? '  |  Billing cycle ' + c.cyc : '') + (c.rmkf ? '  |  Remarks: ' + c.rmkf : '') + '  |  Pending = Arrears - Payments + Adjustment  |  Last payment from ' + (pay ? '117PRT payment file (else ledger)' : 'ledger'), 560, 7));
-      text('F1', 7, W - M - 120, top - 47, `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`);
-      if (c.staff) text('F2', 7.5, M, top - 58, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + ' (' + c.staff.desig + ')   |   Mobile ' + c.staff.mob + '   |   Date ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), 760, 7.5));
-      let y = top - head + 12;
-      const fx = xs[13];
-      ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(y + lh - 2).toFixed(1)} ${(W - M - fx).toFixed(1)} ${lh} re f 0 g`);
-      text('F2', 6.6, fx + 4, y + lh + 1, 'DISCONNECTION REPORT (fill at site)');
-      ops.push(`0.87 0.92 0.97 rg ${M} ${(y - 3.5).toFixed(1)} ${(fx - M).toFixed(1)} ${lh} re f 0 g`);
-      ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(y - 3.5).toFixed(1)} ${(W - M - fx).toFixed(1)} ${lh} re f 0 g`);
-      cols.forEach((cl, i) => text('F2', fs, xs[i] + 1.5, y, fit(cl[1], cl[2])));
-      const yTop = y + lh - 3.5;
-      y -= lh;
-      const slice = list.slice(k * perPage, (k + 1) * perPage);
+      center('F2', 9, top - 20, g + ' SUB DIVISION  -  BODELI O&M DIVISION');
+      center('F2', 9.5, top - 31, 'DISCONNECTION (DC) ORDER  -  PENDING ARREARS AS ON ' + today + '  (' + slab + ')');
+      text('F1', 7, M, top - 42, fit('Ledger ' + period + (c.cyc ? '  |  Billing cycle ' + c.cyc : '') + (c.rmkf ? '  |  Remarks: ' + c.rmkf : '') + '  |  Pending = Arrears - Payments + Adjustment  |  Last payment from ' + (pay ? '117PRT payment file (else ledger)' : 'ledger'), 640, 7));
+      const pg = `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`;
+      text('F1', 7, W - M - pdfTw(pg, 7), top - 42, pg);
+      const ow = 'Outward No: ' + ((c.staff && c.staff.outNo) || '________________') + '    Date: ' + ((c.staff && c.staff.outDate) || '____________');
+      const owW = pdfTw(pdfPlain(ow), 8, true);
+      if (c.staff) text('F2', 7.5, M, top - 53, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + (c.staff.emp ? ' (Emp No ' + c.staff.emp + ')' : '') + ', ' + c.staff.desig + '   |   Mobile ' + c.staff.mob + '   |   Date ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M - owW - 16, 7.5));
+      text('F2', 8, W - M - owW, top - 53, ow);
+      const fx = xs[cols.length - 1];
+      ops.push(`0.87 0.92 0.97 rg ${M} ${(tTop - hH).toFixed(1)} ${(fx - M).toFixed(1)} ${hH} re f 0 g`);
+      ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(tTop - hH).toFixed(1)} ${(W - M - fx).toFixed(1)} ${hH} re f 0 g`);
+      cols.forEach((cl, i) => cell('F2', cl[1], xs[i], cl[2] * scale, tTop - hH, hH, cl[3] === 'r' ? 'r' : ''));
+      let y = tTop - hH;
+      line(M, tTop, W - M, tTop, 0.6); line(M, y, W - M, y, 0.6);
+      const slice = list.slice(k * PER, (k + 1) * PER);
       slice.forEach((d, j) => {
+        const yb = y - RH;
         cols.forEach(([key, , w, al], i) => {
-          if (al === 'f') { if (key === 'x4' && d.rmk_text) text('F1', 5.6, xs[i] + 1.5, y, fit(d.rmk_short || rmkShort(d.rmk_text), w, 5.6)); return; }
-          const s = fit(key === 'sr' ? k * perPage + j + 1 : val(d, key), w);
-          const tx = al === 'r' ? xs[i] + w * scale - 2 - asc(s).length * cw(fs) : xs[i] + 1.5;
-          text('F1', fs, tx, y, s);
+          if (al === 'f') { if (d.rmk_text) cell('F1', d.rmk_text, xs[i], w * scale, yb, RH); return; }
+          cell('F1', key === 'sr' ? k * PER + j + 1 : val(d, key), xs[i], w * scale, yb, RH, al);
         });
-        line(M, y - 3.5, W - M, y - 3.5, 0.75);
-        y -= lh;
+        line(M, yb, W - M, yb, 0.75);
+        y = yb;
       });
-      const yBot = y + lh - 3.5;
-      xs.forEach((xx) => line(xx, yTop, xx, yBot, 0.75)); line(W - M, yTop, W - M, yBot, 0.75); line(M, yTop, W - M, yTop, 0.75);
+      xs.forEach((xx) => line(xx, tTop, xx, y, 0.6)); line(W - M, tTop, W - M, y, 0.6);
       if (k === n - 1) {
         const tot = list.reduce((a, d) => a + dcPend(d), 0);
-        text('F2', 7.5, M, y - 4, 'Total ' + g + ': ' + bdFmt.int(list.length) + ' consumers  |  Pending arrears Rs ' + bdFmt.int(tot));
+        text('F2', 7.5, M, y - 10, 'Total ' + g + ': ' + bdFmt.int(list.length) + ' consumers  |  Pending arrears Rs ' + bdFmt.int(tot));
       }
-      const fy = M + 8;
-      text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + c.staff.name + ' (' + c.staff.desig + ')  Sign: __________', 220, 7.5) : 'Lineman / Helper: ____________________');
-      text('F1', 7.5, M + 230, fy, 'Junior Engineer: ____________________');
-      text('F1', 7.5, M + 460, fy, 'Deputy Engineer: ____________________');
-      text('F1', 6, W - M - 150, M - 6, 'Prepared from Bodeli Ledger & Arrears Dashboard');
+      const fy = M + 4;
+      text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + c.staff.name + ' (' + c.staff.desig + (c.staff.emp ? ', Emp No ' + c.staff.emp : '') + ')  Sign: __________', 270, 7.5) : 'Lineman / Helper: ____________________');
+      text('F1', 7.5, M + 300, fy, 'Junior Engineer: ____________________');
+      text('F1', 7.5, M + 540, fy, 'Deputy Engineer: ____________________');
+      text('F1', 6, W - M - pdfTw('Prepared from Bodeli Ledger & Arrears Dashboard', 6), M - 10, 'Prepared from Bodeli Ledger & Arrears Dashboard');
       streams.push(ops.join('\n'));
     }
     const objs = [];
@@ -2998,7 +3050,7 @@
   window.bdDcRmkEdit = dcRmkEdit;
 
   // ---------- Issued DC orders, date wise ----------
-  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short'];
+  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_dc', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short'];
   const dcHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const dcStamp = () => { const t = new Date(), z = (v) => String(v).padStart(2, '0'); return t.getFullYear() + z(t.getMonth() + 1) + z(t.getDate()) + '-' + z(t.getHours()) + z(t.getMinutes()) + z(t.getSeconds()) + '-' + String(t.getMilliseconds()).padStart(3, '0') + Math.random().toString(36).slice(2, 5); };
   // ---------- Staff the DC order is given to (asked each time a DC order is issued) ----------
@@ -3016,6 +3068,9 @@
       const name = mk('input', { type: 'text', value: last.name || '', placeholder: 'Staff name', maxLength: 60, autocomplete: 'name' });
       const desig = mk('input', { type: 'text', value: last.desig || '', placeholder: 'Pick or type', maxLength: 40 }); desig.setAttribute('list', 'dc-desigs');
       const mob = mk('input', { type: 'tel', value: last.mob || '', placeholder: '10 digit mobile number', maxLength: 10, inputMode: 'numeric', autocomplete: 'tel' });
+      const emp = mk('input', { type: 'text', value: last.emp || '', placeholder: 'Optional', maxLength: 20 });
+      const outNo = mk('input', { type: 'text', value: '', placeholder: 'Optional (blank = write by hand)', maxLength: 30 });
+      const outDate = mk('input', { type: 'date', value: '' });
       const L = (t, inp) => mk('label', {}, [t, inp]);
       const bad = mk('p', { className: 'bad', hidden: true });
       const done = (v) => { bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
@@ -3025,16 +3080,16 @@
       const no = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
       no.addEventListener('click', () => done(null));
       go.addEventListener('click', () => {
-        const v = { team: team.value.trim(), name: name.value.trim(), desig: desig.value.trim(), mob: mob.value.replace(/\D/g, '') };
+        const v = { team: team.value.trim(), name: name.value.trim(), desig: desig.value.trim(), mob: mob.value.replace(/\D/g, ''), emp: emp.value.trim(), outNo: outNo.value.trim(), outDate: outDate.value ? dmyOfIso(outDate.value) : '' };
         if (!v.team) { bad.textContent = 'Enter the team / gang name.'; bad.hidden = false; return; }
         if (!v.name) { bad.textContent = 'Enter the staff name.'; bad.hidden = false; return; }
         if (!v.desig) { bad.textContent = 'Enter the designation.'; bad.hidden = false; return; }
         if (!/^[6-9]\d{9}$/.test(v.mob)) { bad.textContent = 'Enter a 10 digit mobile number.'; bad.hidden = false; return; }
-        lsSet('bd-dc-staff', Object.assign({}, v, { teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
+        lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', outDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
         done(v);
       });
       box.append(mk('h3', { textContent: 'Issue DC order' }), mk('p', { className: 'who', textContent: bdFmt.int(c.rows.length) + ' consumers · Pending ₹' + bdFmt.int(c.sP) + ' · ' + dcToday() }),
-        L('Team / Gang', team), L('Staff name', name), L('Designation', desig), L('Mobile no.', mob), dl1, dl2, bad, mk('div', { className: 'row' }, [no, go]));
+        L('Team / Gang', team), L('Staff name', name), L('Emp. No', emp), L('Designation', desig), L('Mobile no.', mob), L('Outward No.', outNo), L('Outward Date', outDate), dl1, dl2, bad, mk('div', { className: 'row' }, [no, go]));
       bg.append(box); document.body.append(bg);
       team.focus();
     });
@@ -3079,7 +3134,7 @@
     else j = lsGet(LS.ord + o.id);
     if (!j) throw new Error('This DC order file was not found.');
     const cols = j.cols || DC_SNAP;
-    const rows = (j.rows || []).map((a) => { const d = {}; cols.forEach((k, i) => { d[k] = a[i]; }); return d; });
+    const rows = (j.rows || []).map((a) => { const d = {}; cols.forEach((k, i) => { d[k] = a[i]; }); if (!d.cmbr) d.cmbr = [d.cycle_no, d.meter_reader || '', d.book_no, d.route_code].join('/'); return dcMob(d); });
     return { meta: j, rows };
   }
 
@@ -3187,7 +3242,7 @@
       list.forEach((o) => {
         const it = mk('div', 'it'), st = o.staff || {};
         it.append(mk('b', '', dcrTime(o)), mk('b', '', st.team || '(No team)'),
-          mk('span', '', [st.name, st.desig].filter(Boolean).join(', ') + (st.mob ? ' · 📞 ' + st.mob : '')),
+          mk('span', '', [st.name, st.emp ? 'Emp No ' + st.emp : '', st.desig].filter(Boolean).join(', ') + (st.mob ? ' · 📞 ' + st.mob : '') + (st.outNo || st.outDate ? ' · Outward ' + [st.outNo, st.outDate].filter(Boolean).join(' dt. ') : '')),
           mk('span', '', bdFmt.int(o.n) + ' consumers · ₹' + bdFmt.lakh(o.total / 1e5) + ' Lakh'),
           mk('span', '', (o.slab ? o.slab.replace(/Rs /g, '₹') : 'all pending') + (o.rmkf ? ' · ' + o.rmkf : '') + ' · ' + (o.sdns || []).join(', ') + (o.loginLabel && window.bdIsAdmin ? ' · ' + o.loginLabel : '')));
         const oc = dcrOutcome([o]), key = (o.login || '') + '|' + o.id, open = window.bdDcrOpen.has(key);
@@ -3237,14 +3292,14 @@
   });
   window.bdDcrCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'Date', 't', 0, 12], ['time', 'Time', 't', 0, 9], ['login', 'Issued From', 't', 0, 18], ['sdn', 'SDN', 't', 0, 16],
-    ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13],
+    ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['emp', 'Emp. No', 't', 0, 11], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13], ['outNo', 'Outward No', 't', 0, 14], ['outDate', 'Outward Date', 't', 0, 12],
     ['n', 'Consumers', 'n', 0, 11], ['total', 'Pending Arrears (Rs)', 'n', 0, 16], ['slab', 'Pending Slab', 't', 0, 18], ['rmkf', 'Remarks Filter', 't', 0, 18],
     ['done', 'Remarks Entered', 'n', 0, 11], ['left', 'No Remark Yet', 'n', 0, 11], ['rec', 'Amount Recovered (Rs)', 'n', 0, 15],
     ...Object.entries(RMK_DEF).map(([k, def]) => ['k_' + k, def.label, 'n', 0, 12]), ['by', 'Login Email', 't', 0, 24]
   ];
   window.bdDcrConsCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'DC Order Date', 't', 0, 12], ['team', 'Team / Gang', 't', 0, 16], ['staff', 'Staff', 't', 0, 22], ['sdn', 'SDN', 't', 0, 14],
-    ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['village', 'Village', 't', 0, 16], ['route_code', 'Route Code', 't', 0, 10], ['book_no', 'Book No', 't', 0, 9],
+    ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30], ['village', 'Village', 't', 0, 16], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18],
     ['meter_no', 'Meter No', 't', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['r_type', 'Remark', 't', 0, 18], ['r_date', 'Remark Date', 't', 0, 12],
     ['r_amt', 'Amount (Rs)', 'n', 0, 12], ['r_read', 'Reading', 't', 0, 10], ['r_chq', 'Cheque No', 't', 0, 12], ['r_note', 'Note', 't', 0, 24], ['r_at', 'Entered On', 't', 0, 16]
   ];
@@ -3253,7 +3308,7 @@
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
-      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
+      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
         const oc = dcrOutcome([rows.slice().sort((p, q) => String(p.at).localeCompare(String(q.at)))[i]]);
         Object.assign(x, { done: oc.done, left: oc.n - oc.done, rec: oc.rec });
         Object.keys(RMK_DEF).forEach((k) => { x['k_' + k] = oc.k[k]; });
@@ -3278,7 +3333,7 @@
         window.bdDcrCache.get(key).forEach((d) => {
           const r = rmkAfter(d.consumer_no, o) || {};
           const tm = r.at ? new Date(r.at) : null;
-          out.push(Object.assign({}, d, { sr: out.length + 1, date: o.date, team: st.team || '', staff: [st.name, st.desig, st.mob].filter(Boolean).join(', '), pend_arrears: dcPend(d),
+          out.push(Object.assign({}, d, { sr: out.length + 1, date: o.date, team: st.team || '', staff: [st.name, st.emp ? 'Emp No ' + st.emp : '', st.desig, st.mob].filter(Boolean).join(', '), pend_arrears: dcPend(d),
             r_type: r.t ? RMK[r.t] : 'No remark yet', r_date: r.d || '', r_amt: r.a ? +r.a : null, r_read: r.r || '', r_chq: r.c || '', r_note: r.x || '', r_at: tm && !isNaN(tm) ? tm.toLocaleString('en-IN') : '' }));
         });
       }
