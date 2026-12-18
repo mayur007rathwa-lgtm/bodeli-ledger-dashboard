@@ -781,7 +781,6 @@
           <th data-field="consumer_no"><span class="h">Consumer No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="consumer_no" data-flabel="Consumer No" aria-label="Filter Consumer No">▾</button></span></th>
           <th data-field="consumer_name"><span class="h">Consumer Name<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="consumer_name" data-flabel="Consumer Name" aria-label="Filter Consumer Name">▾</button></span></th>
           <th data-field="address1"><span class="h">Address 1<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="address1" data-flabel="Address 1" aria-label="Filter Address 1">▾</button></span></th>
-          <th data-field="address2"><span class="h">Address 2<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="address2" data-flabel="Address 2" aria-label="Filter Address 2">▾</button></span></th>
           <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
@@ -2612,7 +2611,7 @@
     el.textContent = 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + '. '
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '. Export gives the full list.' : 'Showing all ' + bdFmt.int(n) + '.');
   });
-  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'address1', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
   dash.draw('dctable', (tb) => {
     tb.replaceChildren();
     const c = dcCompute();
@@ -2650,7 +2649,7 @@
   // Excel: the list plus empty columns for the site report.
   window.bdDcCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
-    ['address1', 'Address 1', 't', 0, 26], ['address2', 'Address 2', 't', 0, 22], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
+    ['address1', 'Address 1', 't', 0, 26], ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8],
     ['cycle_no', 'Billing Cycle', 't', 0, 10], ['route_code', 'Route Code', 't', 0, 10], ['book_no', 'Book No', 't', 0, 9], ['meter_no', 'Meter No', 't', 0, 18],
     ['meter_status', 'Meter Status', 't', 0, 10], ['last_reading', 'Last Billed Reading', 't', 0, 12], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 13],
     ['dc_amt', 'Latest Payment Amt (Rs)', 'n', 0, 15], ['dc_date', 'Latest Payment Date', 't', 0, 14], ['dc_src', 'Payment Source', 't', 0, 13], ['dc_days', 'Days Since Payment', 'n', 0, 11],
@@ -2679,7 +2678,7 @@
   function makeDcPdf(rows, c) {
     const W = 842, H = 595, M = 22, fs = 6.4, lh = 11.5, top = H - M;
     const cols = [
-      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 44], ['consumer_name', 'Consumer Name', 86], ['address1', 'Address 1', 58], ['address2', 'Address 2 / Village', 62],
+      ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 44], ['consumer_name', 'Consumer Name', 86], ['address1', 'Address 1', 58], ['village', 'Village', 62],
       ['tariff', 'Tariff', 25], ['route_code', 'Route', 24], ['book_no', 'Book', 22], ['meter_no', 'Meter No', 48],
       ['pend_arrears', 'Pending Rs', 44, 'r'], ['dc_amt', 'Paid (Rs)', 36, 'r'], ['dc_date', 'Pay Date', 40], ['dc_days', 'Days', 20, 'r'],
       ['x1', 'DC Date', 40, 'f'], ['x2', 'Reading', 40, 'f'], ['x3', 'Amt Recd', 38, 'f'], ['x4', 'Remarks / Sign', 64, 'f']
@@ -2689,7 +2688,7 @@
     const asc = (s) => String(s ?? '').replace(/₹/g, 'Rs').replace(/–/g, '-').replace(/[^\x20-\x7e]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
     const cw = (f) => f * 0.6;
     const fit = (s, w, f) => { const max = Math.max(2, Math.floor((w * scale - 3) / cw(f || fs))); s = String(s ?? ''); return s.length > max ? s.slice(0, max - 1) + '.' : s; };
-    const val = (d, k) => (k === 'address2' ? [d.address2, d.village].filter((v) => v && v !== 'NOT MAPPED').join(', ') : k === 'pend_arrears' ? bdFmt.int(dcPend(d)) : k === 'dc_amt' ? (d.dc_amt == null ? '' : bdFmt.int(d.dc_amt)) : d[k] ?? '');
+    const val = (d, k) => (k === 'village' ? (d.village && d.village !== 'NOT MAPPED' ? d.village : '') : k === 'pend_arrears' ? bdFmt.int(dcPend(d)) : k === 'dc_amt' ? (d.dc_amt == null ? '' : bdFmt.int(d.dc_amt)) : d[k] ?? '');
     const groups = new Map();
     rows.forEach((d) => { const g = d.sdn || 'BLANK'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); });
     const head = 74, foot = 40, perPage = Math.floor((top - head - foot - M) / lh);
