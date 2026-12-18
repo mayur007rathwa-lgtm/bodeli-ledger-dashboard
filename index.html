@@ -2861,7 +2861,7 @@
     const val = (d, k) => (k === 'cmbr' ? (d.cmbr || [d.cycle_no, d.meter_reader || '', d.book_no, d.route_code].join('/')) : k === 'village' ? (d.village && d.village !== 'NOT MAPPED' ? d.village : '') : k === 'pend_arrears' ? bdFmt.int(dcPend(d)) : k === 'dc_amt' ? (d.dc_amt == null ? '' : bdFmt.int(d.dc_amt)) : d[k] ?? '');
     const groups = new Map();
     rows.forEach((d) => { const g = d.sdn || 'BLANK'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); });
-    const tTop = top - 59, hH = 17, bottom = 46, RH = (tTop - hH - bottom) / PER;
+    const tTop = top - 63, hH = 17, bottom = 46, RH = (tTop - hH - bottom) / PER;
     const today = c.date || dcToday(), slab = c.slab ? c.slab : 'above Rs 0', period = c.period || bdPeriod(), pay = c.pay != null ? c.pay : !!window.bdPay;
     const streams = [];
     let pageNo = 0; const plan = [];
@@ -2881,14 +2881,10 @@
       };
       center('F2', 11, top - 8, 'MADHYA GUJARAT VIJ COMPANY LIMITED');
       center('F2', 9, top - 20, g + ' SUB DIVISION  -  BODELI O&M DIVISION');
-      center('F2', 9.5, top - 31, 'DISCONNECTION (DC) ORDER  -  PENDING ARREARS AS ON ' + today + '  (' + slab + ')');
-      text('F1', 7, M, top - 42, fit('Ledger ' + period + (c.cyc ? '  |  Billing cycle ' + c.cyc : '') + (c.rmkf ? '  |  Remarks: ' + c.rmkf : '') + '  |  Pending = Arrears - Payments + Adjustment  |  Last payment from ' + (pay ? '117PRT payment file (else ledger)' : 'ledger'), 640, 7));
-      const pg = `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`;
-      text('F1', 7, W - M - pdfTw(pg, 7), top - 42, pg);
-      const ow = 'Outward No: ' + ((c.staff && c.staff.outNo) || '________________') + '    Date: ' + ((c.staff && c.staff.outDate) || '____________');
-      const owW = pdfTw(pdfPlain(ow), 8, true);
-      if (c.staff) text('F2', 7.5, M, top - 53, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + (c.staff.emp ? ' (Emp No ' + c.staff.emp + ')' : '') + ', ' + c.staff.desig + '   |   Mobile ' + c.staff.mob + '   |   Date ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M - owW - 16, 7.5));
-      text('F2', 8, W - M - owW, top - 53, ow);
+      center('F2', 9.5, top - 31, 'DISCONNECTION (DC) ORDER  -  PENDING ARREARS AS ON ' + today);
+      if (c.staff) text('F2', 7.5, M, top - 44, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + (c.staff.emp ? ' (Emp No ' + c.staff.emp + ')' : '') + ', ' + c.staff.desig + '   |   Mobile ' + c.staff.mob + '   |   Date ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
+      // Outward No / Date in the middle of the header, with room to write by hand when blank.
+      center('F2', 9, top - 57, 'Outward No: ' + ((c.staff && c.staff.outNo) || '______________________') + '        Date: ' + ((c.staff && c.staff.outDate) || '________________'));
       const fx = xs[cols.length - 1];
       ops.push(`0.87 0.92 0.97 rg ${M} ${(tTop - hH).toFixed(1)} ${(fx - M).toFixed(1)} ${hH} re f 0 g`);
       ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(tTop - hH).toFixed(1)} ${(W - M - fx).toFixed(1)} ${hH} re f 0 g`);
@@ -2914,6 +2910,8 @@
       text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + c.staff.name + ' (' + c.staff.desig + (c.staff.emp ? ', Emp No ' + c.staff.emp : '') + ')  Sign: __________', 270, 7.5) : 'Lineman / Helper: ____________________');
       text('F1', 7.5, M + 300, fy, 'Junior Engineer: ____________________');
       text('F1', 7.5, M + 540, fy, 'Deputy Engineer: ____________________');
+      const pgT = `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`;
+      text('F1', 7, W - M - pdfTw(pgT, 7), fy, pgT);
       text('F1', 6, W - M - pdfTw('Prepared from Bodeli Ledger & Arrears Dashboard', 6), M - 10, 'Prepared from Bodeli Ledger & Arrears Dashboard');
       streams.push(ops.join('\n'));
     }
