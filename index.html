@@ -939,6 +939,8 @@
       <label class="bd-upl" for="chq-file"><span>Upload Cheque return list (Excel with consumer nos.)</span>
         <input type="file" id="chq-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm,.csv,.txt">
       </label>
+      <button type="button" id="disp-sample" class="bd-btn">Dispute sample Excel</button>
+      <button type="button" id="chq-sample" class="bd-btn">Cheque return sample Excel</button>
       <button type="button" id="disp-del" class="bd-btn del" hidden>Delete dispute list</button>
       <button type="button" id="chq-del" class="bd-btn del" hidden>Delete cheque list</button>
       <span class="bd-status" id="lst-busy" hidden>Reading list…</span>
@@ -2841,24 +2843,30 @@
   // consumer no. (03489/00237/7, or 9–11 digits not starting 6–9, so mobile numbers are skipped). Saved per login like the payment file.
   window.bdLists = null;
   PAYF.lists = { div: 'payment/lists.json.gz', own: 'lists.json.gz' };
+  // Returns Map consumer no. -> remark (Remarks / Reason / Note column, when there is one).
   function lstNos(sheets) {
-    const out = new Set();
+    const out = new Map();
     const isNo = (v) => { const s = String(v ?? '').trim(); if (/^\d{5}\s*\/\s*\d{5}\s*\/\s*\d$/.test(s)) return s.replace(/\D/g, ''); const t = s.replace(/\.0+$/, ''); if (/^\d{9,11}$/.test(t) && !(t.length === 10 && /^[6-9]/.test(t))) return t.padStart(11, '0'); return ''; };
+    const sp = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
     for (const sh of sheets) {
-      let col = -1;
+      let col = -1, rc = -1;
       for (const r of sh.rows) {
         const row = r || [];
-        if (col < 0) { const h = row.findIndex((x) => /CONSUMER|CONS\.?\s*NO|LEDGER/i.test(String(x ?? ''))); if (h >= 0 && !isNo(row[h])) { col = h; continue; } }
-        if (col >= 0) { const n = isNo(row[col]) || payNo(row[col]); if (/^\d{11}$/.test(n)) out.add(n); }
-        else for (const v of row) { const n = isNo(v); if (n) out.add(n); }
+        if (col < 0) {
+          const h = row.findIndex((x) => /CONSUMER|CONS\.?\s*NO|LEDGER/i.test(String(x ?? '')));
+          if (h >= 0 && !isNo(row[h])) { col = h; rc = row.findIndex((x) => /REMARK|REASON|NOTE|DETAIL/i.test(String(x ?? ''))); continue; }
+        }
+        if (col >= 0) { const n = isNo(row[col]) || payNo(row[col]); if (/^\d{11}$/.test(n) && !/^0+$/.test(n)) out.set(n, rc >= 0 ? sp(row[rc]) : ''); }
+        else for (const v of row) { const n = isNo(v); if (n) out.set(n, ''); }
       }
     }
     return out;
   }
+  const lstMap = (a) => new Map((a || []).map((x) => (Array.isArray(x) ? [x[0], x[1] || ''] : [x, ''])));
   async function lstLoad() {
     const sb = window.bdSb, path = payOwnPath('lists');
     if (!sb || !sb.url || !path) return null;
-    try { const r = await sb.get(path); if (!r.ok) return null; const j = JSON.parse(await sb.gunzipText(r)); return { id: 'lst-' + (j.at || Date.now()), at: j.at, disp: new Set(j.disp || []), chq: new Set(j.chq || []), dispFile: j.dispFile || '', chqFile: j.chqFile || '', shared: true, paths: [path] }; }
+    try { const r = await sb.get(path); if (!r.ok) return null; const j = JSON.parse(await sb.gunzipText(r)); return { id: 'lst-' + (j.at || Date.now()), at: j.at, disp: lstMap(j.disp), chq: lstMap(j.chq), dispFile: j.dispFile || '', chqFile: j.chqFile || '', shared: true, paths: [path] }; }
     catch (e) { return null; }
   }
   const lstRefresh = () => { if (window.bdUpload) window.bdUpload.dcKey = null; dash.setParams({ lst: window.bdLists ? window.bdLists.id : '' }); dash.draw('lstinfo'); };
@@ -2892,7 +2900,7 @@
       else sheets = await a134Sheets(await f.arrayBuffer());
       const nos = lstNos(sheets);
       if (!nos.size) throw new Error('none');
-      const old = window.bdLists || { disp: new Set(), chq: new Set(), dispFile: '', chqFile: '' };
+      const old = window.bdLists || { disp: new Map(), chq: new Map(), dispFile: '', chqFile: '' };
       const L = { disp: old.disp, chq: old.chq, dispFile: old.dispFile, chqFile: old.chqFile };
       L[k] = nos; L[k + 'File'] = f.name;
       let shared = false;
@@ -2902,6 +2910,22 @@
       lstShow('lst-fail', e && e.message === 'none' ? 'No consumer numbers found in this file.' : 'This file could not be read. Use Excel (.xlsx / .xls) or CSV with a consumer no. column.');
     } finally { inp.value = ''; }
   })));
+  // Sample Excel: Consumer No, Consumer Name, Remarks. When a list is already saved, the sample holds it, so it can be edited and uploaded again.
+  [['disp-sample', 'disp', 'Dispute', 'Court case / consumer complaint / bill dispute'], ['chq-sample', 'chq', 'Cheque_Return', 'Cheque no. 123456 dt 10-12-2026, bank return']].forEach(([id, k, label, eg]) => document.querySelectorAll('#' + id).forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const L = window.bdLists, u = window.bdUpload, by = new Map(((u && u.rows) || []).map((d) => [d.consumer_no, d]));
+      const rows = [];
+      if (L && L[k].size) for (const [no, rm] of L[k]) { const d = by.get(no); rows.push({ consumer_no: no, consumer_name: d ? d.consumer_name : '', sdn: d ? d.sdn : '', remarks: rm }); }
+      else rows.push({ consumer_no: '', consumer_name: 'Write consumer no. in column A (03489002377 or 03489/00237/7). This row is skipped.', sdn: '', remarks: 'e.g. ' + eg });
+      rows.forEach((r, i) => { r.sr = i + 1; });
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      const blob = await makeXlsx(rows, [['consumer_no', 'Consumer No', 't', 0, 16], ['consumer_name', 'Consumer Name', 't', 0, 34], ['sdn', 'SDN', 't', 0, 14], ['remarks', 'Remarks', 't', 0, 40]], label.replace('_', ' ') + ' List');
+      await downloads.save({ filename: 'Bodeli_' + label + '_List_Sample.xlsx', data: blob });
+      lstShow('lst-ok', 'Sample downloaded. Fill Consumer No (and Remarks), then upload it here.');
+    } catch (e) { lstShow('lst-fail', 'Download failed or was cancelled.'); } finally { b.disabled = false; }
+  })));
   [['disp-del', 'disp', 'Dispute'], ['chq-del', 'chq', 'Cheque return']].forEach(([id, k, label]) => document.querySelectorAll('#' + id).forEach((b) => {
     let t = null;
     const reset = () => { b.classList.remove('sure'); b.textContent = 'Delete ' + label.toLowerCase().replace('cheque return', 'cheque') + ' list'; b.disabled = false; };
@@ -2909,7 +2933,7 @@
       if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to delete'; t = setTimeout(reset, 5000); return; }
       clearTimeout(t); b.disabled = true;
       const old = window.bdLists; if (!old) { reset(); return; }
-      const L = { disp: old.disp, chq: old.chq, dispFile: old.dispFile, chqFile: old.chqFile }; L[k] = new Set(); L[k + 'File'] = '';
+      const L = { disp: old.disp, chq: old.chq, dispFile: old.dispFile, chqFile: old.chqFile }; L[k] = new Map(); L[k + 'File'] = '';
       try { await lstSave(L); lstShow('lst-ok', label + ' list deleted.'); } catch (e) { lstShow('lst-fail', 'Delete failed: ' + String((e && e.message) || e).slice(0, 160)); }
       reset();
     });
@@ -3083,7 +3107,8 @@
       d.dc_nl = dcNotLiable(d, todayIso);
       d.dc_disp = !!(L && L.disp.has(d.consumer_no));
       d.dc_chq = !!(L && L.chq.has(d.consumer_no));
-      d.dc_flag = [d.dc_nl ? 'NOT LIABLE' : '', d.dc_disp ? 'DISPUTE' : '', d.dc_chq ? "Cheque return - don't accept cheque" : '', d.dc_ct ? 'CT METER' : ''].filter(Boolean).join(', ');
+      const dr = d.dc_disp ? L.disp.get(d.consumer_no) : '', cr = d.dc_chq ? L.chq.get(d.consumer_no) : '';
+      d.dc_flag = [d.dc_nl ? 'NOT LIABLE' : '', d.dc_disp ? 'DISPUTE' + (dr ? ' - ' + dr : '') : '', d.dc_chq ? "Cheque return - don't accept cheque" + (cr ? ' (' + cr + ')' : '') : '', d.dc_ct ? 'CT METER' : ''].filter(Boolean).join(', ');
       const r = window.bdRmk.get(d.consumer_no);
       d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
