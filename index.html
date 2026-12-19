@@ -933,16 +933,11 @@
     </div>
     <div class="bd-paybar" id="lstbar">
       <span class="t">Dispute / Cheque return lists</span>
-      <label class="bd-upl" for="disp-file"><span>Upload Dispute list (Excel with consumer nos.)</span>
-        <input type="file" id="disp-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm,.csv,.txt">
+      <label class="bd-upl" for="lst-file"><span>Upload Dispute / Cheque return Excel (Consumer No, Type, Remarks)</span>
+        <input type="file" id="lst-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm,.csv,.txt">
       </label>
-      <label class="bd-upl" for="chq-file"><span>Upload Cheque return list (Excel with consumer nos.)</span>
-        <input type="file" id="chq-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm,.csv,.txt">
-      </label>
-      <button type="button" id="disp-sample" class="bd-btn">Dispute sample Excel</button>
-      <button type="button" id="chq-sample" class="bd-btn">Cheque return sample Excel</button>
-      <button type="button" id="disp-del" class="bd-btn del" hidden>Delete dispute list</button>
-      <button type="button" id="chq-del" class="bd-btn del" hidden>Delete cheque list</button>
+      <button type="button" id="lst-sample" class="bd-btn">Sample Excel</button>
+      <button type="button" id="lst-del" class="bd-btn del" hidden>Delete list</button>
       <span class="bd-status" id="lst-busy" hidden>Reading list…</span>
       <span class="bd-status" id="lst-ok" hidden></span>
       <span class="bd-status bad" id="lst-fail" hidden></span>
@@ -2843,24 +2838,30 @@
   // consumer no. (03489/00237/7, or 9–11 digits not starting 6–9, so mobile numbers are skipped). Saved per login like the payment file.
   window.bdLists = null;
   PAYF.lists = { div: 'payment/lists.json.gz', own: 'lists.json.gz' };
-  // Returns Map consumer no. -> remark (Remarks / Reason / Note column, when there is one).
-  function lstNos(sheets) {
-    const out = new Map();
+  // One sheet with Consumer No, Type (DISPUTE / CHEQUE RETURN) and Remarks. Returns { disp, chq } maps consumer no. -> remark, and rows skipped.
+  function lstRead(sheets) {
+    const disp = new Map(), chq = new Map();
+    let skip = 0;
     const isNo = (v) => { const s = String(v ?? '').trim(); if (/^\d{5}\s*\/\s*\d{5}\s*\/\s*\d$/.test(s)) return s.replace(/\D/g, ''); const t = s.replace(/\.0+$/, ''); if (/^\d{9,11}$/.test(t) && !(t.length === 10 && /^[6-9]/.test(t))) return t.padStart(11, '0'); return ''; };
     const sp = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+    const kind = (v) => { const t = String(v ?? '').toUpperCase(); return /DISP/.test(t) ? 'disp' : /CH(E)?Q|CHECK|RETURN/.test(t) ? 'chq' : ''; };
     for (const sh of sheets) {
-      let col = -1, rc = -1;
+      let col = -1, tc = -1, rc = -1;
       for (const r of sh.rows) {
         const row = r || [];
         if (col < 0) {
           const h = row.findIndex((x) => /CONSUMER|CONS\.?\s*NO|LEDGER/i.test(String(x ?? '')));
-          if (h >= 0 && !isNo(row[h])) { col = h; rc = row.findIndex((x) => /REMARK|REASON|NOTE|DETAIL/i.test(String(x ?? ''))); continue; }
+          if (h >= 0 && !isNo(row[h])) { col = h; tc = row.findIndex((x) => /^\s*(TYPE|LIST|CATEGORY)/i.test(String(x ?? ''))); rc = row.findIndex((x) => /REMARK|REASON|NOTE|DETAIL/i.test(String(x ?? ''))); }
+          continue;
         }
-        if (col >= 0) { const n = isNo(row[col]) || payNo(row[col]); if (/^\d{11}$/.test(n) && !/^0+$/.test(n)) out.set(n, rc >= 0 ? sp(row[rc]) : ''); }
-        else for (const v of row) { const n = isNo(v); if (n) out.set(n, ''); }
+        const n = isNo(row[col]) || payNo(row[col]);
+        if (!/^\d{11}$/.test(n) || /^0+$/.test(n)) continue;
+        const k = tc >= 0 ? kind(row[tc]) : '';
+        if (!k) { skip++; continue; }
+        (k === 'disp' ? disp : chq).set(n, rc >= 0 ? sp(row[rc]) : '');
       }
     }
-    return out;
+    return { disp, chq, skip };
   }
   const lstMap = (a) => new Map((a || []).map((x) => (Array.isArray(x) ? [x[0], x[1] || ''] : [x, ''])));
   async function lstLoad() {
@@ -2885,12 +2886,11 @@
   }
   dash.draw('lstinfo', (el) => {
     const L = window.bdLists;
-    document.querySelectorAll('#disp-del').forEach((b) => { b.hidden = !(L && L.disp.size); });
-    document.querySelectorAll('#chq-del').forEach((b) => { b.hidden = !(L && L.chq.size); });
+    document.querySelectorAll('#lst-del').forEach((b) => { b.hidden = !(L && (L.disp.size || L.chq.size)); });
     if (!L || (!L.disp.size && !L.chq.size)) { el.textContent = 'No lists yet. Dispute consumers are left out of the DC order (box above); cheque return consumers get the note "Cheque return - don\'t accept cheque".'; return; }
-    el.textContent = 'Dispute list: ' + bdFmt.int(L.disp.size) + ' consumers' + (L.dispFile ? ' (' + L.dispFile + ')' : '') + ' · Cheque return list: ' + bdFmt.int(L.chq.size) + ' consumers' + (L.chqFile ? ' (' + L.chqFile + ')' : '') + (L.shared ? '. Saved on the server for this login.' : '. This browser only.');
+    el.textContent = (L.dispFile ? L.dispFile + ': ' : '') + 'Dispute ' + bdFmt.int(L.disp.size) + ' consumers · Cheque return ' + bdFmt.int(L.chq.size) + ' consumers' + (L.shared ? '. Saved on the server for this login.' : '. This browser only.');
   });
-  [['disp-file', 'disp', 'Dispute'], ['chq-file', 'chq', 'Cheque return']].forEach(([id, k, label]) => document.querySelectorAll('#' + id).forEach((inp) => inp.addEventListener('change', async () => {
+  document.querySelectorAll('#lst-file').forEach((inp) => inp.addEventListener('change', async () => {
     const f = inp.files && inp.files[0];
     if (!f) return;
     lstShow('lst-busy');
@@ -2898,47 +2898,46 @@
       let sheets;
       if (/\.(csv|txt)$/i.test(f.name)) sheets = [{ name: f.name, rows: (await f.text()).split(/\r?\n/).map((l) => l.split(/[,\t|;]/)) }];
       else sheets = await a134Sheets(await f.arrayBuffer());
-      const nos = lstNos(sheets);
-      if (!nos.size) throw new Error('none');
-      const old = window.bdLists || { disp: new Map(), chq: new Map(), dispFile: '', chqFile: '' };
-      const L = { disp: old.disp, chq: old.chq, dispFile: old.dispFile, chqFile: old.chqFile };
-      L[k] = nos; L[k + 'File'] = f.name;
+      const got = lstRead(sheets);
+      if (!got.disp.size && !got.chq.size) throw new Error(got.skip ? 'notype' : 'none');
+      // The new file replaces the whole list (both types).
+      const L = { disp: got.disp, chq: got.chq, dispFile: f.name, chqFile: '' };
       let shared = false;
       try { shared = await lstSave(L); } catch (e) { L.shared = false; window.bdLists = L; lstRefresh(); }
-      lstShow('lst-ok', label + ' list: ' + bdFmt.int(nos.size) + ' consumers ' + (shared ? 'saved on the server.' : 'added in this browser only.'));
+      lstShow('lst-ok', 'Dispute ' + bdFmt.int(got.disp.size) + ', Cheque return ' + bdFmt.int(got.chq.size) + ' consumers ' + (shared ? 'saved on the server.' : 'added in this browser only.') + (got.skip ? ' ' + bdFmt.int(got.skip) + ' rows skipped: Type not DISPUTE / CHEQUE RETURN.' : ''));
     } catch (e) {
-      lstShow('lst-fail', e && e.message === 'none' ? 'No consumer numbers found in this file.' : 'This file could not be read. Use Excel (.xlsx / .xls) or CSV with a consumer no. column.');
+      lstShow('lst-fail', e && e.message === 'notype' ? 'Type column must say DISPUTE or CHEQUE RETURN for each consumer. Use the Sample Excel.' : e && e.message === 'none' ? 'No consumer numbers found. Use the Sample Excel (Consumer No column).' : 'This file could not be read. Use Excel (.xlsx / .xls) or CSV.');
     } finally { inp.value = ''; }
-  })));
-  // Sample Excel: Consumer No, Consumer Name, Remarks. When a list is already saved, the sample holds it, so it can be edited and uploaded again.
-  [['disp-sample', 'disp', 'Dispute', 'Court case / consumer complaint / bill dispute'], ['chq-sample', 'chq', 'Cheque_Return', 'Cheque no. 123456 dt 10-12-2026, bank return']].forEach(([id, k, label, eg]) => document.querySelectorAll('#' + id).forEach((b) => b.addEventListener('click', async () => {
+  }));
+  // Sample Excel: Consumer No, Consumer Name, SDN, Type, Remarks. When a list is already saved, the sample holds it, so it can be edited and uploaded again.
+  document.querySelectorAll('#lst-sample').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     try {
       const L = window.bdLists, u = window.bdUpload, by = new Map(((u && u.rows) || []).map((d) => [d.consumer_no, d]));
       const rows = [];
-      if (L && L[k].size) for (const [no, rm] of L[k]) { const d = by.get(no); rows.push({ consumer_no: no, consumer_name: d ? d.consumer_name : '', sdn: d ? d.sdn : '', remarks: rm }); }
-      else rows.push({ consumer_no: '', consumer_name: 'Write consumer no. in column A (03489002377 or 03489/00237/7). This row is skipped.', sdn: '', remarks: 'e.g. ' + eg });
-      rows.forEach((r, i) => { r.sr = i + 1; });
+      const add = (no, type, rm) => { const d = by.get(no); rows.push({ consumer_no: no, consumer_name: d ? d.consumer_name : '', sdn: d ? d.sdn : '', type, remarks: rm }); };
+      if (L) { for (const [no, rm] of L.disp) add(no, 'DISPUTE', rm); for (const [no, rm] of L.chq) add(no, 'CHEQUE RETURN', rm); }
+      if (!rows.length) {
+        rows.push({ consumer_no: '', consumer_name: 'Write consumer no. in column A (03489002377 or 03489/00237/7). Rows without a consumer no. are skipped.', sdn: '', type: 'DISPUTE', remarks: 'e.g. Court case / bill dispute' });
+        rows.push({ consumer_no: '', consumer_name: 'Type: DISPUTE (left out of DC order) or CHEQUE RETURN (note: don\'t accept cheque).', sdn: '', type: 'CHEQUE RETURN', remarks: 'e.g. Cheque no. 123456 dt 10-12-2026' });
+      }
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
-      const blob = await makeXlsx(rows, [['consumer_no', 'Consumer No', 't', 0, 16], ['consumer_name', 'Consumer Name', 't', 0, 34], ['sdn', 'SDN', 't', 0, 14], ['remarks', 'Remarks', 't', 0, 40]], label.replace('_', ' ') + ' List');
-      await downloads.save({ filename: 'Bodeli_' + label + '_List_Sample.xlsx', data: blob });
-      lstShow('lst-ok', 'Sample downloaded. Fill Consumer No (and Remarks), then upload it here.');
+      const blob = await makeXlsx(rows, [['consumer_no', 'Consumer No', 't', 0, 16], ['consumer_name', 'Consumer Name', 't', 0, 34], ['sdn', 'SDN', 't', 0, 14], ['type', 'Type', 't', 0, 16], ['remarks', 'Remarks', 't', 0, 40]], 'Dispute Cheque List');
+      await downloads.save({ filename: 'Bodeli_Dispute_Cheque_List.xlsx', data: blob });
+      lstShow('lst-ok', 'Sample downloaded. Fill Consumer No, Type (DISPUTE / CHEQUE RETURN) and Remarks, then upload it here.');
     } catch (e) { lstShow('lst-fail', 'Download failed or was cancelled.'); } finally { b.disabled = false; }
-  })));
-  [['disp-del', 'disp', 'Dispute'], ['chq-del', 'chq', 'Cheque return']].forEach(([id, k, label]) => document.querySelectorAll('#' + id).forEach((b) => {
+  }));
+  document.querySelectorAll('#lst-del').forEach((b) => {
     let t = null;
-    const reset = () => { b.classList.remove('sure'); b.textContent = 'Delete ' + label.toLowerCase().replace('cheque return', 'cheque') + ' list'; b.disabled = false; };
+    const reset = () => { b.classList.remove('sure'); b.textContent = 'Delete list'; b.disabled = false; };
     b.addEventListener('click', async () => {
       if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to delete'; t = setTimeout(reset, 5000); return; }
       clearTimeout(t); b.disabled = true;
-      const old = window.bdLists; if (!old) { reset(); return; }
-      const L = { disp: old.disp, chq: old.chq, dispFile: old.dispFile, chqFile: old.chqFile }; L[k] = new Map(); L[k + 'File'] = '';
-      try { await lstSave(L); lstShow('lst-ok', label + ' list deleted.'); } catch (e) { lstShow('lst-fail', 'Delete failed: ' + String((e && e.message) || e).slice(0, 160)); }
+      try { await lstSave({ disp: new Map(), chq: new Map(), dispFile: '', chqFile: '' }); lstShow('lst-ok', 'Dispute / Cheque return list deleted.'); } catch (e) { lstShow('lst-fail', 'Delete failed: ' + String((e && e.message) || e).slice(0, 160)); }
       reset();
     });
-  }));
-
+  });
   // Delete the payment / adjustment file: a shared file is removed from Storage (admin only); a file added only in this
   // browser is just cleared. The button must be pressed twice.
   function fileDelVis() {
