@@ -752,6 +752,20 @@
         <span class="bd-status bad" id="ar-none" hidden>No consumers to export.</span>
       </div>
     </div>
+    <div class="bd-paybar" id="a134bar">
+      <span class="t">134 PRT (Arrears as of date)</span>
+      <label class="bd-upl" for="a134-file"><span>Upload 134 PRT Excel (.xls / .xlsx, one sheet, one file per SDN)</span>
+        <input type="file" id="a134-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm,.htm,.html" multiple>
+      </label>
+      <button type="button" id="a134-del" class="bd-btn del" hidden>Delete 134 file</button>
+      <span class="bd-status" id="a134-busy" hidden>Reading 134 PRT…</span>
+      <span class="bd-status" id="a134-pub" hidden>Saved on the server.</span>
+      <span class="bd-status" id="a134-local" hidden>Added in this browser only (not saved on the server).</span>
+      <span class="bd-status bad" id="a134-pubfail" hidden></span>
+      <span class="bd-status" id="a134-delok" hidden></span>
+      <span class="bd-status bad" id="a134-fail" hidden></span>
+      <p class="src" data-draw="a134info">—</p>
+    </div>
     <div class="bd-paybar" id="paybar">
       <span class="t">Payment file</span>
       <label class="bd-upl" for="pay-file"><span>Upload Payment Update Report Excel (117PRT, all SDN sheets)</span>
@@ -803,6 +817,7 @@
           <th data-field="cmbr"><span class="h">Cycle/MR/Book/Route<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="cmbr" data-flabel="Cycle/Meter reader/Book No/Route code" aria-label="Filter Cycle/Meter reader/Book No/Route code">▾</button></span></th>
           <th data-field="meter_status"><span class="h">Meter Status<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status">▾</button></span></th>
           <th class="num" data-field="closing_arrears"><span class="h">Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="closing_arrears" data-flabel="Arrears (₹)" aria-label="Filter Arrears (₹)">▾</button></span></th>
+          <th class="num" data-field="arr134"><span class="h">134 Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="arr134" data-flabel="134 Arrears (₹)" aria-label="Filter 134 Arrears (₹)">▾</button></span></th>
           <th class="num" data-field="theft_arrears"><span class="h">Theft Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="theft_arrears" data-flabel="Theft Arrears (₹)" aria-label="Filter Theft Arrears (₹)">▾</button></span></th>
           <th class="num" data-field="litigation_arrears"><span class="h">Litigation Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="litigation_arrears" data-flabel="Litigation Arrears (₹)" aria-label="Filter Litigation Arrears (₹)">▾</button></span></th>
           <th class="num" data-field="bill_amount"><span class="h">Last Bill (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="bill_amount" data-flabel="Last Bill (₹)" aria-label="Filter Last Bill (₹)">▾</button></span></th>
@@ -817,6 +832,8 @@
           <th data-field="adj_date"><span class="h">Latest Adjustment Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="adj_date" data-flabel="Latest Adjustment Date" aria-label="Filter Latest Adjustment Date">▾</button></span></th>
           <th class="num" data-field="adj_total"><span class="h">Total Adjustment Amt (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="adj_total" data-flabel="Total Adjustment Amt (₹)" aria-label="Filter Total Adjustment Amt (₹)">▾</button></span></th>
           <th class="num" data-field="pend_arrears"><span class="h">Pending Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="pend_arrears" data-flabel="Pending Arrears (₹)" aria-label="Filter Pending Arrears">▾</button></span></th>
+          <th data-field="pend_src"><span class="h">Pending From<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="pend_src" data-flabel="Pending From" aria-label="Filter Pending From">▾</button></span></th>
+          <th data-field="a134_date"><span class="h">134 Arrears Date<button type="button" class="bd-hbtn" data-fkey="aflt" data-fcol="a134_date" data-flabel="134 Arrears Date" aria-label="Filter 134 Arrears Date">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="artable"></tbody>
       </table>
@@ -896,6 +913,11 @@
           <datalist id="dc-n-list"><option value="10"><option value="25"><option value="50"><option value="100"><option value="150"><option value="200"><option value="250"><option value="300"></datalist>
         </label>
         <label class="bd-armode" for="dc-nox"><input type="checkbox" id="dc-nox" checked> Leave out meter status X</label>
+        <label class="bd-armode" for="dc-nonl"><input type="checkbox" id="dc-nonl" checked> Leave out NOT LIABLE</label>
+        <label class="bd-armode" for="dc-nodisp"><input type="checkbox" id="dc-nodisp" checked> Leave out Dispute</label>
+        <label class="bd-armode" for="dc-ct">CT meter
+          <select id="dc-ct"><option value="" selected>All</option><option value="out">Leave out CT meter</option><option value="only">Only CT meter</option></select>
+        </label>
         <label class="bd-armode" for="dc-skip">Leave out consumers already in a DC order of the last
           <select id="dc-skip"><option value="0" selected>— Off —</option><option value="1">1 day (today)</option><option value="2">2 days</option><option value="3">3 days</option></select>
         </label>
@@ -908,6 +930,18 @@
         <span class="bd-status bad" id="dc-fail" hidden>Export failed or was cancelled.</span>
         <span class="bd-status bad" id="dc-none" hidden>No consumers to export.</span>
       </div>
+    </div>
+    <div class="bd-paybar" id="lstbar">
+      <span class="t">Dispute / Cheque return lists</span>
+      <label class="bd-upl" for="lst-file"><span>Upload Dispute / Cheque return Excel (Consumer No, Type, Remarks)</span>
+        <input type="file" id="lst-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm,.csv,.txt">
+      </label>
+      <button type="button" id="lst-sample" class="bd-btn">Sample Excel</button>
+      <button type="button" id="lst-del" class="bd-btn del" hidden>Delete list</button>
+      <span class="bd-status" id="lst-busy" hidden>Reading list…</span>
+      <span class="bd-status" id="lst-ok" hidden></span>
+      <span class="bd-status bad" id="lst-fail" hidden></span>
+      <p class="src" data-draw="lstinfo">—</p>
     </div>
     <p class="bd-msg" data-draw="dcrmkinfo">—</p>
     <span class="bd-status bad" id="dc-sfail" hidden></span>
@@ -938,6 +972,7 @@
           <th data-field="dc_date"><span class="h">Latest Payment Date<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="dc_date" data-flabel="Latest Payment Date" aria-label="Filter Latest Payment Date">▾</button></span></th>
           <th class="num" data-field="dc_days"><span class="h">Days Since Payment<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="dc_days" data-flabel="Days Since Payment" aria-label="Filter Days Since Payment">▾</button></span></th>
           <th class="num" data-field="pend_arrears"><span class="h">Pending Arrears (₹)<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="pend_arrears" data-flabel="Pending Arrears (₹)" aria-label="Filter Pending Arrears (₹)">▾</button></span></th>
+          <th data-field="dc_flag"><span class="h">Notes<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="dc_flag" data-flabel="Notes" aria-label="Filter Notes">▾</button></span></th>
           <th data-field="rmk_text"><span class="h">Remarks (press to add)<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="rmk_t" data-flabel="Remark type" aria-label="Filter Remark type">▾</button></span></th>
         </tr></thead>
         <tbody data-draw="dctable"></tbody>
@@ -1119,8 +1154,8 @@
   function allRows() { return window.bdUpload ? window.bdUpload.rows : null; }
 
   // ---------- Excel style filters ----------
-  const DATE_COLS = { dc_date: 1, connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1, adj_date: 1 };
-  const NUM_COLS = { dc_amt: 1, dc_days: 1, contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, adj_amt: 1, adj_total: 1, pend_arrears: 1 };
+  const DATE_COLS = { a134_date: 1, dc_date: 1, connection_date: 1, pdc_date: 1, sd_receipt_date: 1, bill_date: 1, due_date: 1, last_pay_date: 1, lp_date: 1, adj_date: 1 };
+  const NUM_COLS = { arr134: 1, dc_amt: 1, dc_days: 1, contract_load_kw: 1, closing_arrears: 1, theft_litigation_arrears: 1, contract_demand: 1, sd_amount: 1, theft_arrears: 1, litigation_arrears: 1, bill_amount: 1, payment_amount: 1, lp_amt: 1, lp_total: 1, adj_amt: 1, adj_total: 1, pend_arrears: 1 };
   const isoOf = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   const monthName = (mk) => { const m = mk.match(/^(\d{2})-(\d{4})$/); return m ? (MONTHS[+m[1] - 1] || m[1]) + '-' + m[2] : '(Blank)'; };
   const fltOf = (key) => (key === 'aflt' ? bdAFlt() : key === 'dflt' ? (window.bdDFlt ? bdDFlt() : {}) : bdFlt());
@@ -2174,11 +2209,11 @@
   window.bdArCols = [
     ['sr', 'SR No', 'n', 0, 7], ['sdn', 'SDN', 't', 0, 14], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 30],
     ['village', 'Village', 't', 0, 18], ['tariff', 'Tariff', 't', 0, 8], ['cycle_no', 'Billing Cycle', 't', 0, 10], ['meter_reader', 'Meter Reader No', 't', 0, 11],
-    ['book_no', 'Book No', 't', 0, 9], ['route_code', 'Route Code', 't', 0, 10], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14],
+    ['book_no', 'Book No', 't', 0, 9], ['route_code', 'Route Code', 't', 0, 10], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_status', 'Meter Status', 't', 0, 10], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 14], ['arr134', '134 Arrears (Rs)', 'n', 0, 14],
     ['theft_arrears', 'Theft Arrears (Rs)', 'n', 0, 14], ['litigation_arrears', 'Litigation Arrears (Rs)', 'n', 0, 16], ['bill_amount', 'Last Bill (Rs)', 'n', 0, 12],
     ['bill_date', 'Bill Date', 't', 0, 12], ['due_date', 'Due Date', 't', 0, 12], ['payment_amount', 'Last Payment (Rs)', 'n', 0, 14], ['last_pay_date', 'Last Pay Date', 't', 0, 13],
     ['lp_amt', 'Latest Payment Amt (Rs)', 'n', 0, 16], ['lp_date', 'Latest Payment Date', 't', 0, 14], ['lp_total', 'Total Paid in File (Rs)', 'n', 0, 16],
-    ['adj_amt', 'Latest Adjustment Amt (Rs)', 'n', 0, 16], ['adj_date', 'Latest Adjustment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16]
+    ['adj_amt', 'Latest Adjustment Amt (Rs)', 'n', 0, 16], ['adj_date', 'Latest Adjustment Date', 't', 0, 14], ['adj_total', 'Total Adjustment Amt (Rs)', 'n', 0, 16], ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 16], ['pend_src', 'Pending From', 't', 0, 14], ['a134_date', '134 Arrears Date', 't', 0, 13]
   ];
   // Card picked (which consumers the table lists) and the "Arrears above" amount. '' = no card picked: all consumers with arrears, no card highlighted.
   window.bdArMode = ''; window.bdArSlab = []; window.bdArCycle = '';
@@ -2282,7 +2317,7 @@
     const havePay = !!window.bdPay;
     chip('paid', 'Payments received', bdFmt.lakh(c.sPd / 1e5), havePay ? '₹ Lakh, all payments · ' + bdFmt.int(c.nPd) + ' consumers with arrears' : 'Upload the payment file', '#15803d');
     chip('adj', 'Payment Adjustment', 'Cr ' + bdFmt.lakh(c.sCr / 1e5) + '\nDr ' + bdFmt.lakh(c.sDr / 1e5), window.bdAdj ? '₹ Lakh · Credit / Debit · ' + bdFmt.int(c.nAj) + ' consumers · Net ' + bdFmt.lakh((c.sCr + c.sDr) / 1e5) : 'Upload the adjustment file', '#475569');
-    chip('pend', 'Pending arrears', bdFmt.lakh(c.sPe / 1e5), '₹ Lakh · ' + bdFmt.int(c.nPe) + ' consumers' + (c.slab ? ', ' + c.slab : '') + ' (Arrears − Total paid ± Adjustment)', '#b91c1c');
+    chip('pend', 'Pending arrears', bdFmt.lakh(c.sPe / 1e5), '₹ Lakh · ' + bdFmt.int(c.nPe) + ' consumers' + (c.slab ? ', ' + c.slab : '') + (window.bdA134 ? ' (134 Arrears − paid after 134 date ± Adjustment; other SDNs: Arrears − Total paid ± Adjustment)' : ' (Arrears − Total paid ± Adjustment)'), '#b91c1c');
     chip('net', 'Net pending', bdFmt.lakh(c.sNt / 1e5), '₹ Lakh · Positive ' + bdFmt.lakh((c.sNt - c.sNg) / 1e5) + ' − Credit ' + bdFmt.lakh(-c.sNg / 1e5) + ' · ' + bdFmt.int(c.nNt) + ' consumers' + (c.slab ? ', arrears ' + c.slab : '') + ' (\'−\' pending subtracted)', '#7f1d1d');
   });
   dash.draw('armsg', (el) => {
@@ -2301,7 +2336,7 @@
       bdArCols.forEach(([k, , type]) => {
         const td = document.createElement('td');
         if (k === 'sr') td.textContent = i + 1;
-        else if (type === 'n') { td.textContent = d[k] == null ? '' : (k === 'lp_amt' || k === 'lp_total' || k === 'adj_amt' || k === 'adj_total' || k === 'pend_arrears') ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
+        else if (type === 'n') { td.textContent = d[k] == null ? '' : (k === 'lp_amt' || k === 'lp_total' || k === 'adj_amt' || k === 'adj_total' || k === 'pend_arrears' || k === 'arr134') ? bdFmt.num(d[k]) : bdFmt.int(d[k]); td.className = 'num'; }
         else td.textContent = d[k] ?? '';
         tr.append(td);
       });
@@ -2438,15 +2473,15 @@
     const map = new Map();
     for (const p of list) {
       let e = map.get(p.no);
-      if (!e) { e = { amt: 0, iso: '', total: 0, n: 0, cr: 0, dr: 0 }; map.set(p.no, e); }
-      e.total += p.amt; e.n++; if (p.amt < 0) e.cr += p.amt; else e.dr += p.amt;
+      if (!e) { e = { amt: 0, iso: '', total: 0, n: 0, cr: 0, dr: 0, dl: {} }; map.set(p.no, e); }
+      e.total += p.amt; e.n++; e.dl[p.iso] = (e.dl[p.iso] || 0) + p.amt; if (p.amt < 0) e.cr += p.amt; else e.dr += p.amt;
       if (p.iso > e.iso) { e.iso = p.iso; e.amt = p.amt; } else if (p.iso === e.iso) e.amt += p.amt;
     }
-    for (const e of map.values()) { e.amt = Math.round(e.amt * 100) / 100; e.total = Math.round(e.total * 100) / 100; e.cr = Math.round(e.cr * 100) / 100; e.dr = Math.round(e.dr * 100) / 100; }
+    for (const e of map.values()) { for (const k in e.dl) e.dl[k] = Math.round(e.dl[k] * 100) / 100; e.amt = Math.round(e.amt * 100) / 100; e.total = Math.round(e.total * 100) / 100; e.cr = Math.round(e.cr * 100) / 100; e.dr = Math.round(e.dr * 100) / 100; }
     return Object.assign({ id: 'pay-' + Date.now(), map, payments: list.length }, meta);
   }
-  const payPack = (pay) => JSON.stringify({ at: pay.at, files: pay.files, sheets: pay.sheets, from: pay.from, to: pay.to, payments: pay.payments, list: [...pay.map].map(([no, e]) => [no, e.amt, e.iso, e.total, e.n, e.cr, e.dr]) });
-  const payUnpack = (j) => { const map = new Map(); for (const [no, amt, iso, total, n, cr, dr] of j.list || []) map.set(no, { amt, iso, total, n, cr: cr ?? Math.min(0, total), dr: dr ?? Math.max(0, total) }); return { id: 'pay-' + (j.at || Date.now()), map, at: j.at, files: j.files || [], sheets: j.sheets || [], from: j.from || '', to: j.to || '', payments: j.payments || 0, shared: true }; };
+  const payPack = (pay) => JSON.stringify({ at: pay.at, files: pay.files, sheets: pay.sheets, from: pay.from, to: pay.to, payments: pay.payments, list: [...pay.map].map(([no, e]) => [no, e.amt, e.iso, e.total, e.n, e.cr, e.dr, e.dl ? Object.entries(e.dl).flat() : null]) });
+  const payUnpack = (j) => { const map = new Map(); for (const [no, amt, iso, total, n, cr, dr, dlf] of j.list || []) { let dl = null; if (Array.isArray(dlf)) { dl = {}; for (let i = 0; i + 1 < dlf.length; i += 2) dl[dlf[i]] = dlf[i + 1]; } map.set(no, { amt, iso, total, n, cr: cr ?? Math.min(0, total), dr: dr ?? Math.max(0, total), dl }); } return { id: 'pay-' + (j.at || Date.now()), map, at: j.at, files: j.files || [], sheets: j.sheets || [], from: j.from || '', to: j.to || '', payments: j.payments || 0, shared: true }; };
 
   // Saved payment / adjustment files in Storage, one set per login: each login sees only its own upload.
   // Division admin: payment/latest.json.gz and payment/adjustment.json.gz. Any other login:
@@ -2498,15 +2533,119 @@
       window[key] = await payLoadKind(kind);
       if (kind === 'pay') payRefresh(); else adjRefresh();
     }
+    await window.bdA134Reload();
+    await window.bdListsReload();
   };
+
+  // ---------- 134 PRT (e-Urja "Arrears as of date" report, one SDN per file, .xls / .xlsx / .xlsm) ----------
+  // The report lists 2 consumers side by side; each consumer takes 4 rows under its ledger no. (like 03489/00237/7):
+  //   row 1: Ledger no. | Name           row 2: (blank) | Address 1 | Tariff | DTR
+  //   row 3: Meter no. | Address 2 | Due date | Pole      row 4: Cy/MR/BK/RCODE | Prev Arrears | Curr Arrears | Old cons no.
+  // Curr Arrears is the actual arrears on the arrears date (new bills and payments up to that date are already in it), so with
+  // a 134 file: Pending = 134 Curr Arrears − 117 payments dated after the arrears date ± G22 adjustments dated after it.
+  window.bdA134 = null;
+  const a134Sp = (v) => String(v ?? '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  const a134Num = (v) => { const n = parseFloat(String(v ?? '').replace(/[,\u00a0\s]/g, '')); return isFinite(n) ? n : 0; };
+  const a134Date = (v) => { if (v instanceof Date) return String(v.getFullYear()) + String(v.getMonth() + 1).padStart(2, '0') + String(v.getDate()).padStart(2, '0'); return payDate(v); };
+  function a134Parse(rows) {
+    const cell = (r, c) => (rows[r] && rows[r][c] != null ? rows[r][c] : '');
+    let sub = '', subName = '', proc = '', adate = '', aday = '', ctrlN = null, ctrlAmt = null;
+    const list = [], seen = new Set();
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const line = a134Sp(row.map((x) => a134Sp(x)).join('  '));
+      let m;
+      if (!sub && (m = line.match(/\bSUB(?:\s*DIVISION)?\s*:\s*(\d{3})\s*[- ]\s*([A-Z0-9 .&()\-]+?)(?:\s{2,}|\s+PROCESSED|$)/i))) { sub = m[1]; subName = m[2].trim(); }
+      if (!proc && (m = line.match(/PROCESSED ON\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i))) proc = payDate(m[1]);
+      if (!adate && (m = line.match(/ARRE?A?RS (?:AS OF )?DATE\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i))) adate = payDate(m[1]);
+      if (!aday && (m = line.match(/ARRE?A?RS (?:AS OF )?DATE\s*:?\s*(\d{1,2})(?!\s*\/|\d)/i))) aday = m[1];
+      if ((m = line.match(/TOTAL CONSUMER DISCONN\s+(\d+)/i))) ctrlN = +m[1];
+      if ((m = line.match(/TOTAL AMOUNT FOR DISCONN\s+(-?[\d.]+)/i))) ctrlAmt = +m[1];
+      for (let c = 0; c < row.length; c++) {
+        const v = a134Sp(row[c]);
+        if (!/^\d{5}\s*\/\s*\d{5}\s*\/\s*\d$/.test(v)) continue;
+        const no = v.replace(/\D/g, '');
+        if (seen.has(no)) continue;
+        seen.add(no);
+        const rt = a134Sp(cell(r + 3, c));
+        list.push([no, a134Sp(cell(r, c + 1)), a134Sp(cell(r + 1, c + 1)), a134Sp(cell(r + 2, c + 1)), a134Sp(cell(r + 1, c + 2)), a134Sp(cell(r + 1, c + 3)),
+          a134Sp(cell(r + 2, c)), a134Date(cell(r + 2, c + 2)), a134Sp(cell(r + 2, c + 3)), /^\d/.test(rt) ? rt : '',
+          Math.round(a134Num(cell(r + 3, c + 1)) * 100) / 100, Math.round(a134Num(cell(r + 3, c + 2)) * 100) / 100, a134Sp(cell(r + 3, c + 3)).replace(/^0$|^\/+$/, '')]);
+      }
+    }
+    // Only the day is printed at the top ("ARRERS DATE: 18"): month and year are taken from the processed date.
+    if (!adate && aday && proc) {
+      let y = +proc.slice(0, 4), mo = +proc.slice(4, 6);
+      if (+aday > +proc.slice(6, 8)) { mo--; if (!mo) { mo = 12; y--; } }
+      adate = String(y) + String(mo).padStart(2, '0') + String(aday).padStart(2, '0');
+    }
+    if (!adate && proc) adate = proc;
+    const total = Math.round(list.reduce((a, x) => a + x[11], 0) * 100) / 100;
+    return { sub, subName, proc, adate, ctrlN, ctrlAmt, n: list.length, total, list };
+  }
+  // .xlsx / .xlsm: the small reader above. .xls (old Excel or the HTML page e-Urja saves as .xls): SheetJS, loaded only then.
+  let a134Lib = null;
+  const a134LoadLib = () => a134Lib || (a134Lib = new Promise((ok, bad) => {
+    if (window.XLSX) return ok(window.XLSX);
+    const s = document.createElement('script'); s.src = 'xlsx.core.min.js'; s.onload = () => (window.XLSX ? ok(window.XLSX) : bad(new Error('nolib'))); s.onerror = () => { a134Lib = null; bad(new Error('nolib')); };
+    document.head.append(s);
+  }));
+  async function a134Sheets(buf) {
+    const u8 = new Uint8Array(buf);
+    if (u8[0] === 0x50 && u8[1] === 0x4b) { try { return await readXlsx(buf); } catch (e) { /* fall back to SheetJS */ } }
+    const X = await a134LoadLib();
+    const wb = X.read(u8, { type: 'array', cellDates: false, dense: true });
+    return wb.SheetNames.map((name) => ({ name, rows: X.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' }) }));
+  }
+  const a134Index = (A) => { A.all = new Map(); A.parts.forEach((p) => { for (const x of p.list) A.all.set(x[0], [x, p]); }); return A; };
+  const a134Pack = (A) => JSON.stringify({ at: A.at, parts: A.parts.map((p) => ({ sub: p.sub, subName: p.subName, proc: p.proc, adate: p.adate, ctrlN: p.ctrlN, ctrlAmt: p.ctrlAmt, n: p.n, total: p.total, file: p.file, list: p.list })) });
+  PAYF.a134 = { div: 'payment/arrears134.json.gz', own: 'arrears134.json.gz' };
+  async function a134Load() {
+    const sb = window.bdSb, path = payOwnPath('a134');
+    if (!sb || !sb.url || !path) return null;
+    try {
+      const r = await sb.get(path); if (!r.ok) return null;
+      const j = JSON.parse(await sb.gunzipText(r));
+      return a134Index({ id: 'a134-' + (j.at || Date.now()), at: j.at || '', parts: j.parts || [], shared: true, paths: [path] });
+    } catch (e) { return null; }
+  }
+  window.bdA134Reload = async () => { if (window.bdA134 && !window.bdA134.shared) return; window.bdA134 = await a134Load(); a134Refresh(); };
+  const r0 = (got) => (got && got[0] ? got[0][7] || '' : '');
+  const a134After = (e, iso) => { if (!e) return 0; if (!e.dl) return e.iso > iso ? +e.amt || 0 : 0; let s = 0; for (const k in e.dl) if (k > iso) s += +e.dl[k] || 0; return s; };
+  // New consumers (in the 134 file, not in the ledger) are added to the list as rows with only the 134 details.
+  function a134NewRow(x, sdn, adate) {
+    const rt = String(x[9] || '').split('/');
+    return { consumer_no: x[0], consumer_name: x[1], sdn, village: 'NOT MAPPED', tariff: x[4] || 'BLANK', feeder: 'NOT MAPPED', meter_status: 'BLANK', solar: 'N', contract_load_kw: 0,
+      closing_arrears: 0, theft_arrears: 0, litigation_arrears: 0, theft_litigation_arrears: 0, cycle_no: rt[0] || '', meter_reader: rt[1] || '', book_no: rt[2] || '', route_code: rt[3] || '',
+      cmbr: x[9] || '', bill_amount: 0, payment_amount: 0, last_pay_date: '', bill_date: '', due_date: isoToDmy(x[7]), meter_no: x[6], address1: x[2], address2: x[3], census_code: '',
+      trans_location: x[5] || '', connection_date: '', pdc_date: '', feeder_no: '', location_code: '', tariff_full: x[4] || '', ind_type: '', seasonal_ind: '', contract_demand: 0, phase: '',
+      status: 'NEW (134)', sd_amount: 0, sd_receipt_date: '', sd_receipt_no: '', feeder_code: '', pole_code: x[8] || '', last_reading: '', new134: true, a134_date: isoToDmy(adate) };
+  }
 
   // Put the two payment columns on every ledger row.
   function payApply() {
-    const u = window.bdUpload, pay = window.bdPay, adj = window.bdAdj;
+    const u = window.bdUpload, pay = window.bdPay, adj = window.bdAdj, A = window.bdA134;
     if (!u) return;
-    const key = (pay ? pay.id : 'none') + '|' + (adj ? adj.id : 'none');
+    const key = (pay ? pay.id : 'none') + '|' + (adj ? adj.id : 'none') + '|' + (A ? A.id : 'none');
     if (u.payKey === key) return;
     u.payKey = key;
+    // Rows added from an earlier 134 file are taken out first.
+    if (u.rows.some((d) => d.new134)) { let w = 0; for (let i = 0; i < u.rows.length; i++) if (!u.rows[i].new134) u.rows[w++] = u.rows[i]; u.rows.length = w; }
+    // Which ledger SDN each 134 file belongs to: the SDN most of its consumers have in the ledger.
+    const bySdn = new Map();
+    let ledger = null, newRows = [], n134 = 0;
+    if (A) {
+      ledger = new Map(); for (const d of u.rows) ledger.set(d.consumer_no, d);
+      A.parts.forEach((p) => {
+        const votes = new Map();
+        for (const x of p.list) { const d = ledger.get(x[0]); if (d) votes.set(d.sdn, (votes.get(d.sdn) || 0) + 1); }
+        let best = null, bn = 0; for (const [k, v] of votes) if (v > bn) { best = k; bn = v; }
+        p.cov = best; p.hit = bn;
+        if (best) bySdn.set(best, p);
+      });
+      A.parts.forEach((p) => { p.added = 0; if (p.cov && bySdn.get(p.cov) === p) for (const x of p.list) if (!ledger.has(x[0])) { newRows.push(a134NewRow(x, p.cov, p.adate)); p.added++; } });
+      for (const d of newRows) u.rows.push(d);
+    }
     let hit = 0, ahit = 0;
     for (const d of u.rows) {
       const e = pay && pay.map.get(d.consumer_no);
@@ -2517,9 +2656,22 @@
       else { d.adj_amt = null; d.adj_date = ''; d.adj_total = null; d.adj_n = null; d.adj_cr = 0; d.adj_dr = 0; }
       // Pending arrears = Arrears − Total paid − Total adjustment credit. In the G22 file a credit is negative and a debit positive,
       // so the signed adjustment total is added: a credit lowers pending arrears, a debit raises it.
-      d.pend_arrears = Math.round(((+d.closing_arrears || 0) - (+d.lp_total || 0) + (+d.adj_total || 0)) * 100) / 100;
+      const led = Math.round(((+d.closing_arrears || 0) - (+d.lp_total || 0) + (+d.adj_total || 0)) * 100) / 100;
+      const got = A && A.all.get(d.consumer_no), p = got ? got[1] : A && bySdn.get(d.sdn);
+      if (!p) { d.pend_arrears = led; d.arr134 = null; d.prev134 = null; d.a134_date = ''; d.due134 = ''; d.a134_proc = ''; d.pend_src = 'Ledger'; continue; }
+      d.a134_date = isoToDmy(p.adate); d.a134_proc = p.proc || p.adate; d.due134 = r0(got);
+      const r = got && got[0];
+      if (r) {
+        // 134 Curr Arrears − payments after the arrears date ± adjustments after it.
+        d.arr134 = r[11]; d.prev134 = r[10];
+        d.pend_arrears = Math.round((r[11] - a134After(e, p.adate) + a134After(j, p.adate)) * 100) / 100;
+        d.pend_src = '134 PRT'; n134++;
+      } else {
+        // SDN covered by the 134 file but the consumer is not in it: no arrears of Rs 1 or more on the arrears date. A credit (−) balance is kept.
+        d.arr134 = 0; d.prev134 = 0; d.pend_arrears = Math.min(0, led); d.pend_src = '134 PRT (not listed)';
+      }
     }
-    u.payHit = hit; u.adjHit = ahit;
+    u.payHit = hit; u.adjHit = ahit; u.a134Hit = n134; u.a134New = newRows.length;
   }
   window.bdPayApply = payApply;
   dash.onData(payApply);
@@ -2629,6 +2781,163 @@
     } finally { inp.value = ''; }
   }));
 
+
+  // ---------- 134 PRT upload ----------
+  const A134 = ['a134-busy', 'a134-fail', 'a134-pub', 'a134-local', 'a134-pubfail', 'a134-delok'];
+  const a134Show = (id, msg) => A134.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  const a134Refresh = () => { payApply(); dash.setParams({ a134: window.bdA134 ? window.bdA134.id : '' }); };
+  dash.draw('a134info', (el) => {
+    const A = window.bdA134, u = window.bdUpload;
+    fileDelVis();
+    if (!A || !A.parts.length) { el.textContent = 'No 134 PRT yet. Upload it to get the actual arrears (new bills after the month end included). Until then Pending Arrears = Arrears − Total paid ± Adjustment from the ledger.'; return; }
+    payApply();
+    const parts = A.parts.map((p) => {
+      const ok = p.ctrlN == null ? '' : p.ctrlN === p.n && (p.ctrlAmt == null || Math.abs(p.ctrlAmt - p.total) < 1) ? ' ✓ matches report total' : ' ⚠ report total ' + bdFmt.int(p.ctrlN) + ' / ₹' + bdFmt.num(p.ctrlAmt);
+      return (p.cov || (p.sub + ' ' + p.subName)) + ': arrears date ' + isoToDmy(p.adate) + ', ' + bdFmt.int(p.n) + ' consumers, ₹' + bdFmt.num(p.total) + ok
+        + (u ? (p.cov ? (p.added ? ', ' + bdFmt.int(p.added) + ' new (not in ledger) added' : '') : ', not matched with the loaded ledger') : '');
+    });
+    el.textContent = '134 PRT · ' + parts.join(' | ') + '. Pending Arrears for these SDNs = 134 Arrears − 117 payments after the arrears date ± G22 adjustments after it.'
+      + (A.shared ? ' Saved on the server.' : ' This browser only.');
+  });
+  document.querySelectorAll('#a134-file').forEach((inp) => inp.addEventListener('change', async () => {
+    const files = [...(inp.files || [])];
+    if (!files.length) return;
+    a134Show('a134-busy');
+    try {
+      const got = [];
+      for (const f of files) {
+        for (const sh of await a134Sheets(await f.arrayBuffer())) {
+          const p = a134Parse(sh.rows);
+          if (p.n) { p.file = f.name; got.push(p); }
+        }
+      }
+      if (!got.length) throw new Error('no134');
+      // A new file replaces the saved file of the same SDN; files of other SDNs stay.
+      const subs = new Set(got.map((p) => p.sub || p.file));
+      const keep = window.bdA134 ? window.bdA134.parts.filter((p) => !subs.has(p.sub || p.file)) : [];
+      const at = new Date().toISOString();
+      const A = a134Index({ id: 'a134-' + at, at, parts: [...keep, ...got].sort((x, y) => String(x.sub).localeCompare(String(y.sub))) });
+      let shared = false;
+      try { const sb = window.bdSb, path = payOwnPath('a134'); if (sb && sb.url && path) { await sb.put(path, await sb.gzip(a134Pack(A)), 'application/gzip'); shared = true; } }
+      catch (e) { a134Show('a134-pubfail', 'Read, but could not save to the server: ' + String((e && e.message) || e).slice(0, 160)); }
+      if (shared) { window.bdA134 = null; await window.bdA134Reload(); }
+      else { A.shared = false; window.bdA134 = A; a134Refresh(); }
+      if (shared) a134Show('a134-pub', 'Saved on the server: ' + got.map((p) => (p.subName || p.sub) + ' (' + bdFmt.int(p.n) + ' consumers, arrears date ' + isoToDmy(p.adate) + ')').join(', ') + '.');
+      else if (!document.querySelector('#a134-pubfail:not([hidden])')) a134Show('a134-local');
+    } catch (e) {
+      const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
+      a134Show('a134-fail', fileErr ? 'The phone or browser could not open the file. Save it to Downloads or use a computer, then choose it again.'
+        : e && e.message === 'nolib' ? 'The .xls reader could not be loaded. Check the internet connection and try again, or save the file as .xlsx.'
+        : 'No consumers found. Upload the 134 PRT (Arrears as of date) sheet as it comes from e-Urja, with the ledger no. like 03489/00237/7.');
+    } finally { inp.value = ''; }
+  }));
+
+
+  // ---------- Dispute / Cheque return lists (DC Order) ----------
+  // Any Excel / CSV with consumer numbers: the column headed CONSUMER… is used when there is one, otherwise every cell that looks like a
+  // consumer no. (03489/00237/7, or 9–11 digits not starting 6–9, so mobile numbers are skipped). Saved per login like the payment file.
+  window.bdLists = null;
+  PAYF.lists = { div: 'payment/lists.json.gz', own: 'lists.json.gz' };
+  // One sheet with Consumer No, Type (DISPUTE / CHEQUE RETURN) and Remarks. Returns { disp, chq } maps consumer no. -> remark, and rows skipped.
+  function lstRead(sheets) {
+    const disp = new Map(), chq = new Map();
+    let skip = 0;
+    const isNo = (v) => { const s = String(v ?? '').trim(); if (/^\d{5}\s*\/\s*\d{5}\s*\/\s*\d$/.test(s)) return s.replace(/\D/g, ''); const t = s.replace(/\.0+$/, ''); if (/^\d{9,11}$/.test(t) && !(t.length === 10 && /^[6-9]/.test(t))) return t.padStart(11, '0'); return ''; };
+    const sp = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+    const kind = (v) => { const t = String(v ?? '').toUpperCase(); return /DISP/.test(t) ? 'disp' : /CH(E)?Q|CHECK|RETURN/.test(t) ? 'chq' : ''; };
+    for (const sh of sheets) {
+      let col = -1, tc = -1, rc = -1;
+      for (const r of sh.rows) {
+        const row = r || [];
+        if (col < 0) {
+          const h = row.findIndex((x) => /CONSUMER|CONS\.?\s*NO|LEDGER/i.test(String(x ?? '')));
+          if (h >= 0 && !isNo(row[h])) { col = h; tc = row.findIndex((x) => /^\s*(TYPE|LIST|CATEGORY)/i.test(String(x ?? ''))); rc = row.findIndex((x) => /REMARK|REASON|NOTE|DETAIL/i.test(String(x ?? ''))); }
+          continue;
+        }
+        const n = isNo(row[col]) || payNo(row[col]);
+        if (!/^\d{11}$/.test(n) || /^0+$/.test(n)) continue;
+        const k = tc >= 0 ? kind(row[tc]) : '';
+        if (!k) { skip++; continue; }
+        (k === 'disp' ? disp : chq).set(n, rc >= 0 ? sp(row[rc]) : '');
+      }
+    }
+    return { disp, chq, skip };
+  }
+  const lstMap = (a) => new Map((a || []).map((x) => (Array.isArray(x) ? [x[0], x[1] || ''] : [x, ''])));
+  async function lstLoad() {
+    const sb = window.bdSb, path = payOwnPath('lists');
+    if (!sb || !sb.url || !path) return null;
+    try { const r = await sb.get(path); if (!r.ok) return null; const j = JSON.parse(await sb.gunzipText(r)); return { id: 'lst-' + (j.at || Date.now()), at: j.at, disp: lstMap(j.disp), chq: lstMap(j.chq), dispFile: j.dispFile || '', chqFile: j.chqFile || '', shared: true, paths: [path] }; }
+    catch (e) { return null; }
+  }
+  const lstRefresh = () => { if (window.bdUpload) window.bdUpload.dcKey = null; dash.setParams({ lst: window.bdLists ? window.bdLists.id : '' }); dash.draw('lstinfo'); };
+  window.bdListsReload = async () => { if (window.bdLists && !window.bdLists.shared) return; window.bdLists = await lstLoad(); lstRefresh(); };
+  const lstShow = (id, msg) => ['lst-busy', 'lst-ok', 'lst-fail'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  async function lstSave(L) {
+    const at = new Date().toISOString();
+    L.at = at; L.id = 'lst-' + at;
+    const sb = window.bdSb, path = payOwnPath('lists');
+    if (sb && sb.url && path) {
+      await sb.put(path, await sb.gzip(JSON.stringify({ at, disp: [...L.disp], chq: [...L.chq], dispFile: L.dispFile, chqFile: L.chqFile })), 'application/gzip');
+      L.shared = true; L.paths = [path];
+    } else L.shared = false;
+    window.bdLists = L; lstRefresh();
+    return L.shared;
+  }
+  dash.draw('lstinfo', (el) => {
+    const L = window.bdLists;
+    document.querySelectorAll('#lst-del').forEach((b) => { b.hidden = !(L && (L.disp.size || L.chq.size)); });
+    if (!L || (!L.disp.size && !L.chq.size)) { el.textContent = 'No lists yet. Dispute consumers are left out of the DC order (box above); cheque return consumers get the note "Cheque return - don\'t accept cheque".'; return; }
+    el.textContent = (L.dispFile ? L.dispFile + ': ' : '') + 'Dispute ' + bdFmt.int(L.disp.size) + ' consumers · Cheque return ' + bdFmt.int(L.chq.size) + ' consumers' + (L.shared ? '. Saved on the server for this login.' : '. This browser only.');
+  });
+  document.querySelectorAll('#lst-file').forEach((inp) => inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    lstShow('lst-busy');
+    try {
+      let sheets;
+      if (/\.(csv|txt)$/i.test(f.name)) sheets = [{ name: f.name, rows: (await f.text()).split(/\r?\n/).map((l) => l.split(/[,\t|;]/)) }];
+      else sheets = await a134Sheets(await f.arrayBuffer());
+      const got = lstRead(sheets);
+      if (!got.disp.size && !got.chq.size) throw new Error(got.skip ? 'notype' : 'none');
+      // The new file replaces the whole list (both types).
+      const L = { disp: got.disp, chq: got.chq, dispFile: f.name, chqFile: '' };
+      let shared = false;
+      try { shared = await lstSave(L); } catch (e) { L.shared = false; window.bdLists = L; lstRefresh(); }
+      lstShow('lst-ok', 'Dispute ' + bdFmt.int(got.disp.size) + ', Cheque return ' + bdFmt.int(got.chq.size) + ' consumers ' + (shared ? 'saved on the server.' : 'added in this browser only.') + (got.skip ? ' ' + bdFmt.int(got.skip) + ' rows skipped: Type not DISPUTE / CHEQUE RETURN.' : ''));
+    } catch (e) {
+      lstShow('lst-fail', e && e.message === 'notype' ? 'Type column must say DISPUTE or CHEQUE RETURN for each consumer. Use the Sample Excel.' : e && e.message === 'none' ? 'No consumer numbers found. Use the Sample Excel (Consumer No column).' : 'This file could not be read. Use Excel (.xlsx / .xls) or CSV.');
+    } finally { inp.value = ''; }
+  }));
+  // Sample Excel: Consumer No, Consumer Name, SDN, Type, Remarks. When a list is already saved, the sample holds it, so it can be edited and uploaded again.
+  document.querySelectorAll('#lst-sample').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const L = window.bdLists, u = window.bdUpload, by = new Map(((u && u.rows) || []).map((d) => [d.consumer_no, d]));
+      const rows = [];
+      const add = (no, type, rm) => { const d = by.get(no); rows.push({ consumer_no: no, consumer_name: d ? d.consumer_name : '', sdn: d ? d.sdn : '', type, remarks: rm }); };
+      if (L) { for (const [no, rm] of L.disp) add(no, 'DISPUTE', rm); for (const [no, rm] of L.chq) add(no, 'CHEQUE RETURN', rm); }
+      if (!rows.length) {
+        rows.push({ consumer_no: '', consumer_name: 'Write consumer no. in column A (03489002377 or 03489/00237/7). Rows without a consumer no. are skipped.', sdn: '', type: 'DISPUTE', remarks: 'e.g. Court case / bill dispute' });
+        rows.push({ consumer_no: '', consumer_name: 'Type: DISPUTE (left out of DC order) or CHEQUE RETURN (note: don\'t accept cheque).', sdn: '', type: 'CHEQUE RETURN', remarks: 'e.g. Cheque no. 123456 dt 10-12-2026' });
+      }
+      const downloads = await claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      const blob = await makeXlsx(rows, [['consumer_no', 'Consumer No', 't', 0, 16], ['consumer_name', 'Consumer Name', 't', 0, 34], ['sdn', 'SDN', 't', 0, 14], ['type', 'Type', 't', 0, 16], ['remarks', 'Remarks', 't', 0, 40]], 'Dispute Cheque List');
+      await downloads.save({ filename: 'Bodeli_Dispute_Cheque_List.xlsx', data: blob });
+      lstShow('lst-ok', 'Sample downloaded. Fill Consumer No, Type (DISPUTE / CHEQUE RETURN) and Remarks, then upload it here.');
+    } catch (e) { lstShow('lst-fail', 'Download failed or was cancelled.'); } finally { b.disabled = false; }
+  }));
+  document.querySelectorAll('#lst-del').forEach((b) => {
+    let t = null;
+    const reset = () => { b.classList.remove('sure'); b.textContent = 'Delete list'; b.disabled = false; };
+    b.addEventListener('click', async () => {
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to delete'; t = setTimeout(reset, 5000); return; }
+      clearTimeout(t); b.disabled = true;
+      try { await lstSave({ disp: new Map(), chq: new Map(), dispFile: '', chqFile: '' }); lstShow('lst-ok', 'Dispute / Cheque return list deleted.'); } catch (e) { lstShow('lst-fail', 'Delete failed: ' + String((e && e.message) || e).slice(0, 160)); }
+      reset();
+    });
+  });
   // Delete the payment / adjustment file: a shared file is removed from Storage (admin only); a file added only in this
   // browser is just cleared. The button must be pressed twice.
   function fileDelVis() {
@@ -2636,6 +2945,7 @@
     const vis = (f) => visK(f, f === window.bdAdj ? 'adj' : 'pay');
     document.querySelectorAll('#pay-del').forEach((b) => { b.hidden = !vis(window.bdPay); });
     document.querySelectorAll('#adj-del').forEach((b) => { b.hidden = !vis(window.bdAdj); });
+    document.querySelectorAll('#a134-del').forEach((b) => { b.hidden = !visK(window.bdA134, 'a134'); });
   }
   window.bdFileDelVis = fileDelVis;
   const fileDel = (btnId, key, kind, label, show, refresh, okId, failId) => document.querySelectorAll('#' + btnId).forEach((b) => {
@@ -2658,6 +2968,7 @@
   });
   fileDel('pay-del', 'bdPay', 'pay', 'payment', payShow, payRefresh, 'pay-delok', 'pay-pubfail');
   fileDel('adj-del', 'bdAdj', 'adj', 'adjustment', adjShow, adjRefresh, 'adj-delok', 'adj-pubfail');
+  fileDel('a134-del', 'bdA134', 'a134', '134', a134Show, a134Refresh, 'a134-delok', 'a134-pubfail');
 
   // Payment report: every consumer in the payment file, with ledger details. Top search/filters, Billing cycle and column filters apply.
   window.bdPayCols = [
@@ -2756,15 +3067,47 @@
     d.mobile = nos.join(', ');
     return d;
   }
+
+  // CT meter (same rule as the 134 PRT Excel): meter no. characters 2–4 are "SMC", or character 2 is "C" or "L".
+  const dcIsCt = (m) => { const s = String(m ?? '').trim().toUpperCase(); return s.length > 1 && (s.slice(1, 4) === 'SMC' || s[1] === 'C' || s[1] === 'L'); };
+  const isoDays = (a, b) => (Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8)) - Date.UTC(+b.slice(0, 4), +b.slice(4, 6) - 1, +b.slice(6, 8))) / 86400000;
+  const dmyIso = (v) => { const m = String(v || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
+  // NOT LIABLE (same rule as the 134 PRT Excel, old arrears limit 10%): only while fewer than 15 days have passed since the due date
+  // (counted on the 134 processed date, or today without a 134 file), and then when
+  //   month-end arrears = current arrears and the old (previous) arrears are less than 10% of the current arrears, or
+  //   month-end arrears differ but the 117 payments are more than the month-end arrears, or 10% of the current arrears is more than them, or
+  //   month-end arrears are 0 or less (or not known, for a new consumer).
+  // Current / previous arrears come from the 134 file; without it, current = ledger arrears and old = ledger arrears − last bill.
+  function dcNotLiable(d, todayIso) {
+    const due = d.due134 || dmyIso(d.due_date);
+    if (!due) return false;
+    if (isoDays(d.a134_proc || todayIso, due) >= 15) return false;
+    const has = d.arr134 != null && d.pend_src === '134 PRT';
+    const L = has ? +d.arr134 : +d.closing_arrears || 0, K = has ? +d.prev134 || 0 : (+d.closing_arrears || 0) - (+d.bill_amount || 0);
+    const W = d.new134 ? null : +d.closing_arrears || 0;
+    if (W != null && Math.abs(W - L) < 1) return L * 0.1 > K;
+    if (W != null && W > 0) return (+d.lp_total || 0) > W || L * 0.1 > W;
+    return true;
+  }
+  window.bdDcNoNL = true; window.bdDcNoDisp = true; window.bdDcCt = '';
+  const dcOpts = (d) => !(window.bdDcNoNL && d.dc_nl) && !(window.bdDcNoDisp && d.dc_disp) && (window.bdDcCt === 'out' ? !d.dc_ct : window.bdDcCt === 'only' ? d.dc_ct : true);
   function dcPrep() {
     const u = window.bdUpload;
     if (!u) return;
     if (window.bdPayApply) window.bdPayApply();
-    const key = (u.payKey || '') + '|' + dcToday() + '|' + window.bdRmkVer;
+    const L = window.bdLists;
+    const key = (u.payKey || '') + '|' + dcToday() + '|' + window.bdRmkVer + '|' + (L ? L.id : 'none');
     if (u.dcKey === key) return;
     u.dcKey = key;
+    const todayIso = (() => { const t = new Date(); return String(t.getFullYear()) + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'); })();
     for (const d of u.rows) {
       dcMob(d);
+      d.dc_ct = dcIsCt(d.meter_no);
+      d.dc_nl = dcNotLiable(d, todayIso);
+      d.dc_disp = !!(L && L.disp.has(d.consumer_no));
+      d.dc_chq = !!(L && L.chq.has(d.consumer_no));
+      const dr = d.dc_disp ? L.disp.get(d.consumer_no) : '', cr = d.dc_chq ? L.chq.get(d.consumer_no) : '';
+      d.dc_flag = [d.dc_nl ? 'NOT LIABLE' : '', d.dc_disp ? 'DISPUTE' + (dr ? ' - ' + dr : '') : '', d.dc_chq ? "Cheque return - don't accept cheque" + (cr ? ' (' + cr + ')' : '') : '', d.dc_ct ? 'CT METER' : ''].filter(Boolean).join(', ');
       const r = window.bdRmk.get(d.consumer_no);
       d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
@@ -2789,32 +3132,36 @@
     if (!u) return null;
     dcPrep();
     const p = dash.params();
-    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays);
+    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays) + '|' + window.bdDcNoNL + window.bdDcNoDisp + window.bdDcCt;
     if (dcMemo.key === key) return dcMemo.val;
     const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF, noX = window.bdDcNoX, DD = window.bdDcDays;
-    const rows = []; let sP = 0, sA = 0, nNo = 0, nX = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
+    const rows = []; let sP = 0, sA = 0, nNo = 0, nX = 0, nNL = 0, nDisp = 0, nCt = 0, nChq = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
       const pe = dcPend(d);
       if (!dcInSlab(pe, S)) continue;
       if (noX && dcIsX(d)) { nX++; continue; }
+      if (d.dc_nl) nNL++;
+      if (d.dc_disp) nDisp++;
+      if ((window.bdDcNoNL && d.dc_nl) || (window.bdDcNoDisp && d.dc_disp)) continue;
+      if (!dcOpts(d)) continue;
       if (!dcDaysOk(d, DD)) continue;
       if (RF.length && !RF.includes(d.rmk_k)) continue;
       if (at.length && !at.every((t) => t(d))) continue;
       if (d.rmk_k in nR) nR[d.rmk_k]++;
-      rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0);
+      rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0); if (d.dc_ct) nCt++; if (d.dc_chq) nChq++;
       if (d.dc_days == null || d.dc_days > 90) nNo++;
     }
     rows.sort(dcSorts[window.bdDcSort] || dcSorts.cmbr);
-    const val = { rows, sP, sA, nNo, nR, nX, S, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
+    const val = { rows, sP, sA, nNo, nR, nX, nNL, nDisp, nCt, nChq, S, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
     dcMemo = { key, val };
     return val;
   }
   window.bdDcBase = function (skip) {
     dcPrep();
     const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdDFlt(p), skip), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF;
-    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && !(window.bdDcNoX && dcIsX(d)) && dcDaysOk(d, window.bdDcDays) && (!RF.length || RF.includes(d.rmk_k)) && at.every((t) => t(d));
+    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && !(window.bdDcNoX && dcIsX(d)) && dcOpts(d) && dcDaysOk(d, window.bdDcDays) && (!RF.length || RF.includes(d.rmk_k)) && at.every((t) => t(d));
   };
   let dcCycFor = null;
   function dcFillCycles() {
@@ -2848,6 +3195,9 @@
     chip('Average pending', bdFmt.int(n ? c.sP / n : 0), '₹ per consumer', '#0a7a8c');
     chip('No payment in 90 days', bdFmt.int(c.nNo), 'Consumers (or no payment date)', '#c2410c');
     chip('Remarks in list', bdFmt.int(Object.values(c.nR).reduce((a, v) => a + v, 0)), Object.entries(c.nR).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(' · ') || 'No remark yet', '#b45309');
+    chip('NOT LIABLE', bdFmt.int(c.nNL), window.bdDcNoNL ? 'Left out (due date not 15 days old)' : 'In the list (due date not 15 days old)', '#6d28d9');
+    chip('Dispute', bdFmt.int(c.nDisp), !window.bdLists || !window.bdLists.disp.size ? 'Upload the dispute list' : window.bdDcNoDisp ? 'Left out of the DC order' : 'In the list', '#9f1239');
+    chip('CT meter', bdFmt.int(c.nCt), 'In the list' + (c.nChq ? ' · Cheque return ' + bdFmt.int(c.nChq) : ''), '#0f766e');
     chip('Payment file', window.bdPay ? 'Used' : 'Not uploaded', window.bdPay ? 'Latest payment from 117PRT, else ledger' : 'Latest payment from ledger; upload 117PRT in Arrears Details', '#475569');
   });
   dash.draw('dcmsg', (el) => {
@@ -2858,7 +3208,7 @@
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
-  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_c', 'addr2_c', 'village', 'tariff', 'cycle_no', 'meter_reader', 'book_no', 'route_code', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears'];
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_c', 'addr2_c', 'village', 'tariff', 'cycle_no', 'meter_reader', 'book_no', 'route_code', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears', 'dc_flag'];
   dash.draw('dctable', (tb) => {
     tb.replaceChildren();
     const c = dcCompute();
@@ -2902,6 +3252,9 @@
   dash.draw('dcdayssum', (el) => { const D = window.bdDcDays; el.textContent = !D.length ? 'All days' : D.length === 1 ? dcDaysLabel(D[0]).replace(/^./, (x) => x.toUpperCase()) : D.length + ' selected'; });
   document.addEventListener('click', (ev) => document.querySelectorAll('#dc-days[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-nox').forEach((b) => b.addEventListener('change', () => { window.bdDcNoX = b.checked; dcRedraw(); }));
+  document.querySelectorAll('#dc-nonl').forEach((b) => b.addEventListener('change', () => { window.bdDcNoNL = b.checked; dcRedraw(); }));
+  document.querySelectorAll('#dc-nodisp').forEach((b) => b.addEventListener('change', () => { window.bdDcNoDisp = b.checked; dcRedraw(); }));
+  document.querySelectorAll('#dc-ct').forEach((s) => s.addEventListener('change', () => { window.bdDcCt = s.value; dcRedraw(); }));
   document.querySelectorAll('#dc-sort').forEach((s) => s.addEventListener('change', () => { window.bdDcSort = s.value; dcRedraw(); }));
 
   // Excel: the list plus empty columns for the site report.
@@ -2911,7 +3264,7 @@
     ['meter_reader', 'Meter Reader No', 't', 0, 11], ['cmbr', 'Cycle/Meter reader/Book No/Route code', 't', 0, 18], ['meter_no', 'Meter No', 't', 0, 18],
     ['meter_status', 'Meter Status', 't', 0, 10], ['last_reading', 'Last Billed Reading', 't', 0, 12], ['closing_arrears', 'Arrears (Rs)', 'n', 0, 13],
     ['dc_amt', 'Latest Payment Amt (Rs)', 'n', 0, 15], ['dc_date', 'Latest Payment Date', 't', 0, 14], ['dc_src', 'Payment Source', 't', 0, 13], ['dc_days', 'Days Since Payment', 'n', 0, 11],
-    ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['rmk_t', 'Remark Type', 't', 0, 13], ['rmk_text', 'SDN Remarks', 't', 0, 30],
+    ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['dc_flag', 'Notes', 't', 0, 22], ['rmk_t', 'Remark Type', 't', 0, 13], ['rmk_text', 'SDN Remarks', 't', 0, 30],
     ['x_dcdate', 'DC Date', 't', 0, 12], ['x_read', 'Reading at DC', 't', 0, 12], ['x_amt', 'Amount Recovered (Rs)', 't', 0, 14], ['x_rcpt', 'Receipt No', 't', 0, 12], ['x_rem', 'Remarks', 't', 0, 22]
   ];
   const dcShow = (id, msg) => ['dc-busy', 'dc-done', 'dc-cap', 'dc-fail', 'dc-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
@@ -3059,7 +3412,7 @@
       slice.forEach((d, j) => {
         const yb = y - RH;
         cols.forEach(([key, , w, al], i) => {
-          if (al === 'f') { if (d.rmk_text) cell('F1', d.rmk_text, xs[i], w * scale, yb, RH); return; }
+          if (al === 'f') { const t = [d.dc_flag, d.rmk_text].filter(Boolean).join(' | '); if (t) cell('F1', t, xs[i], w * scale, yb, RH); return; }
           cell('F1', key === 'sr' ? k * PER + j + 1 : val(d, key), xs[i], w * scale, yb, RH, al);
         });
         line(M, yb, W - M, yb, 0.75);
@@ -3225,7 +3578,7 @@
   window.bdDcRmkEdit = dcRmkEdit;
 
   // ---------- Issued DC orders, date wise ----------
-  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_dc', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short'];
+  const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_dc', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short', 'dc_flag'];
   const dcHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const dcStamp = () => { const t = new Date(), z = (v) => String(v).padStart(2, '0'); return t.getFullYear() + z(t.getMonth() + 1) + z(t.getDate()) + '-' + z(t.getHours()) + z(t.getMinutes()) + z(t.getSeconds()) + '-' + String(t.getMilliseconds()).padStart(3, '0') + Math.random().toString(36).slice(2, 5); };
   // ---------- Staff the DC order is given to (asked each time a DC order is issued) ----------
