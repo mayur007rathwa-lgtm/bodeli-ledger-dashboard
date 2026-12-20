@@ -241,6 +241,11 @@
   .bd-mlist .tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #dcfce7; color: #166534; }
   .bd-mlist .tag.v { background: #dbeafe; color: #1e40af; }
   .bd-btn.del { color: #b91c1c; border-color: #fca5a5; min-height: 28px; padding: 3px 10px; }
+  .bd-btn.bd-clearall { color: #b45309; border-color: #fcd34d; font-weight: 600; }
+  .bd-dcrpick { margin: 0 0 14px; border: 1px solid var(--color-border-line); border-radius: 10px; overflow: hidden; }
+  .bd-dcrpick h3 { margin: 0; padding: 9px 12px; font-size: 14px; background: var(--bd-zebra); display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .bd-dcrpick .bd-tablewrap { max-height: 60vh; }
+  .bd-dcrpick p { margin: 6px 12px; font-size: 12px; color: var(--color-fg-muted); }
   .bd-btn.del.sure { background: #b91c1c; color: #fff; border-color: #b91c1c; }
   .bd-mlist .wrap { overflow-x: auto; }
   .bd-msel { min-width: 0; max-width: 100%; }
@@ -414,6 +419,14 @@
   .bd-rmkbox label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-fg-muted); }
   .bd-rmkbox select, .bd-rmkbox input, .bd-rmkbox textarea { font: inherit; font-size: 15px; padding: 7px 9px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); color: var(--color-fg); }
   .bd-rmkbox .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .bd-staffwrap { display: flex; flex-direction: column; gap: 10px; }
+  .bd-staffblk { display: flex; flex-direction: column; gap: 10px; }
+  .bd-staffblk.more { border: 1px dashed var(--color-border-line); border-radius: 10px; padding: 10px; background: var(--bd-zebra); }
+  .bd-staffhd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .bd-btn.bd-staffrm { min-height: 26px; padding: 2px 10px; font-size: 12px; color: #b91c1c; border-color: #fca5a5; }
+  .bd-staffaddrow { justify-content: flex-start !important; margin-top: -4px; }
+  .bd-btn.bd-staffadd { min-height: 28px; padding: 3px 12px; font-size: 13px; color: #0b4f9c; border-color: #93c5fd; }
+  .bd-emphint { font-size: 12px; color: #15803d; margin-top: -6px; }
   .bd-sug { position: fixed; z-index: 70; background: var(--bd-card); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 8px; box-shadow: 0 -8px 24px rgba(0,0,0,.2); overflow-y: auto; padding: 4px 0; }
   .bd-sug button { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 9px 12px; border: 0; background: none; color: inherit; cursor: pointer; }
   .bd-sug button:hover, .bd-sug button:focus { background: rgba(37,99,235,.1); }
@@ -522,6 +535,19 @@
   /* Division admin panel (opened from the side menu) */
   .bd-admpanel { position: fixed; inset: 0; background: rgba(10,20,40,.45); z-index: 70; display: flex; justify-content: flex-start; }
   .bd-admpanel[hidden] { display: none; }
+  .bd-setcard { border: 1px solid var(--color-border-line); border-radius: 12px; padding: 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 9px; }
+  .bd-setcard h3 { margin: 0; font-size: 15px; }
+  .bd-setcard .sub { margin: -4px 0 2px; font-size: 12px; color: var(--color-fg-muted); }
+  .bd-setcard input[type=password], .bd-setcard input[type=text] { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); color: var(--color-fg); min-width: 0; }
+  .bd-seteye { font-size: 13px; color: var(--color-fg-muted); display: flex; gap: 6px; align-items: center; }
+  .bd-setmsg { margin: 0; font-size: 13px; color: #b91c1c; }
+  .bd-setmsg.ok { color: #15803d; }
+  .bd-btn.bd-setgo { align-self: flex-start; }
+  .bd-setlist { display: flex; flex-direction: column; gap: 8px; }
+  .bd-setrow { display: flex; flex-direction: column; gap: 4px; padding: 9px 10px; background: var(--bd-zebra); border-radius: 10px; }
+  .bd-setrow .em { font-size: 12px; color: var(--color-fg-muted); }
+  .bd-setrow .in { display: flex; gap: 8px; }
+  .bd-setrow .in input { flex: 1; }
   .bd-admsheet { background: var(--bd-card, #fff); width: min(560px, 100vw); height: 100%; overflow-y: auto; padding: 16px 18px 28px; box-shadow: 4px 0 24px rgba(0,0,0,.25); }
   .bd-admhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 18px; }
   .bd-admsheet #sb-admin { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 10px; border: 0; padding: 0; margin: 0; width: 100%; }
@@ -557,6 +583,7 @@
       <button type="button" class="bd-nav-i" data-go="dc"><span class="ic" aria-hidden="true">✂️</span>DC Order</button>
       <button type="button" class="bd-nav-i" data-go="dcr"><span class="ic" aria-hidden="true">📋</span>DC Report</button>
       <button type="button" class="bd-nav-i" data-go="admin" id="nav-admin" hidden><span class="ic" aria-hidden="true">⚙️</span>Division admin</button>
+      <button type="button" class="bd-nav-i" data-go="settings" id="nav-set" hidden><span class="ic" aria-hidden="true">🔐</span>Settings</button>
     </div>
     <div class="bd-nav-foot">
       <button type="button" class="bd-nav-out" id="nav-out">⎋ Logout</button>
@@ -579,6 +606,12 @@
         <button type="button" class="bd-btn" id="adm-conv-btn">Make SDN files now (one time)</button> <span id="adm-conv-msg"></span></div>
       <div class="bd-mlist" id="adm-list"></div>
     </div>
+    </div>
+  </div>
+  <div class="bd-admpanel" id="set-panel" hidden>
+    <div class="bd-admsheet bd-setsheet" role="dialog" aria-label="Settings">
+      <div class="bd-admhead"><b>🔐 Settings</b><button type="button" class="bd-btn" id="set-close">Close</button></div>
+      <div id="set-body"></div>
     </div>
   </div>
   <header class="bd-head" id="top">
@@ -923,6 +956,7 @@
         </label>
         <button type="button" id="dc-pdf" class="bd-btn">DC Order PDF</button>
         <button type="button" id="dc-xlsx" class="bd-btn">DC Order Excel</button>
+        <button type="button" id="dc-clear" class="bd-btn bd-clearall">✖ Clear filters</button>
         <button type="button" id="dc-hf-clear" class="bd-btn">Clear column filters</button>
         <span class="bd-status" id="dc-busy" hidden>Preparing file…</span>
         <span class="bd-status" id="dc-done" hidden>File is ready.</span>
@@ -1426,6 +1460,7 @@
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     qs('nav-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
+    qs('nav-set').forEach((e) => { e.hidden = !on; });
     if (window.bdFileDelVis) window.bdFileDelVis();
     qs('up-local').forEach((e) => { e.hidden = !!SB.url && window.bdDriveState !== 'fail' && window.bdDriveState !== 'none'; });
   }
@@ -1894,6 +1929,77 @@
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
     await loadDrive(); redrawAll();
   }));
+  // ---------- Settings (side menu): change my password; Division admin also sets each office login's password ----------
+  // Admin reset needs the function bd_admin_set_password (supabase/settings.sql, run once in the SQL Editor).
+  async function sbChangeMyPass(cur, next) {
+    const email = (sbSession && sbSession.email) || '';
+    if (!email) throw new Error('Login again, then change the password.');
+    try { await sbAuth({ email, password: cur }, 'password'); } catch (e) { throw new Error('Current password is wrong.'); }
+    const r = await fetch(SB.url + '/auth/v1/user', { method: 'PUT', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ password: next }) });
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) { j = {}; } const m = j.msg || j.message || j.error_description || ''; throw new Error(/different/i.test(m) ? 'New password must be different from the old one.' : /weak|short|least/i.test(m) ? 'Password is too weak: use at least 6 characters.' : m || ('Server error ' + r.status)); }
+  }
+  async function sbAdminSetPass(email, pass) {
+    const r = await fetch(SB.url + '/rest/v1/rpc/bd_admin_set_password', { method: 'POST', headers: await sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ p_email: email, p_password: pass }) });
+    if (r.ok) return;
+    let j = {}; try { j = await r.json(); } catch (e) { j = {}; }
+    if (r.status === 404 || j.code === 'PGRST202') throw new Error('One-time setup needed: run supabase/settings.sql in Supabase SQL Editor.');
+    throw new Error(j.message || ('Server error ' + r.status));
+  }
+  function setDraw() {
+    const body = document.getElementById('set-body');
+    if (!body) return;
+    const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+    const pw = (ph, ac) => mk('input', { type: 'password', placeholder: ph, autocomplete: ac, maxLength: 72 });
+    const eye = (inps) => { const b = mk('label', { className: 'bd-seteye' }); const c = mk('input', { type: 'checkbox' }); c.addEventListener('change', () => inps.forEach((i) => { i.type = c.checked ? 'text' : 'password'; })); b.append(c, ' Show password'); return b; };
+    const msg = () => mk('p', { className: 'bd-setmsg', hidden: true });
+    const say = (el, t, ok) => { el.hidden = !t; el.textContent = t || ''; el.classList.toggle('ok', !!ok); };
+    body.replaceChildren();
+    const who = String(window.bdEmail || '');
+    const lab = (document.querySelector('#gate-office option[value="' + who.replace(/"/g, '') + '"]') || {}).textContent || who;
+    // 1) My password
+    const cur = pw('Current password', 'current-password'), nw = pw('New password (at least 6 characters)', 'new-password'), cf = pw('New password again', 'new-password');
+    const m1 = msg(), save = mk('button', { type: 'button', className: 'bd-btn bd-setgo', textContent: 'Change password' });
+    save.addEventListener('click', async () => {
+      if (!cur.value) return say(m1, 'Enter the current password.');
+      if (nw.value.length < 6) return say(m1, 'New password needs at least 6 characters.');
+      if (nw.value !== cf.value) return say(m1, 'The two new passwords are not the same.');
+      save.disabled = true; save.textContent = 'Saving…'; say(m1, '');
+      try { await sbChangeMyPass(cur.value, nw.value); cur.value = nw.value = cf.value = ''; say(m1, '✓ Password changed. Use the new password from the next login.', true); }
+      catch (e) { say(m1, e.message || String(e)); }
+      finally { save.disabled = false; save.textContent = 'Change password'; }
+    });
+    body.append(mk('section', { className: 'bd-setcard' }, [mk('h3', { textContent: 'Change my password' }), mk('p', { className: 'sub', textContent: 'Login: ' + lab + (lab !== who ? ' (' + who + ')' : '') }),
+      cur, nw, cf, eye([cur, nw, cf]), m1, save]));
+    // 2) Division admin: each office login
+    if (window.bdIsAdmin) {
+      const list = mk('div', { className: 'bd-setlist' });
+      [...document.querySelectorAll('#gate-office option')].filter((o) => o.value.toLowerCase() !== who.toLowerCase()).forEach((o) => {
+        const inp = pw('New password', 'new-password'), m = msg();
+        const go = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Set password' });
+        go.addEventListener('click', async () => {
+          if (inp.value.length < 6) return say(m, 'At least 6 characters.');
+          if (go.dataset.sure !== '1') { go.dataset.sure = '1'; go.textContent = 'Press again to confirm'; setTimeout(() => { if (go.isConnected && go.dataset.sure === '1') { go.dataset.sure = ''; go.textContent = 'Set password'; } }, 5000); return; }
+          go.dataset.sure = ''; go.disabled = true; go.textContent = 'Saving…'; say(m, '');
+          try { await sbAdminSetPass(o.value, inp.value); say(m, '✓ New password set for ' + o.textContent.trim() + ': ' + inp.value + ' (tell it to the SDN).', true); inp.value = ''; }
+          catch (e) { say(m, e.message || String(e)); }
+          finally { go.disabled = false; go.textContent = 'Set password'; }
+        });
+        list.append(mk('div', { className: 'bd-setrow' }, [mk('b', { textContent: o.textContent.trim() }), mk('span', { className: 'em', textContent: o.value }), mk('div', { className: 'in' }, [inp, go]), m]));
+      });
+      const all = [...list.querySelectorAll('input[type=password]')];
+      body.append(mk('section', { className: 'bd-setcard' }, [mk('h3', { textContent: 'SDN login passwords (Division admin)' }),
+        mk('p', { className: 'sub', textContent: 'Reset or change the password of any office login. Type the new password and press Set password twice. The SDN can change it again from its own Settings.' }), eye(all), list]));
+    }
+  }
+  window.bdSetOpen = () => { const p = document.getElementById('set-panel'); if (!p) return; setDraw(); p.hidden = false; document.body.style.overflow = 'hidden'; };
+  (() => {
+    const p = document.getElementById('set-panel');
+    if (!p) return;
+    const close = () => { p.hidden = true; document.body.style.overflow = ''; const b = document.getElementById('set-body'); if (b) b.replaceChildren(); };
+    document.getElementById('set-close').addEventListener('click', close);
+    p.addEventListener('click', (ev) => { if (ev.target === p) close(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !p.hidden) close(); });
+  })();
   const ADM = ['adm-busy', 'adm-done', 'adm-fail'];
   qs('adm-file').forEach((inp) => inp.addEventListener('change', async () => {
     const files = [...(inp.files || [])];
@@ -3090,7 +3196,23 @@
     return true;
   }
   window.bdDcNoNL = true; window.bdDcNoDisp = true; window.bdDcCt = '';
-  const dcOpts = (d) => !(window.bdDcNoNL && d.dc_nl) && !(window.bdDcNoDisp && d.dc_disp) && (window.bdDcCt === 'out' ? !d.dc_ct : window.bdDcCt === 'only' ? d.dc_ct : true);
+  const dcCtOk = (d) => (window.bdDcCt === 'out' ? !d.dc_ct : window.bdDcCt === 'only' ? d.dc_ct : true);
+  // DC Order card picked (press a card = only those consumers in the list and the DC order; press it again = full list).
+  window.bdDcCard = '';
+  const dcNoPay = (d) => d.dc_days == null || d.dc_days > 90;
+  function dcCardOk(d) {
+    const exNL = window.bdDcNoNL && d.dc_nl, exD = window.bdDcNoDisp && d.dc_disp;
+    switch (window.bdDcCard) {
+      case 'nl': return d.dc_nl && !exD;
+      case 'disp': return d.dc_disp && !exNL;
+      case 'nopay': return !exNL && !exD && dcNoPay(d);
+      case 'rmk': return !exNL && !exD && d.rmk_k !== 'none';
+      case 'ct': return !exNL && !exD && d.dc_ct;
+      case 'chq': return !exNL && !exD && d.dc_chq;
+      default: return !exNL && !exD;
+    }
+  }
+  const dcOpts = (d) => dcCtOk(d) && dcCardOk(d);
   function dcPrep() {
     const u = window.bdUpload;
     if (!u) return;
@@ -3132,29 +3254,34 @@
     if (!u) return null;
     dcPrep();
     const p = dash.params();
-    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays) + '|' + window.bdDcNoNL + window.bdDcNoDisp + window.bdDcCt;
+    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays) + '|' + window.bdDcNoNL + window.bdDcNoDisp + window.bdDcCt + '|' + window.bdDcCard;
     if (dcMemo.key === key) return dcMemo.val;
     const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF, noX = window.bdDcNoX, DD = window.bdDcDays;
-    const rows = []; let sP = 0, sA = 0, nNo = 0, nX = 0, nNL = 0, nDisp = 0, nCt = 0, nChq = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
+    // Cards count the full list (bN, bP …); rows = the list after the card picked.
+    const rows = []; let sP = 0, sA = 0, bN = 0, bP = 0, nNo = 0, nX = 0, nNL = 0, nDisp = 0, nCt = 0, nChq = 0, nRm = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
       const pe = dcPend(d);
       if (!dcInSlab(pe, S)) continue;
       if (noX && dcIsX(d)) { nX++; continue; }
-      if (d.dc_nl) nNL++;
-      if (d.dc_disp) nDisp++;
-      if ((window.bdDcNoNL && d.dc_nl) || (window.bdDcNoDisp && d.dc_disp)) continue;
-      if (!dcOpts(d)) continue;
+      if (!dcCtOk(d)) continue;
       if (!dcDaysOk(d, DD)) continue;
       if (RF.length && !RF.includes(d.rmk_k)) continue;
       if (at.length && !at.every((t) => t(d))) continue;
-      if (d.rmk_k in nR) nR[d.rmk_k]++;
-      rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0); if (d.dc_ct) nCt++; if (d.dc_chq) nChq++;
-      if (d.dc_days == null || d.dc_days > 90) nNo++;
+      if (d.dc_nl) nNL++;
+      if (d.dc_disp) nDisp++;
+      if (!(window.bdDcNoNL && d.dc_nl) && !(window.bdDcNoDisp && d.dc_disp)) {
+        bN++; bP += pe;
+        if (d.rmk_k in nR) { nR[d.rmk_k]++; nRm++; }
+        if (d.dc_ct) nCt++; if (d.dc_chq) nChq++;
+        if (dcNoPay(d)) nNo++;
+      }
+      if (!dcCardOk(d)) continue;
+      rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0);
     }
     rows.sort(dcSorts[window.bdDcSort] || dcSorts.cmbr);
-    const val = { rows, sP, sA, nNo, nR, nX, nNL, nDisp, nCt, nChq, S, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
+    const val = { rows, sP, sA, bN, bP, nNo, nR, nRm, nX, nNL, nDisp, nCt, nChq, S, card: window.bdDcCard, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
     dcMemo = { key, val };
     return val;
   }
@@ -3184,27 +3311,39 @@
     dcFillCycles();
     const c = dcCompute();
     if (!c) return;
-    const chip = (k, v, u, color) => {
-      const d = document.createElement('div'); d.className = 'bd-archip'; d.style.setProperty('--ac', color);
+    // mode: '' = full list (the 3 total cards), a key = only those consumers; null = not a list card.
+    const chip = (k, v, u, color, mode) => {
+      const on = mode && window.bdDcCard === mode;
+      const d = document.createElement(mode == null ? 'div' : 'button'); d.className = 'bd-archip' + (on ? ' on' : ''); d.style.setProperty('--ac', color);
       [['k', k], ['v', v], ['u', u]].forEach(([cl, t]) => { const s = document.createElement('span'); s.className = cl; s.textContent = t; d.append(s); });
+      if (mode != null) {
+        d.type = 'button'; d.setAttribute('aria-pressed', on ? 'true' : 'false');
+        d.title = on ? 'Press again to clear and show the full list' : mode ? 'Show only these consumers in the list' : 'Show the full list';
+        d.addEventListener('click', () => {
+          window.bdDcCard = !mode || on ? '' : mode; dcRedraw();
+          const l = document.getElementById('dc-list'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
       el.append(d);
     };
-    const n = c.rows.length, sl = c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : '';
-    chip('Consumers for DC', bdFmt.int(n), c.slab ? 'Pending arrears ' + c.slab.replace(/Rs /g, '₹') : 'Pending arrears above ₹0', '#b91c1c');
-    chip('Pending arrears', bdFmt.lakh(c.sP / 1e5), '₹ Lakh to recover', '#7f1d1d');
-    chip('Average pending', bdFmt.int(n ? c.sP / n : 0), '₹ per consumer', '#0a7a8c');
-    chip('No payment in 90 days', bdFmt.int(c.nNo), 'Consumers (or no payment date)', '#c2410c');
-    chip('Remarks in list', bdFmt.int(Object.values(c.nR).reduce((a, v) => a + v, 0)), Object.entries(c.nR).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(' · ') || 'No remark yet', '#b45309');
-    chip('NOT LIABLE', bdFmt.int(c.nNL), window.bdDcNoNL ? 'Left out (due date not 15 days old)' : 'In the list (due date not 15 days old)', '#6d28d9');
-    chip('Dispute', bdFmt.int(c.nDisp), !window.bdLists || !window.bdLists.disp.size ? 'Upload the dispute list' : window.bdDcNoDisp ? 'Left out of the DC order' : 'In the list', '#9f1239');
-    chip('CT meter', bdFmt.int(c.nCt), 'In the list' + (c.nChq ? ' · Cheque return ' + bdFmt.int(c.nChq) : ''), '#0f766e');
+    const n = c.bN;
+    chip('Consumers for DC', bdFmt.int(n), c.slab ? 'Pending arrears ' + c.slab.replace(/Rs /g, '₹') : 'Pending arrears above ₹0', '#b91c1c', '');
+    chip('Pending arrears', bdFmt.lakh(c.bP / 1e5), '₹ Lakh to recover', '#7f1d1d', '');
+    chip('Average pending', bdFmt.int(n ? c.bP / n : 0), '₹ per consumer', '#0a7a8c', '');
+    chip('No payment in 90 days', bdFmt.int(c.nNo), 'Consumers (or no payment date)', '#c2410c', 'nopay');
+    chip('Remarks in list', bdFmt.int(c.nRm), Object.entries(c.nR).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(' · ') || 'No remark yet', '#b45309', 'rmk');
+    chip('NOT LIABLE', bdFmt.int(c.nNL), window.bdDcNoNL ? 'Left out (due date not 15 days old)' : 'In the list (due date not 15 days old)', '#6d28d9', 'nl');
+    chip('Dispute', bdFmt.int(c.nDisp), !window.bdLists || !window.bdLists.disp.size ? 'Upload the dispute list' : window.bdDcNoDisp ? 'Left out of the DC order' : 'In the list', '#9f1239', 'disp');
+    chip('CT meter', bdFmt.int(c.nCt), 'In the list', '#0f766e', 'ct');
+    if (c.nChq) chip('Cheque return', bdFmt.int(c.nChq), "Don't accept cheque", '#0369a1', 'chq');
     chip('Payment file', window.bdPay ? 'Used' : 'Not uploaded', window.bdPay ? 'Latest payment from 117PRT, else ledger' : 'Latest payment from ledger; upload 117PRT in Arrears Details', '#475569');
   });
   dash.draw('dcmsg', (el) => {
     const c = dcCompute();
     if (!c) { el.textContent = 'The DC order list shows here once the master file is loaded.'; return; }
     const n = c.rows.length;
-    el.textContent = 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + (window.bdDcDays.length ? ', days since payment: ' + window.bdDcDays.map(dcDaysLabel).join(' + ') : '') + (c.nX ? ', ' + bdFmt.int(c.nX) + ' with meter status X left out' : '') + '. '
+    const CARD = { nopay: 'only no payment in 90 days', rmk: 'only consumers with a remark', nl: 'only NOT LIABLE', disp: 'only Dispute', ct: 'only CT meter', chq: 'only Cheque return' };
+    el.textContent = (c.card ? 'Card picked: ' + CARD[c.card] + ' (press the card again for the full list). ' : '') + 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + (window.bdDcDays.length ? ', days since payment: ' + window.bdDcDays.map(dcDaysLabel).join(' + ') : '') + (c.nX ? ', ' + bdFmt.int(c.nX) + ' with meter status X left out' : '') + '. '
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
@@ -3240,6 +3379,22 @@
   dash.draw('dcslabsum', (el) => { const S = window.bdDcSlab; el.textContent = !S.length ? 'All with pending arrears' : S.length === 1 ? dcSlabOne(S[0]).replace('Rs ', '₹') : S.length + ' slabs selected'; });
   document.addEventListener('click', (ev) => document.querySelectorAll('#dc-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ dflt: '' }); }));
+  // Clear filters: every DC Order filter back to its start value (slab, days, remarks, order, count, leave-out boxes, CT, skip, card, column filters).
+  document.querySelectorAll('#dc-clear').forEach((b) => b.addEventListener('click', () => {
+    ['#dc-slab', '#dc-days', '#dc-rmkf'].forEach((sel) => document.querySelectorAll(sel).forEach((box) => {
+      box.querySelectorAll('label:not(.all) input').forEach((c) => { c.checked = false; });
+      const all = box.querySelector('label.all input'); if (all) all.checked = true;
+      box.open = false;
+    }));
+    window.bdDcSlab = []; window.bdDcDays = []; window.bdRmkF = []; window.bdDcSort = 'cmbr'; window.bdDcCt = ''; window.bdDcCard = '';
+    window.bdDcNoX = true; window.bdDcNoNL = true; window.bdDcNoDisp = true;
+    const set = (id, v) => document.querySelectorAll('#' + id).forEach((e) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; });
+    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-nox', true); set('dc-nonl', true); set('dc-nodisp', true); set('dc-ct', ''); set('dc-skip', '0');
+    dcShow('');
+    window.bdPop = null;
+    if (dash.params().dflt) dash.setParams({ dflt: '' });
+    dcRedraw();
+  }));
   document.querySelectorAll('#dc-cycle').forEach((s) => s.addEventListener('change', () => { window.bdDcCycle = s.value; dcRedraw(); }));
   document.querySelectorAll('#dc-days').forEach((box) => box.addEventListener('change', (ev) => {
     const all = box.querySelector('label.all input'), each = [...box.querySelectorAll('label:not(.all) input')];
@@ -3401,7 +3556,7 @@
       text('F2', 9, owX, top - 31, 'Outward No: ' + ((c.staff && c.staff.outNo) || '____________________'));
       text('F2', 9, owX, top - 45, 'Date: ' + ((c.staff && c.staff.outDate) || '__________________________'));
       center('F2', 9, top - 44, slabLine);
-      if (c.staff) text('F2', 7.5, M, top - 56, fit('DC order issued to:  ' + c.staff.team + '   |   ' + c.staff.name + (c.staff.emp ? ' (Emp No ' + c.staff.emp + ')' : '') + ', ' + c.staff.desig + '   |   Mobile ' + c.staff.mob + (c.staff.dcDate ? '   |   DC Date ' + c.staff.dcDate : '') + '   |   Issued ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
+      if (c.staff) text('F2', 7.5, M, top - 56, fit('DC order issued to:  ' + c.staff.team + '   |   ' + bdStaffAll(c.staff).map((x) => x.name + (x.emp ? ' (Emp No ' + x.emp + ')' : '') + ', ' + x.desig + (x.mob ? ', Mo ' + x.mob : '')).join('; ') + (c.staff.dcDate ? '   |   DC Date ' + c.staff.dcDate : '') + '   |   Issued ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
       const fx = xs[cols.length - 1];
       ops.push(`0.87 0.92 0.97 rg ${M} ${(tTop - hH).toFixed(1)} ${(fx - M).toFixed(1)} ${hH} re f 0 g`);
       ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(tTop - hH).toFixed(1)} ${(W - M - fx).toFixed(1)} ${hH} re f 0 g`);
@@ -3424,7 +3579,7 @@
         text('F2', 7.5, M, y - 10, 'Total ' + g + ': ' + bdFmt.int(list.length) + ' consumers  |  Pending arrears Rs ' + bdFmt.int(tot));
       }
       const fy = M + 4;
-      text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + c.staff.name + ' (' + c.staff.desig + (c.staff.emp ? ', Emp No ' + c.staff.emp : '') + ')  Sign: __________', 270, 7.5) : 'Lineman / Helper: ____________________');
+      text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + bdStaffAll(c.staff).map((x) => x.name).join(', ') + '  Sign: __________', 270, 7.5) : 'Lineman / Staff: ____________________');
       text('F1', 7.5, M + 300, fy, 'Junior Engineer: ____________________');
       text('F1', 7.5, M + 540, fy, 'Deputy Engineer: ____________________');
       const pgT = `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`;
@@ -3582,19 +3737,35 @@
   const dcHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const dcStamp = () => { const t = new Date(), z = (v) => String(v).padStart(2, '0'); return t.getFullYear() + z(t.getMonth() + 1) + z(t.getDate()) + '-' + z(t.getHours()) + z(t.getMinutes()) + z(t.getSeconds()) + '-' + String(t.getMilliseconds()).padStart(3, '0') + Math.random().toString(36).slice(2, 5); };
   // ---------- Staff the DC order is given to (asked each time a DC order is issued) ----------
-  const DESIGS = ['Lineman', 'Assistant Lineman', 'Helper', 'Vidyut Sahayak', 'Electrical Assistant', 'Line Inspector', 'Junior Engineer', 'Deputy Engineer', 'Contract Staff'];
+  const DESIGS = ['Lineman', 'Assistant Lineman', 'Vidyut Sahayak', 'Electrical Assistant', 'Junior Assistant', 'Senior Assistant', 'DySa', 'Line Inspector', 'Junior Engineer', 'Deputy Engineer', 'Contract Staff'];
+  const TEAMS = Array.from({ length: 15 }, (_, i) => 'Team-' + String(i + 1).padStart(2, '0'));
+  // Every staff of a DC order: the main staff, then the ones added with "+ Add staff" (staff.more).
+  const staffAll = (st) => (st ? [st, ...(Array.isArray(st.more) ? st.more : [])] : []).filter((x) => x && x.name);
+  window.bdStaffAll = staffAll;
+  const staffOne = (x) => x.name + (x.emp ? ' (Emp No ' + x.emp + ')' : '') + (x.desig ? ', ' + x.desig : '') + (x.mob ? ', Mo ' + x.mob : '');
+  // Emp. No -> Name, Designation, Mobile: from this browser's saved list and from all issued DC orders (newest wins).
+  function empBook() {
+    const m = new Map();
+    const add = (x) => { const k = String((x && x.emp) || '').trim().toUpperCase(); if (k && x.name && !m.has(k)) m.set(k, { name: x.name, desig: x.desig || '', mob: x.mob || '' }); };
+    Object.entries(lsGet('bd-dc-emps') || {}).forEach(([k, v]) => add(Object.assign({ emp: k }, v)));
+    [...(window.bdDcOrders || []), ...(window.bdDcrOrders || [])].forEach((o) => staffAll(o.staff).forEach(add));
+    return m;
+  }
+  function empSave(list) {
+    const b = lsGet('bd-dc-emps') || {};
+    list.forEach((x) => { const k = String(x.emp || '').trim().toUpperCase(); if (k && x.name) { delete b[k]; b[k] = { name: x.name, desig: x.desig || '', mob: x.mob || '' }; } });
+    const keys = Object.keys(b); keys.slice(0, Math.max(0, keys.length - 300)).forEach((k) => delete b[k]);
+    lsSet('bd-dc-emps', b);
+  }
   function dcAskStaff(c) {
     return new Promise((resolve) => {
       const last = lsGet('bd-dc-staff') || {};
-      const teams = [...new Set([...(window.bdDcOrders || []).map((o) => o.staff && o.staff.team).filter(Boolean), ...(last.teams || [])])].slice(0, 30);
+      const teams = [...new Set([...TEAMS, ...(window.bdDcOrders || []).map((o) => o.staff && o.staff.team).filter(Boolean), ...(last.teams || [])])].slice(0, 45);
+      const book = empBook();
       const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
-      const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox' });
+      const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-staffbox' });
       box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Issue DC order');
-      const team = mk('input', { type: 'text', value: last.team || '', placeholder: 'e.g. Gang 1 / Team Bodeli Town', maxLength: 60, autocomplete: 'off' });
-      const name = mk('input', { type: 'text', value: last.name || '', placeholder: 'Staff name', maxLength: 60, autocomplete: 'name' });
-      const desig = mk('input', { type: 'text', value: last.desig || '', placeholder: 'Pick or type', maxLength: 40, autocomplete: 'off' });
-      const mob = mk('input', { type: 'tel', value: last.mob || '', placeholder: '10 digit mobile number', maxLength: 10, inputMode: 'numeric', autocomplete: 'tel' });
-      const emp = mk('input', { type: 'text', value: last.emp || '', placeholder: 'Optional', maxLength: 20 });
+      const team = mk('input', { type: 'text', value: last.team || '', placeholder: 'Pick Team-01 to Team-15 or type', maxLength: 60, autocomplete: 'off' });
       const outNo = mk('input', { type: 'text', value: '', placeholder: 'Optional (blank = write by hand)', maxLength: 30 });
       const isoToday = (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
       const outDate = mk('input', { type: 'date', value: '' });
@@ -3621,14 +3792,50 @@
         bg.append(sug);
         sug.style.top = Math.max(4, r.top - sug.offsetHeight - 4) + 'px';
       };
-      [[team, teams], [desig, DESIGS]].forEach(([inp, all]) => {
+      const pick = (inp, all) => {
         inp.addEventListener('focus', () => sugOpen(inp, all));
         inp.addEventListener('click', () => { if (!sug) sugOpen(inp, all); });
         inp.addEventListener('input', () => sugOpen(inp, all));
         inp.addEventListener('blur', () => setTimeout(sugClose, 150));
-      });
+      };
+      pick(team, teams);
       bg.addEventListener('scroll', sugClose);
+      box.addEventListener('scroll', sugClose);
       const L = (t, inp) => mk('label', {}, [t, inp]);
+      // One staff block: Emp. No (Enter = fill the rest from a saved Emp. No), Name, Designation, WhatsApp mobile.
+      const blocks = [];
+      const staffBlock = (init, main) => {
+        const emp = mk('input', { type: 'text', value: init.emp || '', placeholder: main ? 'Type Emp. No and press Enter to fill details' : 'Emp. No + Enter', maxLength: 20, enterKeyHint: 'next', autocomplete: 'off' });
+        const name = mk('input', { type: 'text', value: init.name || '', placeholder: 'Staff name', maxLength: 60, autocomplete: 'off' });
+        const desig = mk('input', { type: 'text', value: init.desig || '', placeholder: 'Pick or type', maxLength: 40, autocomplete: 'off' });
+        const mob = mk('input', { type: 'tel', value: init.mob || '', placeholder: '10 digit WhatsApp Mo. No.', maxLength: 10, inputMode: 'numeric', autocomplete: 'off' });
+        const hint = mk('span', { className: 'bd-emphint', hidden: true });
+        const fill = (force) => {
+          const k = emp.value.trim().toUpperCase(), x = k && book.get(k);
+          if (!x) { hint.hidden = !k || !force; hint.textContent = 'New Emp. No: enter the details once, they are saved for next time.'; return false; }
+          name.value = x.name; desig.value = x.desig; mob.value = x.mob;
+          hint.hidden = false; hint.textContent = '✓ Details filled from saved Emp. No ' + k;
+          return true;
+        };
+        emp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (fill(true)) mob.focus(); else name.focus(); } });
+        emp.addEventListener('change', () => fill(false));
+        pick(desig, DESIGS);
+        const el = mk('div', { className: 'bd-staffblk' + (main ? '' : ' more') });
+        const b = { el, main, get: () => ({ name: name.value.trim(), emp: emp.value.trim(), desig: desig.value.trim(), mob: mob.value.replace(/\D/g, '') }), focus: () => emp.focus() };
+        if (!main) {
+          const rm = mk('button', { type: 'button', className: 'bd-btn bd-staffrm', textContent: '✖ Remove' });
+          rm.addEventListener('click', () => { el.remove(); blocks.splice(blocks.indexOf(b), 1); });
+          el.append(mk('div', { className: 'bd-staffhd' }, [mk('b', { textContent: 'Staff ' + (blocks.length + 1) }), rm]));
+        }
+        el.append(L('Emp. No', emp), hint, L('Staff name', name), L('Designation', desig), L(main ? 'WhatsApp Mo. No.' : 'WhatsApp Mo. No. (optional)', mob));
+        blocks.push(b);
+        return b;
+      };
+      const staffWrap = mk('div', { className: 'bd-staffwrap' });
+      staffWrap.append(staffBlock(last, true).el);
+      (Array.isArray(last.more) ? last.more : []).forEach((x) => staffWrap.append(staffBlock(x, false).el));
+      const addBtn = mk('button', { type: 'button', className: 'bd-btn bd-staffadd', textContent: '＋ Add staff' });
+      addBtn.addEventListener('click', () => { if (blocks.length >= 10) return; const b = staffBlock({}, false); staffWrap.append(b.el); b.focus(); });
       const bad = mk('p', { className: 'bad', hidden: true });
       const done = (v) => { sugClose(); bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
       const esc = (ev) => { if (ev.key === 'Escape') done(null); };
@@ -3637,16 +3844,26 @@
       const no = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
       no.addEventListener('click', () => done(null));
       go.addEventListener('click', () => {
-        const v = { team: team.value.trim(), name: name.value.trim(), desig: desig.value.trim(), mob: mob.value.replace(/\D/g, ''), emp: emp.value.trim(), outNo: outNo.value.trim(), outDate: outDate.value ? dmyOfIso(outDate.value) : '', dcDate: dcDate.value ? dmyOfIso(dcDate.value) : '' };
-        if (!v.team) { bad.textContent = 'Enter the team / gang name.'; bad.hidden = false; return; }
-        if (!v.name) { bad.textContent = 'Enter the staff name.'; bad.hidden = false; return; }
-        if (!v.desig) { bad.textContent = 'Enter the designation.'; bad.hidden = false; return; }
-        if (!/^[6-9]\d{9}$/.test(v.mob)) { bad.textContent = 'Enter a 10 digit mobile number.'; bad.hidden = false; return; }
+        const all = blocks.map((b) => b.get()), main = all[0], more = all.slice(1).filter((x) => x.name || x.emp || x.desig || x.mob);
+        const v = Object.assign({ team: team.value.trim() }, main, { outNo: outNo.value.trim(), outDate: outDate.value ? dmyOfIso(outDate.value) : '', dcDate: dcDate.value ? dmyOfIso(dcDate.value) : '' });
+        const fail = (m) => { bad.textContent = m; bad.hidden = false; };
+        if (!v.team) return fail('Enter the team name.');
+        if (!v.name) return fail('Enter the staff name.');
+        if (!v.desig) return fail('Enter the designation.');
+        if (!/^[6-9]\d{9}$/.test(v.mob)) return fail('Enter a 10 digit WhatsApp mobile number.');
+        for (let i = 0; i < more.length; i++) {
+          const x = more[i];
+          if (!x.name) return fail('Staff ' + (i + 2) + ': enter the staff name (or remove it).');
+          if (!x.desig) return fail('Staff ' + (i + 2) + ': enter the designation.');
+          if (x.mob && !/^[6-9]\d{9}$/.test(x.mob)) return fail('Staff ' + (i + 2) + ': enter a 10 digit WhatsApp mobile number, or leave it blank.');
+        }
+        if (more.length) v.more = more;
+        empSave([main, ...more]);
         lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', outDate: '', dcDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
         done(v);
       });
       box.append(mk('h3', { textContent: 'Issue DC order' }), mk('p', { className: 'who', textContent: bdFmt.int(c.rows.length) + ' consumers · Pending ₹' + bdFmt.int(c.sP) + ' · ' + dcToday() }),
-        L('Team / Gang', team), L('Staff name', name), L('Emp. No', emp), L('Designation', desig), L('Mobile no.', mob), L('Outward No.', outNo), L('Outward Date', outDate), L('DC Date', dcDate), bad, mk('div', { className: 'row' }, [no, go]));
+        L('Team', team), staffWrap, mk('div', { className: 'row bd-staffaddrow' }, [addBtn]), L('Outward No.', outNo), L('Outward Date', outDate), L('DC Date', dcDate), bad, mk('div', { className: 'row' }, [no, go]));
       bg.append(box); document.body.append(bg);
       team.focus();
     });
@@ -3723,7 +3940,7 @@
     const token = newToken(), exp = new Date(Date.now() + days * 86400000).toISOString();
     await window.bdSb.rest('bd_dc_share', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: {
       token, owner: String(window.bdEmail || '').toLowerCase(), order_id: o.id, expires_at: exp, rows: sRows,
-      meta: { id: o.id, date: meta.date, at: meta.at, n: sRows.length, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '' }, kinds } } });
+      meta: { id: o.id, date: meta.date, at: meta.at, n: sRows.length, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '', more: staffAll(st).slice(1).map((x) => ({ name: x.name, desig: x.desig || '', mob: x.mob || '' })) }, kinds } } });
     const x = { token, order_id: o.id, expires_at: exp, revoked: false }; window.bdShares.set(o.id, x); return x;
   }
   async function dcShareStop(x) {
@@ -3836,18 +4053,88 @@
   dash.draw('dcrchips', (el) => {
     el.replaceChildren();
     const rows = dcrRows(), [a, b] = dcrRange(), oc = dcrOutcome(rows);
-    const chip = (k, v, u, color) => { const d = document.createElement('div'); d.className = 'bd-archip'; d.style.setProperty('--ac', color); [['k', k], ['v', v], ['u', u]].forEach(([cl, t]) => { const x = document.createElement('span'); x.className = cl; x.textContent = t; d.append(x); }); el.append(d); };
+    // Press a card = its list shows above the DC orders; press it again = list closed (reset).
+    const chip = (k, v, u, color, mode) => {
+      const on = window.bdDcrCard === mode, d = document.createElement('button'); d.type = 'button';
+      d.className = 'bd-archip' + (on ? ' on' : ''); d.style.setProperty('--ac', color); d.setAttribute('aria-pressed', on ? 'true' : 'false');
+      d.title = on ? 'Press again to close this list' : 'Show the list';
+      [['k', k], ['v', v], ['u', u]].forEach(([cl, t]) => { const x = document.createElement('span'); x.className = cl; x.textContent = t; d.append(x); });
+      d.addEventListener('click', () => dcrPickCard(on ? '' : mode, k));
+      el.append(d);
+    };
     const range = dmyOfIso(a) + (a === b ? '' : ' to ' + dmyOfIso(b));
-    chip('DC orders issued', bdFmt.int(rows.length), range, '#0b4f9c');
-    chip('Consumers', bdFmt.int(rows.reduce((s, o) => s + (+o.n || 0), 0)), 'In these DC orders', '#b91c1c');
-    chip('Pending arrears', bdFmt.lakh(rows.reduce((s, o) => s + (+o.total || 0), 0) / 1e5), '₹ Lakh in these DC orders', '#7f1d1d');
-    chip('Teams / gangs', bdFmt.int(new Set(rows.map((o) => (o.staff && o.staff.team) || '(No team)')).size), 'Given DC orders', '#0a7a8c');
-    chip('Dates', bdFmt.int(new Set(rows.map((o) => o.date)).size), 'With DC orders', '#475569');
-    chip('Remarks entered', bdFmt.int(oc.done) + ' / ' + bdFmt.int(oc.n), (oc.n ? Math.round(oc.done * 100 / oc.n) : 0) + '% of DC consumers', '#b45309');
-    chip('No remark yet', bdFmt.int(oc.n - oc.done), 'Consumers still to report', '#991b1b');
-    chip('Amount recovered', '₹' + bdFmt.int(oc.rec), 'Fully + Partial + Online + Cheque', '#15803d');
-    Object.entries(RMK_DEF).forEach(([k, def]) => { if (oc.k[k]) chip(def.label, bdFmt.int(oc.k[k]), def.paid ? '₹' + bdFmt.int(oc.amt[k]) + ' · consumers' : 'Consumers', RMK_COL[k]); });
+    chip('DC orders issued', bdFmt.int(rows.length), range, '#0b4f9c', 'orders');
+    chip('Consumers', bdFmt.int(rows.reduce((s, o) => s + (+o.n || 0), 0)), 'In these DC orders', '#b91c1c', 'cons');
+    chip('Pending arrears', bdFmt.lakh(rows.reduce((s, o) => s + (+o.total || 0), 0) / 1e5), '₹ Lakh in these DC orders', '#7f1d1d', 'pend');
+    chip('Teams / gangs', bdFmt.int(new Set(rows.map((o) => (o.staff && o.staff.team) || '(No team)')).size), 'Given DC orders', '#0a7a8c', 'teams');
+    chip('Dates', bdFmt.int(new Set(rows.map((o) => o.date)).size), 'With DC orders', '#475569', 'dates');
+    chip('Remarks entered', bdFmt.int(oc.done) + ' / ' + bdFmt.int(oc.n), (oc.n ? Math.round(oc.done * 100 / oc.n) : 0) + '% of DC consumers', '#b45309', 'done');
+    chip('No remark yet', bdFmt.int(oc.n - oc.done), 'Consumers still to report', '#991b1b', 'left');
+    chip('Amount recovered', '₹' + bdFmt.int(oc.rec), 'Fully + Partial + Online + Cheque', '#15803d', 'rec');
+    Object.entries(RMK_DEF).forEach(([k, def]) => { if (oc.k[k]) chip(def.label, bdFmt.int(oc.k[k]), def.paid ? '₹' + bdFmt.int(oc.amt[k]) + ' · consumers' : 'Consumers', RMK_COL[k], 'k:' + k); });
   });
+  window.bdDcrCard = ''; window.bdDcrCardLabel = '';
+  async function dcrPickCard(mode, label) {
+    window.bdDcrCard = mode; window.bdDcrCardLabel = label || '';
+    const need = mode && mode !== 'teams' && mode !== 'dates' ? dcrRows().filter((o) => !window.bdDcrCache.has((o.login || '') + '|' + o.id)) : [];
+    if (need.length) {
+      rShow('dcr-busy');
+      try { for (const o of need) window.bdDcrCache.set((o.login || '') + '|' + o.id, (await dcOpenOrder(o)).rows); rShow(''); }
+      catch (e) { rShow('dcr-fail', e.message || String(e)); }
+    }
+    dash.draw('dcrchips'); dash.draw('dcrlist');
+    const l = document.querySelector('.bd-dcrpick'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // List for the card picked: team / date summary, or the consumers of the DC orders in the dates chosen.
+  function dcrCardBox(rows) {
+    const mode = window.bdDcrCard;
+    if (!mode) return null;
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const box = mk('div', 'bd-dcrpick'), h = mk('h3', '', window.bdDcrCardLabel || 'List');
+    const x = mk('button', 'bd-btn', '✖ Close list'); x.type = 'button'; x.addEventListener('click', () => dcrPickCard(''));
+    h.append(x); box.append(h);
+    const table = (heads, body) => {
+      const w = mk('div', 'bd-tablewrap'), t = mk('table', 'bd-table'), th = mk('thead'), tr = mk('tr');
+      heads.forEach(([txt, num]) => tr.append(mk('th', num ? 'num' : '', txt))); th.append(tr); t.append(th);
+      const tb = mk('tbody'); body.forEach((r) => tb.append(r)); t.append(tb); w.append(t); return w;
+    };
+    const cell = (tr, v, num) => { tr.append(mk('td', num ? 'num' : '', v)); };
+    if (mode === 'teams' || mode === 'dates') {
+      const g = new Map();
+      rows.forEach((o) => { const k = mode === 'teams' ? (o.staff && o.staff.team) || '(No team)' : o.date; if (!g.has(k)) g.set(k, []); g.get(k).push(o); });
+      const keys = [...g.keys()].sort((p, q) => (mode === 'dates' ? isoOfDmy(q).localeCompare(isoOfDmy(p)) : p.localeCompare(q, undefined, { numeric: true })));
+      const body = keys.map((k, i) => {
+        const L = g.get(k), oc = dcrOutcome(L), tr = mk('tr');
+        cell(tr, String(i + 1)); cell(tr, k); cell(tr, bdFmt.int(L.length), 1); cell(tr, bdFmt.int(L.reduce((s, o) => s + (+o.n || 0), 0)), 1);
+        cell(tr, bdFmt.int(L.reduce((s, o) => s + (+o.total || 0), 0)), 1); cell(tr, bdFmt.int(oc.done), 1); cell(tr, bdFmt.int(oc.n - oc.done), 1); cell(tr, bdFmt.int(oc.rec), 1);
+        return tr;
+      });
+      box.append(table([['SR No'], [mode === 'teams' ? 'Team / Gang' : 'Date'], ['DC Orders', 1], ['Consumers', 1], ['Pending Arrears (₹)', 1], ['Remarks Entered', 1], ['No Remark Yet', 1], ['Recovered (₹)', 1]], body));
+      return box;
+    }
+    const list = [];
+    rows.forEach((o) => {
+      const rs = window.bdDcrCache.get((o.login || '') + '|' + o.id) || [];
+      rs.forEach((d) => {
+        const r = rmkAfter(d.consumer_no, o);
+        const okk = mode === 'done' ? !!r : mode === 'left' ? !r : mode === 'rec' ? !!(r && RMK_DEF[r.t] && RMK_DEF[r.t].paid && +r.a > 0) : mode.startsWith('k:') ? !!(r && r.t === mode.slice(2)) : true;
+        if (okk) list.push({ o, d, r });
+      });
+    });
+    if (mode === 'pend') list.sort((p, q) => dcPend(q.d) - dcPend(p.d));
+    const MAXR = 500;
+    box.append(mk('p', '', bdFmt.int(list.length) + ' consumers' + (list.length > MAXR ? ', first ' + MAXR + ' shown (use Consumer-wise Excel for all)' : '') + '. Press the remark to add or change it.'));
+    const body = list.slice(0, MAXR).map(({ o, d, r }, i) => {
+      const tr = mk('tr'), st = o.staff || {};
+      cell(tr, String(i + 1)); cell(tr, o.date); cell(tr, st.team || ''); cell(tr, d.consumer_no); cell(tr, d.consumer_name || ''); cell(tr, d.village && d.village !== 'NOT MAPPED' ? d.village : '');
+      cell(tr, d.cmbr || ''); cell(tr, bdFmt.int(dcPend(d)), 1);
+      const td = mk('td'), rb = mk('button', 'bd-rmkbtn' + (r ? ' has' : ''), r ? rmkText(r) : '＋ Add remark'); rb.type = 'button';
+      rb.addEventListener('click', () => dcRmkEdit(d)); td.append(rb); tr.append(td);
+      return tr;
+    });
+    box.append(table([['SR No'], ['DC Date'], ['Team / Gang'], ['Consumer No'], ['Consumer Name'], ['Village'], ['Cycle/MR/Book/Route'], ['Pending (₹)', 1], ['Remark']], body));
+    return box;
+  }
   dash.draw('dcrlist', (el) => {
     el.replaceChildren();
     const rows = dcrRows();
@@ -3858,11 +4145,12 @@
       const dates = mk('div', 'dates'); dates.append('Dates with DC orders:');
       [...byDate].sort((x, y) => isoOfDmy(y[0]).localeCompare(isoOfDmy(x[0]))).slice(0, 30).forEach(([dt, n]) => {
         const iso = isoOfDmy(dt), btn = mk('button', a === b && a === iso ? 'on' : '', dt + ' (' + n + ')'); btn.type = 'button';
-        btn.addEventListener('click', () => { document.querySelectorAll('#dcr-from, #dcr-to').forEach((i) => { i.value = iso; }); dash.draw('dcrchips'); dash.draw('dcrlist'); });
+        btn.addEventListener('click', () => { document.querySelectorAll('#dcr-from, #dcr-to').forEach((i) => { i.value = iso; }); if (window.bdDcrCard) dcrPickCard(window.bdDcrCard, window.bdDcrCardLabel); else { dash.draw('dcrchips'); dash.draw('dcrlist'); } });
         dates.append(btn);
       });
       el.append(dates);
     }
+    const cb = rows.length ? dcrCardBox(rows) : null; if (cb) el.append(cb);
     if (!rows.length) { el.append(mk('p', 'bd-msg', window.bdDcrOrders.length ? 'No DC order issued in these dates.' : 'No DC order issued yet. Issue one from the DC Order tab.')); return; }
     const groups = new Map(); rows.forEach((o) => { if (!groups.has(o.date)) groups.set(o.date, []); groups.get(o.date).push(o); });
     for (const [dt, list] of [...groups].sort((x, y) => isoOfDmy(y[0]).localeCompare(isoOfDmy(x[0])))) {
@@ -3870,7 +4158,7 @@
       list.forEach((o) => {
         const it = mk('div', 'it'), st = o.staff || {};
         it.append(mk('b', '', dcrTime(o)), mk('b', '', st.team || '(No team)'),
-          mk('span', '', [st.name, st.emp ? 'Emp No ' + st.emp : '', st.desig].filter(Boolean).join(', ') + (st.mob ? ' · 📞 ' + st.mob : '') + (st.outNo || st.outDate ? ' · Outward ' + [st.outNo, st.outDate].filter(Boolean).join(' dt. ') : '') + (st.dcDate ? ' · DC date ' + st.dcDate : '')),
+          mk('span', '', staffAll(st).map((x) => [x.name, x.emp ? 'Emp No ' + x.emp : '', x.desig].filter(Boolean).join(', ') + (x.mob ? ' · 📞 ' + x.mob : '')).join(' | ') + (st.outNo || st.outDate ? ' · Outward ' + [st.outNo, st.outDate].filter(Boolean).join(' dt. ') : '') + (st.dcDate ? ' · DC date ' + st.dcDate : '')),
           mk('span', '', bdFmt.int(o.n) + ' consumers · ₹' + bdFmt.lakh(o.total / 1e5) + ' Lakh'),
           mk('span', '', (o.slab ? o.slab.replace(/Rs /g, '₹') : 'all pending') + (o.rmkf ? ' · ' + o.rmkf : '') + ' · ' + (o.sdns || []).join(', ') + (o.loginLabel && window.bdIsAdmin ? ' · ' + o.loginLabel : '')));
         const oc = dcrOutcome([o]), key = (o.login || '') + '|' + o.id, open = window.bdDcrOpen.has(key);
@@ -3925,7 +4213,7 @@
   });
   window.bdDcrCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'Date', 't', 0, 12], ['time', 'Time', 't', 0, 9], ['login', 'Issued From', 't', 0, 18], ['sdn', 'SDN', 't', 0, 16],
-    ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['emp', 'Emp. No', 't', 0, 11], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13], ['outNo', 'Outward No', 't', 0, 14], ['outDate', 'Outward Date', 't', 0, 12], ['dcDate', 'DC Date', 't', 0, 12],
+    ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['emp', 'Emp. No', 't', 0, 11], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13], ['outNo', 'Outward No', 't', 0, 14], ['outDate', 'Outward Date', 't', 0, 12], ['dcDate', 'DC Date', 't', 0, 12], ['more', 'Other Staff', 't', 0, 30],
     ['n', 'Consumers', 'n', 0, 11], ['total', 'Pending Arrears (Rs)', 'n', 0, 16], ['slab', 'Pending Slab', 't', 0, 18], ['rmkf', 'Remarks Filter', 't', 0, 18],
     ['done', 'Remarks Entered', 'n', 0, 11], ['left', 'No Remark Yet', 'n', 0, 11], ['rec', 'Amount Recovered (Rs)', 'n', 0, 15],
     ...Object.entries(RMK_DEF).map(([k, def]) => ['k_' + k, def.label, 'n', 0, 12]), ['by', 'Login Email', 't', 0, 24]
@@ -3941,7 +4229,7 @@
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
-      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', dcDate: (o.staff && o.staff.dcDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
+      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', more: staffAll(o.staff).slice(1).map(staffOne).join('; '), desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', dcDate: (o.staff && o.staff.dcDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
         const oc = dcrOutcome([rows.slice().sort((p, q) => String(p.at).localeCompare(String(q.at)))[i]]);
         Object.assign(x, { done: oc.done, left: oc.n - oc.done, rec: oc.rec });
         Object.keys(RMK_DEF).forEach((k) => { x['k_' + k] = oc.k[k]; });
@@ -3966,7 +4254,7 @@
         window.bdDcrCache.get(key).forEach((d) => {
           const r = rmkAfter(d.consumer_no, o) || {};
           const tm = r.at ? new Date(r.at) : null;
-          out.push(Object.assign({}, d, { sr: out.length + 1, date: o.date, team: st.team || '', staff: [st.name, st.emp ? 'Emp No ' + st.emp : '', st.desig, st.mob].filter(Boolean).join(', '), pend_arrears: dcPend(d),
+          out.push(Object.assign({}, d, { sr: out.length + 1, date: o.date, team: st.team || '', staff: staffAll(st).map((x) => [x.name, x.emp ? 'Emp No ' + x.emp : '', x.desig, x.mob].filter(Boolean).join(', ')).join('; '), pend_arrears: dcPend(d),
             r_type: r.t ? RMK[r.t] : 'No remark yet', r_date: r.d || '', r_amt: r.a ? +r.a : null, r_read: r.r || '', r_chq: r.c || '', r_note: r.x || '', r_at: tm && !isNaN(tm) ? tm.toLocaleString('en-IN') : '' }));
         });
       }
@@ -3977,7 +4265,7 @@
       dash.draw('dcrlist');
     } catch (e) { rShow('dcr-fail', 'Report failed or was cancelled.'); } finally { b.disabled = false; }
   }));
-  document.querySelectorAll('#dcr-from, #dcr-to, #dcr-team').forEach((i) => i.addEventListener('change', () => { dash.draw('dcrchips'); dash.draw('dcrlist'); }));
+  document.querySelectorAll('#dcr-from, #dcr-to, #dcr-team').forEach((i) => i.addEventListener('change', () => { if (window.bdDcrCard) dcrPickCard(window.bdDcrCard, window.bdDcrCardLabel); else { dash.draw('dcrchips'); dash.draw('dcrlist'); } }));
   document.querySelectorAll('#dcr-login').forEach((s) => s.addEventListener('change', async () => { window.bdDcrLogin = s.value; rShow('dcr-busy'); await dcrLoad(); rShow(''); }));
   if (!(window.bdSb && window.bdSb.url)) window.bdDcReload();
   window.bdMakeDcPdf = makeDcPdf;
@@ -4044,6 +4332,7 @@
       const go = b.dataset.go;
       open(false);
       if (TABP[go]) { bdShowTab(go); setOn(go); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (go === 'settings') { if (window.bdSetOpen) window.bdSetOpen(); return; }
       if (go === 'admin') { const pnl = document.getElementById('adm-panel'); if (pnl) { pnl.hidden = false; document.body.style.overflow = 'hidden'; } return; }
       const el = document.getElementById('upload');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
