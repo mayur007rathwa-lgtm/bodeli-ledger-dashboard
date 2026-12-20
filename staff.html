@@ -14,6 +14,13 @@
   header { background: linear-gradient(150deg, #0b3d78, #0b4f9c 55%, #0a7a8c); color: #fff; padding: 14px 16px 16px; position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
   .eye { font-size: 11px; letter-spacing: .14em; color: #f5c542; font-weight: 700; }
   h1 { font-size: 18px; margin: 2px 0; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .top .tl { flex: 1; min-width: 0; }
+  .by { flex: none; text-align: right; line-height: 1.25; padding: 2px 0 2px 10px; border-left: 2px solid rgba(245,197,66,.7); font-size: 11px; color: rgba(255,255,255,.85); }
+  .by small { display: block; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: #f5c542; font-weight: 700; }
+  .by b { display: block; font-size: 12px; color: #fff; font-weight: 700; white-space: nowrap; }
+  .nw { white-space: nowrap; }
+  @media (max-width: 360px) { h1 { font-size: 16px; } .by { font-size: 10px; padding-left: 8px; } .by b { font-size: 11px; } }
   .sub { font-size: 13px; opacity: .9; }
   .cnt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .cnt span { background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
@@ -64,8 +71,13 @@
 </head>
 <body>
 <header>
-  <div class="eye" id="eye">MGVCL · BODELI DIVISION</div>
-  <h1 id="ttl">DC Order</h1>
+  <div class="top">
+    <div class="tl">
+      <div class="eye" id="eye">MGVCL · BODELI DIVISION</div>
+      <h1 id="ttl">DC Order</h1>
+    </div>
+    <div class="by" aria-label="Prepared by Mayur Rathava (JE), Bodeli Division"><small>Prepared by</small><b>Mayur Rathava (JE)</b>Bodeli Division</div>
+  </div>
   <div class="sub" id="sub">Loading…</div>
   <div class="cnt"><span id="c-done">✔ 0 done</span><span id="c-pend">0 pending</span><span id="c-net" class="net">● Online</span><span id="c-q" class="qn" hidden title="Remarks saved on this phone, not yet sent">⏳ 0 sync pending</span></div>
   <div class="bar"><i id="bar"></i></div>
@@ -140,7 +152,7 @@
     saveCache();
     const m = D.meta, st = m.staff || {};
     $('eye').textContent = 'MGVCL · BODELI' + (m.sdns && m.sdns.length ? ' · ' + m.sdns.join(', ') : '');
-    $('ttl').textContent = 'DC Order · ' + (st.dcDate || m.date || '');
+    $('ttl').replaceChildren('DC Order · ', mk('span', { className: 'nw', textContent: st.dcDate || m.date || '' }));
     $('sub').textContent = [st.team, st.name].filter(Boolean).join(' · ') + ' · ' + m.n + ' consumers · ₹' + fmt(m.total);
     draw();
     syncQ();
