@@ -133,6 +133,21 @@
   const saveCache = () => { if (D) lsSet(LSC, { at: new Date().toISOString(), D: { meta: D.meta, rows: D.rows, rmk: D.rmk, expires_at: D.expires_at } }); };
   const saveQ = () => lsSet(LSQ, Q);
 
+  // Link does not open: say why (DC order deleted / link stopped / expired). Older databases have no bd_share_status.
+  // The copy saved on this phone is removed, so a deleted DC order does not open again offline.
+  const CLOSED = /stopped or has expired/;
+  async function failClosed() {
+    try { localStorage.removeItem(LSC); } catch (e) { /* ignore */ }
+    D = null; cacheAt = null;                         // no more sync tries on a closed link
+    let st = '';
+    try { st = await rpc('bd_share_status', { p_token: token }); } catch (e) { st = ''; }
+    const lost = qn() ? ' ' + qn() + ' remark(s) saved on this phone could not be sent.' : '';
+    if (st === 'deleted') fail('This DC order was deleted', 'The SDN office deleted this DC order, so this link has expired. Remarks cannot be entered here. Ask your SDN office for the new DC order link.' + lost);
+    else if (st === 'stopped') fail('This link was stopped', 'The SDN office stopped this link. Ask your SDN office for a new link.' + lost);
+    else if (st === 'expired') fail('This link has expired', 'Ask your SDN office for a new link.' + lost);
+    else fail('This link is stopped or has expired', 'Ask your SDN office for a new link.' + lost);
+  }
+
   async function load() {
     if (!/^[A-Za-z0-9]{24,}$/.test(token)) { fail('Link is not complete', 'Open the full link sent on WhatsApp.'); return; }
     try { D = await rpc('bd_share_get', { p_token: token }); }
@@ -142,11 +157,7 @@
       else if (e.net) { fail('No internet', 'Open this link once with internet. After that it also opens with no network.'); return; }
       else { fail('Could not open the DC order', 'Check the internet and open the link again. (' + e.message + ')'); return; }
     }
-    if (!D) {
-      try { localStorage.removeItem(LSC); } catch (e) { /* ignore */ }
-      fail('This link is stopped or has expired', 'Ask your SDN office for a new link.' + (qn() ? ' ' + qn() + ' remark(s) saved on this phone could not be sent.' : ''));
-      return;
-    }
+    if (!D) { await failClosed(); return; }
     D.rmk = D.rmk || {};
     byNo = new Map(D.rows.map((d) => [d.consumer_no, d]));
     saveCache();
@@ -189,6 +200,7 @@
         sent.push(no);
       } catch (e) {
         if (e.net) { broke = true; break; }
+        if (CLOSED.test(e.message)) { syncing = false; await failClosed(); return; }
         it.err = e.message; it.tries = (it.tries || 0) + 1;
       }
       saveQ();
@@ -214,7 +226,7 @@
     if (!cacheAt || !online()) return;
     try {
       const F = await rpc('bd_share_get', { p_token: token });
-      if (!F) return;
+      if (!F) { await failClosed(); return; }
       D = F; D.rmk = D.rmk || {}; byNo = new Map(D.rows.map((d) => [d.consumer_no, d])); cacheAt = null; saveCache();
       const a = document.activeElement;
       if (!(a && $('list') && $('list').contains(a)) && !open.size) draw(); else { counts(); netUI(); }
@@ -345,6 +357,7 @@
         open.delete(no); saveCache(); toast('Saved ✓ Synced'); draw();
       } catch (e) {
         if (e.net) keepOffline();
+        else if (CLOSED.test(e.message)) await failClosed();
         else { err.textContent = 'Not saved: ' + e.message; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; }
       }
     });
