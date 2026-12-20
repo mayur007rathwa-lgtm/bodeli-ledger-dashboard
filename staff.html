@@ -93,11 +93,21 @@
     return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? ' on ' + r.d : '') + (r.x ? ' - ' + r.x : '');
   }
 
+  // Link does not open: say why (DC order deleted / link stopped / expired). Older databases have no bd_share_status.
+  async function failClosed() {
+    let st = '';
+    try { st = await rpc('bd_share_status', { p_token: token }); } catch (e) { st = ''; }
+    if (st === 'deleted') fail('This DC order was deleted', 'The SDN office deleted this DC order, so this link has expired. Remarks cannot be entered here. Ask your SDN office for the new DC order link.');
+    else if (st === 'stopped') fail('This link was stopped', 'The SDN office stopped this link. Ask your SDN office for a new link.');
+    else if (st === 'expired') fail('This link has expired', 'Ask your SDN office for a new link.');
+    else fail('This link is stopped or has expired', 'Ask your SDN office for a new link.');
+  }
+
   async function load() {
     if (!/^[A-Za-z0-9]{24,}$/.test(token)) { fail('Link is not complete', 'Open the full link sent on WhatsApp.'); return; }
     try { D = await rpc('bd_share_get', { p_token: token }); }
     catch (e) { fail('Could not open the DC order', 'Check the internet and open the link again. (' + e.message + ')'); return; }
-    if (!D) { fail('This link is stopped or has expired', 'Ask your SDN office for a new link.'); return; }
+    if (!D) { await failClosed(); return; }
     D.rmk = D.rmk || {};
     const m = D.meta, st = m.staff || {};
     $('eye').textContent = 'MGVCL · BODELI' + (m.sdns && m.sdns.length ? ' · ' + m.sdns.join(', ') : '');
@@ -215,7 +225,9 @@
         open.delete(d.consumer_no);
         const tt = $('toast'); tt.classList.add('show'); setTimeout(() => tt.classList.remove('show'), 1500);
         draw();
-      } catch (e) { err.textContent = 'Not saved: ' + e.message + ' Check internet and press Save again.'; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; }
+      } catch (e) {
+        if (/stopped or has expired/.test(e.message)) { await failClosed(); return; }
+        err.textContent = 'Not saved: ' + e.message + ' Check internet and press Save again.'; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; }
     });
     const out = [chips, fields, err, save];
     if (old) { const cn = mk('button', { type: 'button', className: 'edit', textContent: 'Cancel' }); cn.addEventListener('click', () => { open.delete(d.consumer_no); drawList(); }); out.push(cn); }

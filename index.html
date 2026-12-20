@@ -3952,6 +3952,19 @@
     await window.bdSb.rest('bd_dc_share?token=eq.' + encodeURIComponent(x.token), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { revoked: true } });
     x.revoked = true;
   }
+  // A deleted DC order must not stay open on the staff mobile: every link of the order is stopped (and marked deleted,
+  // so staff.html can say so). Runs before the order leaves the list; if a live link cannot be stopped, the delete stops.
+  async function dcShareKill(o) {
+    const q = 'bd_dc_share?order_id=eq.' + encodeURIComponent(o.id) + '&owner=eq.' + encodeURIComponent(String(window.bdEmail || '').toLowerCase());
+    const hdr = { Prefer: 'return=minimal' };
+    try { await window.bdSb.rest(q, { method: 'PATCH', headers: hdr, body: { revoked: true, deleted_at: new Date().toISOString() } }); }
+    catch (e) {
+      // deleted_at column not added yet (supabase/staff-link-delete.sql not run): still stop the link.
+      try { await window.bdSb.rest(q, { method: 'PATCH', headers: hdr, body: { revoked: true } }); }
+      catch (e2) { if (shareLive(window.bdShares.get(o.id))) throw new Error('Could not stop the staff mobile link of this DC order, so it was not deleted. Check the internet and press Delete again.'); return; }
+    }
+    const x = window.bdShares.get(o.id); if (x) x.revoked = true;
+  }
   function dcShareDlg(o) {
     const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
     const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-sharebox' });
@@ -4195,6 +4208,7 @@
         if (!dcOnline() || (o.login || dcMe()) === dcMe()) btn('Delete', async (b) => {
           if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
           rShow('dcr-busy');
+          if (dcOnline()) { try { await dcShareKill(o); } catch (e) { b.dataset.sure = ''; b.textContent = 'Delete'; throw e; } }
           await dcLoadIndex();
           const next = (window.bdDcOrders || []).filter((x) => x.id !== o.id);
           await dcSaveIndex(next);
