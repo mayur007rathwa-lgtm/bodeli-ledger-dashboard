@@ -15,8 +15,8 @@
   .eye { font-size: 11px; letter-spacing: .14em; color: #f5c542; font-weight: 700; }
   h1 { font-size: 18px; margin: 2px 0; }
   .sub { font-size: 13px; opacity: .9; }
-  .cnt { display: flex; gap: 8px; margin-top: 10px; }
-  .cnt span { background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  .cnt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cnt span { background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .bar { height: 6px; background: rgba(255,255,255,.25); border-radius: 6px; margin-top: 10px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: #f5c542; width: 0; transition: width .4s; }
   main { padding: 12px; max-width: 640px; margin: 0 auto; }
@@ -49,6 +49,16 @@
   .msg b { display: block; font-size: 18px; color: var(--ink); margin-bottom: 6px; }
   .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ok); color: #fff; padding: 9px 16px; border-radius: 999px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.2); opacity: 0; transition: opacity .3s; pointer-events: none; }
   .toast.show { opacity: 1; }
+  .cnt span.net { background: #15803d; }
+  .cnt span.net.off { background: #b91c1c; }
+  .cnt span.qn { background: #f59e0b; color: #111; cursor: pointer; }
+  .offbar { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; border-radius: 12px; padding: 9px 11px; font-size: 13px; margin-bottom: 10px; }
+  .offbar button { margin-top: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid #f59e0b; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #9a3412; }
+  .card.wait { background: #fffbeb; border-color: #fcd34d; }
+  .sync { display: inline-block; margin-top: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+  .sync.p { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .sync.f { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .sync.s { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
   footer { text-align: center; font-size: 12px; color: var(--mute); padding: 6px 0 24px; }
 </style>
 </head>
@@ -57,7 +67,7 @@
   <div class="eye" id="eye">MGVCL · BODELI DIVISION</div>
   <h1 id="ttl">DC Order</h1>
   <div class="sub" id="sub">Loading…</div>
-  <div class="cnt"><span id="c-done">✔ 0 done</span><span id="c-pend">0 pending</span></div>
+  <div class="cnt"><span id="c-done">✔ 0 done</span><span id="c-pend">0 pending</span><span id="c-net" class="net">● Online</span><span id="c-q" class="qn" hidden title="Remarks saved on this phone, not yet sent">⏳ 0 sync pending</span></div>
   <div class="bar"><i id="bar"></i></div>
 </header>
 <main id="main"><p class="msg">Loading the DC order…</p></main>
@@ -75,9 +85,23 @@
   const LSN = 'bd-staff-name';
   let D = null, view = 'pend', q = '', open = new Set();
 
+  const LSQ = 'bd-staff-q:' + token, LSC = 'bd-staff-cache:' + token;
+  const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  // Remarks saved on this phone while offline: { consumer_no: { r, staff, at, err, tries } }. One per consumer, the last one wins.
+  let Q = lsGet(LSQ) || {}, syncing = false, cacheAt = null, byNo = new Map();
+  const qn = () => Object.keys(Q).length;
+  const online = () => navigator.onLine !== false;
+
   async function rpc(fn, body) {
-    const r = await fetch(SBURL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
-    const t = await r.text();
+    let r, t;
+    const ac = window.AbortController ? new AbortController() : null, tid = ac && setTimeout(() => ac.abort(), 25000);
+    try {
+      r = await fetch(SBURL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', signal: ac ? ac.signal : undefined });
+      t = await r.text();
+    } catch (e) { const n = new Error('No internet.'); n.net = true; throw n; }
+    finally { if (tid) clearTimeout(tid); }
+    if (r.status >= 500 || r.status === 0) { const n = new Error('Server busy (' + r.status + ').'); n.net = true; throw n; }
     if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch (e) { /* plain text */ } throw new Error(m || ('Server error ' + r.status)); }
     return t ? JSON.parse(t) : null;
   }
@@ -93,21 +117,102 @@
     return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? ' on ' + r.d : '') + (r.x ? ' - ' + r.x : '');
   }
 
+  // Keep the order on this phone after an online open, so the link also opens with no network.
+  const saveCache = () => { if (D) lsSet(LSC, { at: new Date().toISOString(), D: { meta: D.meta, rows: D.rows, rmk: D.rmk, expires_at: D.expires_at } }); };
+  const saveQ = () => lsSet(LSQ, Q);
+
   async function load() {
     if (!/^[A-Za-z0-9]{24,}$/.test(token)) { fail('Link is not complete', 'Open the full link sent on WhatsApp.'); return; }
     try { D = await rpc('bd_share_get', { p_token: token }); }
-    catch (e) { fail('Could not open the DC order', 'Check the internet and open the link again. (' + e.message + ')'); return; }
-    if (!D) { fail('This link is stopped or has expired', 'Ask your SDN office for a new link.'); return; }
+    catch (e) {
+      const c = e.net && lsGet(LSC);
+      if (c && c.D) { D = c.D; cacheAt = c.at; }
+      else if (e.net) { fail('No internet', 'Open this link once with internet. After that it also opens with no network.'); return; }
+      else { fail('Could not open the DC order', 'Check the internet and open the link again. (' + e.message + ')'); return; }
+    }
+    if (!D) {
+      try { localStorage.removeItem(LSC); } catch (e) { /* ignore */ }
+      fail('This link is stopped or has expired', 'Ask your SDN office for a new link.' + (qn() ? ' ' + qn() + ' remark(s) saved on this phone could not be sent.' : ''));
+      return;
+    }
     D.rmk = D.rmk || {};
+    byNo = new Map(D.rows.map((d) => [d.consumer_no, d]));
+    saveCache();
     const m = D.meta, st = m.staff || {};
     $('eye').textContent = 'MGVCL · BODELI' + (m.sdns && m.sdns.length ? ' · ' + m.sdns.join(', ') : '');
     $('ttl').textContent = 'DC Order · ' + (st.dcDate || m.date || '');
     $('sub').textContent = [st.team, st.name].filter(Boolean).join(' · ') + ' · ' + m.n + ' consumers · ₹' + fmt(m.total);
     draw();
+    syncQ();
   }
 
+  // Remark shown for a consumer: one waiting on this phone wins over the server copy.
+  const eff = (no) => (Q[no] ? Object.assign({ q: true }, Q[no]) : D.rmk[no]);
+
+  function netUI() {
+    const on = online(), n = qn(), c = $('c-net'), b = $('c-q');
+    c.textContent = on ? '● Online' : '● Offline'; c.classList.toggle('off', !on);
+    b.hidden = !n; b.textContent = syncing ? '⏳ Sending ' + n + '…' : '⏳ ' + n + ' sync pending';
+    const ob = $('offbar');
+    if (ob) {
+      const why = !on ? 'No internet. ' : cacheAt ? 'Showing the copy saved on this phone (' + tm(cacheAt) + '). ' : '';
+      ob.hidden = !why && !n;
+      ob.replaceChildren(why + (n ? n + ' remark(s) saved on this phone. They are sent by themselves when internet returns.' : 'Remarks are saved on this phone and sent when internet returns.'));
+      if (n && on) { const sb = mk('button', { type: 'button', textContent: syncing ? 'Sending…' : 'Send now', disabled: syncing }); sb.addEventListener('click', () => syncQ()); ob.append(mk('br'), sb); }
+    }
+  }
+
+  // Send remarks waiting on this phone. Stops at the first network failure and tries again later.
+  async function syncQ() {
+    if (syncing || !D || !qn()) { netUI(); return; }
+    if (!online()) { netUI(); return; }
+    syncing = true; netUI();
+    const sent = []; let broke = false;
+    for (const no of Object.keys(Q)) {
+      const it = Q[no];
+      try {
+        const at = await rpc('bd_share_remark', { p_token: token, p_no: no, p_r: it.r, p_staff: it.staff });
+        if (Q[no] === it) delete Q[no];          // a newer remark typed while sending stays in the queue
+        D.rmk[no] = { r: it.r, staff: it.staff, at: at || new Date().toISOString() };
+        sent.push(no);
+      } catch (e) {
+        if (e.net) { broke = true; break; }
+        it.err = e.message; it.tries = (it.tries || 0) + 1;
+      }
+      saveQ();
+    }
+    syncing = false;
+    if (sent.length) { saveCache(); toast('☁ ' + sent.length + ' remark(s) synced'); }
+    counts(); netUI(); refreshCards(Object.keys(Q).concat(sent));
+    if (!broke && Object.values(Q).some((it) => !it.err)) setTimeout(syncQ, 300);   // saved while sending
+  }
+
+  // Redraw only the cards whose sync status changed, so remarks being typed elsewhere are kept.
+  function refreshCards(nos) {
+    const list = $('list'); if (!list) return;
+    nos.forEach((no) => {
+      if (open.has(no)) return;
+      const el = list.querySelector('[data-no="' + CSS.escape(no) + '"]'), d = byNo.get(no);
+      if (el && d) el.replaceWith(card(d));
+    });
+  }
+
+  async function refresh() {          // internet is back: fetch the latest copy if the page opened from the saved one
+    await syncQ();
+    if (!cacheAt || !online()) return;
+    try {
+      const F = await rpc('bd_share_get', { p_token: token });
+      if (!F) return;
+      D = F; D.rmk = D.rmk || {}; byNo = new Map(D.rows.map((d) => [d.consumer_no, d])); cacheAt = null; saveCache();
+      const a = document.activeElement;
+      if (!(a && $('list') && $('list').contains(a)) && !open.size) draw(); else { counts(); netUI(); }
+    } catch (e) { /* still offline */ }
+  }
+
+  function toast(t) { const tt = $('toast'); tt.textContent = t; tt.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => tt.classList.remove('show'), 1800); }
+
   function counts() {
-    const done = D.rows.filter((d) => D.rmk[d.consumer_no]).length;
+    const done = D.rows.filter((d) => eff(d.consumer_no)).length;
     $('c-done').textContent = '✔ ' + done + ' done'; $('c-pend').textContent = (D.rows.length - done) + ' pending';
     $('bar').style.width = (D.rows.length ? done * 100 / D.rows.length : 0) + '%';
     return done;
@@ -126,15 +231,16 @@
         search,
         mk('div', { className: 'tabs' }, [tab('pend', 'Pending (' + (D.rows.length - done) + ')'), tab('done', 'Done (' + done + ')'), tab('all', 'All (' + D.rows.length + ')')])
       ]),
+      mk('div', { id: 'offbar', className: 'offbar', hidden: true }),
       mk('div', { id: 'list' }));
-    drawList();
+    drawList(); netUI();
     if (keepFocus) { search.focus(); search.setSelectionRange(q.length, q.length); }
   }
 
   function drawList() {
     const s = q.trim().toLowerCase();
     const rows = D.rows.filter((d) => {
-      const has = !!D.rmk[d.consumer_no];
+      const has = !!eff(d.consumer_no);
       if (view === 'pend' && has && !open.has(d.consumer_no)) return false;
       if (view === 'done' && !has) return false;
       return !s || [d.consumer_no, d.name, d.village, d.addr, d.meter_no].join(' ').toLowerCase().includes(s);
@@ -145,8 +251,9 @@
   }
 
   function card(d) {
-    const got = D.rmk[d.consumer_no], editing = !got || open.has(d.consumer_no);
-    const c = mk('div', { className: 'card' + (got && !editing ? ' done' : '') });
+    const got = eff(d.consumer_no), editing = !got || open.has(d.consumer_no);
+    const c = mk('div', { className: 'card' + (got && !editing ? (got.q ? ' wait' : ' done') : '') });
+    c.dataset.no = d.consumer_no;
     c.append(mk('div', { className: 'no' }, [d.consumer_no + ' · ', mk('span', { className: 'nm', textContent: d.name || '(no name)' })]));
     c.append(mk('div', { className: 'ad', textContent: d.village && !String(d.addr || '').toUpperCase().includes(String(d.village).toUpperCase()) ? [d.addr, d.village].filter(Boolean).join(', ') : d.addr || d.village || '' }));
     const ln = mk('div', { className: 'ln' });
@@ -160,6 +267,9 @@
     if (l2.childNodes.length) c.append(l2);
     if (got && !editing) {
       c.append(mk('div', { className: 'got', textContent: '✔ ' + rText(got.r) + ' · ' + tm(got.at) + (got.staff ? ' · ' + got.staff : '') }));
+      c.append(got.q
+        ? mk('div', { className: 'sync ' + (got.err ? 'f' : 'p'), textContent: got.err ? '⚠ Sync failed, will try again: ' + got.err : '⏳ Offline saved · Sync pending' })
+        : mk('div', { className: 'sync s', textContent: '☁ Synced' }));
       const e = mk('button', { type: 'button', className: 'edit', textContent: 'Change remark' });
       e.addEventListener('click', () => { open.add(d.consumer_no); drawList(); });
       c.append(e);
@@ -208,14 +318,23 @@
       if (def.f.includes('a') && +inp.a.value > 0) r.a = String(Math.round(+inp.a.value * 100) / 100);
       if (def.f.includes('c') && inp.c.value.trim()) r.c = inp.c.value.trim();
       if (inp.x.value.trim()) r.x = inp.x.value.trim();
+      const no = d.consumer_no, item = { r, staff, at: new Date().toISOString() };
+      const keepOffline = () => {
+        Q[no] = item;                                   // same consumer again: the last remark wins
+        if (!saveQ()) { delete Q[no]; err.textContent = 'Not saved: phone storage is full.'; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; return; }
+        open.delete(no); toast('Saved on phone ✓ Will sync'); draw();
+      };
       save.disabled = true; save.textContent = 'Saving…'; err.hidden = true;
+      if (!online() || syncing) { keepOffline(); if (online()) setTimeout(syncQ, 500); return; }
       try {
-        const at = await rpc('bd_share_remark', { p_token: token, p_no: d.consumer_no, p_r: r, p_staff: staff });
-        D.rmk[d.consumer_no] = { r, staff, at: at || new Date().toISOString() };
-        open.delete(d.consumer_no);
-        const tt = $('toast'); tt.classList.add('show'); setTimeout(() => tt.classList.remove('show'), 1500);
-        draw();
-      } catch (e) { err.textContent = 'Not saved: ' + e.message + ' Check internet and press Save again.'; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; }
+        const at = await rpc('bd_share_remark', { p_token: token, p_no: no, p_r: r, p_staff: staff });
+        D.rmk[no] = { r, staff, at: at || item.at };
+        if (Q[no]) { delete Q[no]; saveQ(); }           // an older offline remark must not overwrite this one later
+        open.delete(no); saveCache(); toast('Saved ✓ Synced'); draw();
+      } catch (e) {
+        if (e.net) keepOffline();
+        else { err.textContent = 'Not saved: ' + e.message; err.hidden = false; save.disabled = false; save.textContent = 'Save remark'; }
+      }
     });
     const out = [chips, fields, err, save];
     if (old) { const cn = mk('button', { type: 'button', className: 'edit', textContent: 'Cancel' }); cn.addEventListener('click', () => { open.delete(d.consumer_no); drawList(); }); out.push(cn); }
@@ -223,6 +342,12 @@
   }
 
   window.addEventListener('hashchange', () => location.reload());
+  window.addEventListener('online', () => { netUI(); refresh(); });
+  window.addEventListener('offline', netUI);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncQ(); });
+  setInterval(() => { if (qn()) syncQ(); }, 30000);
+  // Keep this page on the phone so the link opens with no network (only this page; the main dashboard is not touched).
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw-staff.js', { scope: './staff.html' }).catch(() => { /* page still works online */ });
   load();
 })();
 </script>
