@@ -3379,17 +3379,17 @@
   dash.draw('dcslabsum', (el) => { const S = window.bdDcSlab; el.textContent = !S.length ? 'All with pending arrears' : S.length === 1 ? dcSlabOne(S[0]).replace('Rs ', '₹') : S.length + ' slabs selected'; });
   document.addEventListener('click', (ev) => document.querySelectorAll('#dc-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ dflt: '' }); }));
-  // Clear filters: every DC Order filter back to its start value (slab, days, remarks, order, count, leave-out boxes, CT, skip, card, column filters).
+  // Clear filters: DC Order filters back to their start value (slab, days, remarks, order, count, CT, skip, card, column filters); Leave out boxes stay.
   document.querySelectorAll('#dc-clear').forEach((b) => b.addEventListener('click', () => {
     ['#dc-slab', '#dc-days', '#dc-rmkf'].forEach((sel) => document.querySelectorAll(sel).forEach((box) => {
       box.querySelectorAll('label:not(.all) input').forEach((c) => { c.checked = false; });
       const all = box.querySelector('label.all input'); if (all) all.checked = true;
       box.open = false;
     }));
+    // The three Leave out boxes (meter status X, NOT LIABLE, Dispute) are kept as they are (Sir's rule).
     window.bdDcSlab = []; window.bdDcDays = []; window.bdRmkF = []; window.bdDcSort = 'cmbr'; window.bdDcCt = ''; window.bdDcCard = '';
-    window.bdDcNoX = true; window.bdDcNoNL = true; window.bdDcNoDisp = true;
     const set = (id, v) => document.querySelectorAll('#' + id).forEach((e) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; });
-    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-nox', true); set('dc-nonl', true); set('dc-nodisp', true); set('dc-ct', ''); set('dc-skip', '0');
+    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-ct', ''); set('dc-skip', '0');
     dcShow('');
     window.bdPop = null;
     if (dash.params().dflt) dash.setParams({ dflt: '' });
@@ -3513,9 +3513,9 @@
     const lo = Math.min(...S.map((r) => r.min)), hi = Math.max(...S.map((r) => r.max));
     return hi === Infinity ? 'Pending Slab: Above Rs ' + bdFmt.int(lo) : 'Pending Slab: Rs ' + bdFmt.int(lo + 1) + ' to Rs ' + bdFmt.int(hi);
   }
-  // PDF: A4 landscape, 25 consumers per page, one SDN per set of pages, office heading, totals and signature lines.
+  // PDF: A4 landscape, 25 consumers per page (staff.perPage, picked in the issue dialog, 5 to 50), one SDN per set of pages, office heading, totals and signature lines.
   function makeDcPdf(rows, c) {
-    const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = 25;
+    const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = Math.max(5, Math.min(50, Math.floor(+(c.staff && c.staff.perPage) || 25)));
     const cols = [
       ['sr', 'SR', 16], ['consumer_no', 'Consumer No', 48], ['consumer_name', 'Consumer Name', 98], ['mobile', 'Mo. No.', 42], ['addr1_dc', 'Address 1 & 2', 90], ['village', 'Village', 52],
       ['tariff', 'Tariff', 26], ['cmbr', 'Cycle / MR / Book / Route', 60], ['meter_no', 'Meter No', 62],
@@ -3770,6 +3770,7 @@
       const isoToday = (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
       const outDate = mk('input', { type: 'date', value: '' });
       const dcDate = mk('input', { type: 'date', value: isoToday });
+      const perPage = mk('input', { type: 'text', value: String(last.perPage || 25), placeholder: '25', maxLength: 2, inputMode: 'numeric', autocomplete: 'off' });
       // Pick list that opens ABOVE the box (the phone keyboard covers the space below).
       let sug = null;
       const sugClose = () => { if (sug) { sug.remove(); sug = null; } };
@@ -3799,6 +3800,7 @@
         inp.addEventListener('blur', () => setTimeout(sugClose, 150));
       };
       pick(team, teams);
+      pick(perPage, ['10', '15', '20', '25', '30', '35', '40', '45', '50']);
       bg.addEventListener('scroll', sugClose);
       box.addEventListener('scroll', sugClose);
       const L = (t, inp) => mk('label', {}, [t, inp]);
@@ -3857,13 +3859,16 @@
           if (!x.desig) return fail('Staff ' + (i + 2) + ': enter the designation.');
           if (x.mob && !/^[6-9]\d{9}$/.test(x.mob)) return fail('Staff ' + (i + 2) + ': enter a 10 digit WhatsApp mobile number, or leave it blank.');
         }
+        const pp = +perPage.value.trim();
+        if (!Number.isInteger(pp) || pp < 5 || pp > 50) return fail('Consumers per PDF page: enter 5 to 50 (25 is normal).');
+        v.perPage = pp;
         if (more.length) v.more = more;
         empSave([main, ...more]);
         lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', outDate: '', dcDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
         done(v);
       });
       box.append(mk('h3', { textContent: 'Issue DC order' }), mk('p', { className: 'who', textContent: bdFmt.int(c.rows.length) + ' consumers · Pending ₹' + bdFmt.int(c.sP) + ' · ' + dcToday() }),
-        L('Team', team), staffWrap, mk('div', { className: 'row bd-staffaddrow' }, [addBtn]), L('Outward No.', outNo), L('Outward Date', outDate), L('DC Date', dcDate), bad, mk('div', { className: 'row' }, [no, go]));
+        L('Team', team), staffWrap, mk('div', { className: 'row bd-staffaddrow' }, [addBtn]), L('Outward No.', outNo), L('Outward Date', outDate), L('DC Date', dcDate), L('Consumers per PDF page (25 normal, max 50)', perPage), bad, mk('div', { className: 'row' }, [no, go]));
       bg.append(box); document.body.append(bg);
       team.focus();
     });
