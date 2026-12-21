@@ -966,9 +966,6 @@
         <label class="bd-armode" for="dc-nox"><input type="checkbox" id="dc-nox" checked> Leave out meter status X</label>
         <label class="bd-armode" for="dc-nonl"><input type="checkbox" id="dc-nonl" checked> Leave out NOT LIABLE</label>
         <label class="bd-armode" for="dc-nodisp"><input type="checkbox" id="dc-nodisp" checked> Leave out Dispute</label>
-        <label class="bd-armode" for="dc-ct">CT meter
-          <select id="dc-ct"><option value="" selected>All</option><option value="out">Leave out CT meter</option><option value="only">Only CT meter</option></select>
-        </label>
         <label class="bd-armode" for="dc-skip">Leave out consumers already in a DC order of the last
           <select id="dc-skip"><option value="0">— Off —</option><option value="1" selected>1 day (today)</option><option value="2">2 days</option><option value="3">3 days</option></select>
         </label>
@@ -1097,7 +1094,7 @@
     </div>
     <div data-note="dc" hidden>
     <p><b>DC Order</b> lists consumers whose Pending Arrears (from the Arrears Details tab) is above ₹0. Latest payment = the 117PRT payment file, else LAST_PAYDATE of the ledger. Days Since Payment = today − latest payment date. Mo. No. is taken from Address 1 / Address 2 of the ledger.</p>
-    <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. CT meter = meter no. with SMC / C / L. "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
+    <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. Cheque return consumers (uploaded list) always go in the DC order, also when NOT LIABLE, with the note "ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ". "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
     <p>DC Order PDF / Excel asks the team / gang and staff and saves the order in the DC Report tab. PDF: 25 consumers per page (can be changed), signature lines for Lineman / Staff, DYSA/ SA and Deputy Engineer. Remarks (Meter Remove, Pole Cut, Paid, House Lock…) are saved for this login. Billing Section login can only view this tab.</p>
     </div>
     <div data-note="dcr" hidden>
@@ -3067,7 +3064,7 @@
   dash.draw('lstinfo', (el) => {
     const L = window.bdLists;
     document.querySelectorAll('#lst-del').forEach((b) => { b.hidden = !(L && (L.disp.size || L.chq.size)); });
-    if (!L || (!L.disp.size && !L.chq.size)) { el.textContent = 'No lists yet. Dispute consumers are left out of the DC order (box above); cheque return consumers get the note "Cheque return - don\'t accept cheque".'; return; }
+    if (!L || (!L.disp.size && !L.chq.size)) { el.textContent = 'No lists yet. Dispute consumers are left out of the DC order (box above); cheque return consumers always go in the DC order with the note "' + DC_CHQ_GU + '".'; return; }
     el.textContent = (L.dispFile ? L.dispFile + ': ' : '') + 'Dispute ' + bdFmt.int(L.disp.size) + ' consumers · Cheque return ' + bdFmt.int(L.chq.size) + ' consumers' + (L.shared ? '. Saved on the server for this login.' : '. This browser only.');
   });
   document.querySelectorAll('#lst-file').forEach((inp) => inp.addEventListener('change', async () => {
@@ -3099,7 +3096,7 @@
       if (L) { for (const [no, rm] of L.disp) add(no, 'DISPUTE', rm); for (const [no, rm] of L.chq) add(no, 'CHEQUE RETURN', rm); }
       if (!rows.length) {
         rows.push({ consumer_no: '', consumer_name: 'Write consumer no. in column A (03489002377 or 03489/00237/7). Rows without a consumer no. are skipped.', sdn: '', type: 'DISPUTE', remarks: 'e.g. Court case / bill dispute' });
-        rows.push({ consumer_no: '', consumer_name: 'Type: DISPUTE (left out of DC order) or CHEQUE RETURN (note: don\'t accept cheque).', sdn: '', type: 'CHEQUE RETURN', remarks: 'e.g. Cheque no. 123456 dt 10-12-2026' });
+        rows.push({ consumer_no: '', consumer_name: 'Type: DISPUTE (left out of DC order) or CHEQUE RETURN (in DC order, note: ' + DC_CHQ_GU + ').', sdn: '', type: 'CHEQUE RETURN', remarks: 'e.g. Cheque no. 123456 dt 10-12-2026' });
       }
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
@@ -3248,8 +3245,9 @@
     return d;
   }
 
-  // CT meter (same rule as the 134 PRT Excel): meter no. characters 2–4 are "SMC", or character 2 is "C" or "L".
-  const dcIsCt = (m) => { const s = String(m ?? '').trim().toUpperCase(); return s.length > 1 && (s.slice(1, 4) === 'SMC' || s[1] === 'C' || s[1] === 'L'); };
+  // Note for cheque return consumers (Gujarati, Sir's wording). Old orders may still have the English note.
+  const DC_CHQ_GU = 'ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ';
+  const dcChqRe = /ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ|Cheque return - don't accept cheque/;
   const isoDays = (a, b) => (Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8)) - Date.UTC(+b.slice(0, 4), +b.slice(4, 6) - 1, +b.slice(6, 8))) / 86400000;
   const dmyIso = (v) => { const m = String(v || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + m[2] + m[1] : ''; };
   // NOT LIABLE (same rule as the 134 PRT Excel, old arrears limit 10%): only while fewer than 15 days have passed since the due date
@@ -3269,24 +3267,24 @@
     if (W != null && W > 0) return (+d.lp_total || 0) > W || L * 0.1 > W;
     return true;
   }
-  window.bdDcNoNL = true; window.bdDcNoDisp = true; window.bdDcCt = '';
-  const dcCtOk = (d) => (window.bdDcCt === 'out' ? !d.dc_ct : window.bdDcCt === 'only' ? d.dc_ct : true);
+  window.bdDcNoNL = true; window.bdDcNoDisp = true;
+  // Leave out NOT LIABLE never leaves out a cheque return consumer: they always go in the DC order (Sir's rule, 21-Dec-2026).
+  const dcExNL = (d) => window.bdDcNoNL && d.dc_nl && !d.dc_chq;
   // DC Order card picked (press a card = only those consumers in the list and the DC order; press it again = full list).
   window.bdDcCard = '';
   const dcNoPay = (d) => d.dc_days == null || d.dc_days > 90;
   function dcCardOk(d) {
-    const exNL = window.bdDcNoNL && d.dc_nl, exD = window.bdDcNoDisp && d.dc_disp;
+    const exNL = dcExNL(d), exD = window.bdDcNoDisp && d.dc_disp;
     switch (window.bdDcCard) {
       case 'nl': return d.dc_nl && !exD;
       case 'disp': return d.dc_disp && !exNL;
       case 'nopay': return !exNL && !exD && dcNoPay(d);
       case 'rmk': return !exNL && !exD && d.rmk_k !== 'none';
-      case 'ct': return !exNL && !exD && d.dc_ct;
       case 'chq': return !exNL && !exD && d.dc_chq;
       default: return !exNL && !exD;
     }
   }
-  const dcOpts = (d) => dcCtOk(d) && dcCardOk(d);
+  const dcOpts = (d) => dcCardOk(d);
   function dcPrep() {
     const u = window.bdUpload;
     if (!u) return;
@@ -3298,12 +3296,11 @@
     const todayIso = (() => { const t = new Date(); return String(t.getFullYear()) + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'); })();
     for (const d of u.rows) {
       dcMob(d);
-      d.dc_ct = dcIsCt(d.meter_no);
       d.dc_nl = dcNotLiable(d, todayIso);
       d.dc_disp = !!(L && L.disp.has(d.consumer_no));
       d.dc_chq = !!(L && L.chq.has(d.consumer_no));
       const dr = d.dc_disp ? L.disp.get(d.consumer_no) : '', cr = d.dc_chq ? L.chq.get(d.consumer_no) : '';
-      d.dc_flag = [d.dc_nl ? 'NOT LIABLE' : '', d.dc_disp ? 'DISPUTE' + (dr ? ' - ' + dr : '') : '', d.dc_chq ? "Cheque return - don't accept cheque" + (cr ? ' (' + cr + ')' : '') : '', d.dc_ct ? 'CT METER' : ''].filter(Boolean).join(', ');
+      d.dc_flag = [d.dc_nl ? 'NOT LIABLE' : '', d.dc_disp ? 'DISPUTE' + (dr ? ' - ' + dr : '') : '', d.dc_chq ? DC_CHQ_GU + (cr ? ' (' + cr + ')' : '') : ''].filter(Boolean).join(', ');
       const r = window.bdRmk.get(d.consumer_no);
       d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
@@ -3328,34 +3325,33 @@
     if (!u) return null;
     dcPrep();
     const p = dash.params();
-    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays) + '|' + window.bdDcNoNL + window.bdDcNoDisp + window.bdDcCt + '|' + window.bdDcCard;
+    const key = u.id + '|' + u.dcKey + '|' + JSON.stringify(p) + '|' + JSON.stringify(window.bdDcSlab) + '|' + window.bdDcCycle + '|' + window.bdDcSort + '|' + window.bdRmkF.join() + '|' + window.bdDcNoX + '|' + JSON.stringify(window.bdDcDays) + '|' + window.bdDcNoNL + window.bdDcNoDisp + '|' + window.bdDcCard;
     if (dcMemo.key === key) return dcMemo.val;
     const ok = bdMatch(p), at = bdFltTests(bdDFlt(p)), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF, noX = window.bdDcNoX, DD = window.bdDcDays;
     // Cards count the full list (bN, bP …); rows = the list after the card picked.
-    const rows = []; let sP = 0, sA = 0, bN = 0, bP = 0, nNo = 0, nX = 0, nNL = 0, nDisp = 0, nCt = 0, nChq = 0, nRm = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
+    const rows = []; let sP = 0, sA = 0, bN = 0, bP = 0, nNo = 0, nX = 0, nNL = 0, nDisp = 0, nChq = 0, nRm = 0; const nR = Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0]));
     for (const d of u.rows) {
       if (!ok(d)) continue;
       if (cyc && String(d.cycle_no ?? '').trim() !== cyc) continue;
       const pe = dcPend(d);
       if (!dcInSlab(pe, S)) continue;
       if (noX && dcIsX(d)) { nX++; continue; }
-      if (!dcCtOk(d)) continue;
       if (!dcDaysOk(d, DD)) continue;
       if (RF.length && !RF.includes(d.rmk_k)) continue;
       if (at.length && !at.every((t) => t(d))) continue;
       if (d.dc_nl) nNL++;
       if (d.dc_disp) nDisp++;
-      if (!(window.bdDcNoNL && d.dc_nl) && !(window.bdDcNoDisp && d.dc_disp)) {
+      if (!dcExNL(d) && !(window.bdDcNoDisp && d.dc_disp)) {
         bN++; bP += pe;
         if (d.rmk_k in nR) { nR[d.rmk_k]++; nRm++; }
-        if (d.dc_ct) nCt++; if (d.dc_chq) nChq++;
+        if (d.dc_chq) nChq++;
         if (dcNoPay(d)) nNo++;
       }
       if (!dcCardOk(d)) continue;
       rows.push(d); sP += pe; sA += Math.max(0, +d.closing_arrears || 0);
     }
     rows.sort(dcSorts[window.bdDcSort] || dcSorts.cmbr);
-    const val = { rows, sP, sA, bN, bP, nNo, nR, nRm, nX, nNL, nDisp, nCt, nChq, S, card: window.bdDcCard, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
+    const val = { rows, sP, sA, bN, bP, nNo, nR, nRm, nX, nNL, nDisp, nChq, S, card: window.bdDcCard, slab: S.map(dcSlabOne).join(' + '), cyc, rmkf: RF.map((k) => (k === 'none' ? 'No remark' : RMK[k])).join(', ') };
     dcMemo = { key, val };
     return val;
   }
@@ -3408,15 +3404,14 @@
     chip('Remarks in list', bdFmt.int(c.nRm), Object.entries(c.nR).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(' · ') || 'No remark yet', '#b45309', 'rmk');
     chip('NOT LIABLE', bdFmt.int(c.nNL), window.bdDcNoNL ? 'Left out (due date not 15 days old)' : 'In the list (due date not 15 days old)', '#6d28d9', 'nl');
     chip('Dispute', bdFmt.int(c.nDisp), !window.bdLists || !window.bdLists.disp.size ? 'Upload the dispute list' : window.bdDcNoDisp ? 'Left out of the DC order' : 'In the list', '#9f1239', 'disp');
-    chip('CT meter', bdFmt.int(c.nCt), 'In the list', '#0f766e', 'ct');
-    if (c.nChq) chip('Cheque return', bdFmt.int(c.nChq), "Don't accept cheque", '#0369a1', 'chq');
+    chip('Cheque return', bdFmt.int(c.nChq), !window.bdLists || !window.bdLists.chq.size ? 'Upload the cheque return list' : 'In the DC order · ' + DC_CHQ_GU, '#0369a1', 'chq');
     chip('Payment file', window.bdPay ? 'Used' : 'Not uploaded', window.bdPay ? 'Latest payment from 117PRT, else ledger' : 'Latest payment from ledger; upload 117PRT in Arrears Details', '#475569');
   });
   dash.draw('dcmsg', (el) => {
     const c = dcCompute();
     if (!c) { el.textContent = 'The DC order list shows here once the master file is loaded.'; return; }
     const n = c.rows.length;
-    const CARD = { nopay: 'only no payment in 90 days', rmk: 'only consumers with a remark', nl: 'only NOT LIABLE', disp: 'only Dispute', ct: 'only CT meter', chq: 'only Cheque return' };
+    const CARD = { nopay: 'only no payment in 90 days', rmk: 'only consumers with a remark', nl: 'only NOT LIABLE', disp: 'only Dispute', chq: 'only Cheque return' };
     el.textContent = (c.card ? 'Card picked: ' + CARD[c.card] + ' (press the card again for the full list). ' : '') + 'List: consumers with pending arrears' + (c.slab ? ', ' + c.slab.replace(/Rs /g, '₹') : ' above ₹0') + (c.cyc ? ' in billing cycle ' + c.cyc : '') + (c.rmkf ? ', remarks: ' + c.rmkf : '') + (window.bdDcDays.length ? ', days since payment: ' + window.bdDcDays.map(dcDaysLabel).join(' + ') : '') + (c.nX ? ', ' + bdFmt.int(c.nX) + ' with meter status X left out' : '') + '. '
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
@@ -3453,7 +3448,7 @@
   dash.draw('dcslabsum', (el) => { const S = window.bdDcSlab; el.textContent = !S.length ? 'All with pending arrears' : S.length === 1 ? dcSlabOne(S[0]).replace('Rs ', '₹') : S.length + ' slabs selected'; });
   document.addEventListener('click', (ev) => document.querySelectorAll('#dc-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ dflt: '' }); }));
-  // Clear filters: DC Order filters back to their start value (slab, days, remarks, order, count, CT, skip, card, column filters); Leave out boxes stay.
+  // Clear filters: DC Order filters back to their start value (slab, days, remarks, order, count, skip, card, column filters); Leave out boxes stay.
   document.querySelectorAll('#dc-clear').forEach((b) => b.addEventListener('click', () => {
     ['#dc-slab', '#dc-days', '#dc-rmkf'].forEach((sel) => document.querySelectorAll(sel).forEach((box) => {
       box.querySelectorAll('label:not(.all) input').forEach((c) => { c.checked = false; });
@@ -3461,9 +3456,9 @@
       box.open = false;
     }));
     // The three Leave out boxes (meter status X, NOT LIABLE, Dispute) are kept as they are (Sir's rule).
-    window.bdDcSlab = []; window.bdDcDays = []; window.bdRmkF = []; window.bdDcSort = 'cmbr'; window.bdDcCt = ''; window.bdDcCard = '';
+    window.bdDcSlab = []; window.bdDcDays = []; window.bdRmkF = []; window.bdDcSort = 'cmbr'; window.bdDcCard = '';
     const set = (id, v) => document.querySelectorAll('#' + id).forEach((e) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; });
-    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-ct', ''); set('dc-skip', '1');
+    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-skip', '1');
     dcShow('');
     window.bdPop = null;
     if (dash.params().dflt) dash.setParams({ dflt: '' });
@@ -3483,7 +3478,6 @@
   document.querySelectorAll('#dc-nox').forEach((b) => b.addEventListener('change', () => { window.bdDcNoX = b.checked; dcRedraw(); }));
   document.querySelectorAll('#dc-nonl').forEach((b) => b.addEventListener('change', () => { window.bdDcNoNL = b.checked; dcRedraw(); }));
   document.querySelectorAll('#dc-nodisp').forEach((b) => b.addEventListener('change', () => { window.bdDcNoDisp = b.checked; dcRedraw(); }));
-  document.querySelectorAll('#dc-ct').forEach((s) => s.addEventListener('change', () => { window.bdDcCt = s.value; dcRedraw(); }));
   document.querySelectorAll('#dc-sort').forEach((s) => s.addEventListener('change', () => { window.bdDcSort = s.value; dcRedraw(); }));
 
   // Excel: the list plus empty columns for the site report.
@@ -3587,6 +3581,26 @@
     const lo = Math.min(...S.map((r) => r.min)), hi = Math.max(...S.map((r) => r.max));
     return hi === Infinity ? 'Pending Slab: Above Rs ' + bdFmt.int(lo) : 'Pending Slab: Rs ' + bdFmt.int(lo + 1) + ' to Rs ' + bdFmt.int(hi);
   }
+  // Helvetica in the PDF has no Gujarati letters, so the cheque return note is drawn once as a picture (2 lines, JPEG, hex) and placed in each such row.
+  let dcChqPic;
+  function dcChqImg() {
+    if (dcChqPic !== undefined) return dcChqPic;
+    dcChqPic = null;
+    try {
+      const L = ['ચેક રિટર્ન થયેલ છે', 'હવે ચેક સ્વીકારવું નહિ'], px = 44, font = '600 ' + px + 'px "Nirmala UI", "Noto Sans Gujarati", Shruti, "Lohit Gujarati", sans-serif';
+      const cv = document.createElement('canvas'), g = cv.getContext('2d');
+      g.font = font;
+      const w = Math.ceil(Math.max(...L.map((t) => g.measureText(t).width))) + 8, h = Math.ceil(px * 1.3 * 2) + 6;
+      cv.width = w; cv.height = h;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+      g.font = font; g.fillStyle = '#000'; g.textBaseline = 'middle';
+      L.forEach((t, i) => g.fillText(t, 4, 3 + px * 1.3 * (i + 0.5)));
+      const b = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]);
+      let hex = ''; for (let i = 0; i < b.length; i++) hex += b.charCodeAt(i).toString(16).padStart(2, '0');
+      dcChqPic = { w, h, hex: hex + '>' };
+    } catch (e) { dcChqPic = null; }
+    return dcChqPic;
+  }
   // PDF: A4 landscape, 25 consumers per page (staff.perPage, picked in the issue dialog, 5 to 50), one SDN per set of pages, office heading, totals and signature lines.
   function makeDcPdf(rows, c) {
     const W = 842, H = 595, M = 22, fs = 7, top = H - M, PER = Math.max(5, Math.min(50, Math.floor(+(c.staff && c.staff.perPage) || 25)));
@@ -3607,7 +3621,7 @@
     const today = c.date || dcToday(), slab = c.slab ? c.slab : 'above Rs 0', period = c.period || bdPeriod(), pay = c.pay != null ? c.pay : !!window.bdPay;
     const slabLine = dcSlabRange(c);
     const streams = [];
-    let pageNo = 0; const plan = [];
+    let pageNo = 0, usedPic = false; const plan = [];
     for (const [g, list] of groups) { const n = Math.max(1, Math.ceil(list.length / PER)); for (let k = 0; k < n; k++) plan.push([g, list, k, n]); }
     for (const [g, list, k, n] of plan) {
       pageNo++;
@@ -3641,7 +3655,24 @@
       slice.forEach((d, j) => {
         const yb = y - RH;
         cols.forEach(([key, , w, al], i) => {
-          if (al === 'f') { const t = [d.dc_flag, d.rmk_text].filter(Boolean).join(' | '); if (t) cell('F1', t, xs[i], w * scale, yb, RH); return; }
+          if (al === 'f') {
+            const cw = w * scale, chq = dcChqRe.test(d.dc_flag || '');
+            const pic = chq ? dcChqImg() : null;
+            const fl = chq && pic ? String(d.dc_flag).replace(dcChqRe, '').replace(/^[,\s]+|[,\s]+$/g, '').replace(/,\s*,/g, ',') : chq ? String(d.dc_flag).replace(dcChqRe, 'CHEQUE RETURN - DO NOT ACCEPT CHEQUE') : d.dc_flag;
+            const t = [fl, d.rmk_text].filter(Boolean).join(' | ');
+            if (pic) {
+              // Picture as tall as the row allows; any other note goes to its right.
+              let ih = Math.min(RH - 2, 16), iw = ih * pic.w / pic.h;
+              const maxW = t ? cw * 0.6 : cw - 4;
+              if (iw > maxW) { iw = maxW; ih = iw * pic.h / pic.w; }
+              ops.push(`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${(xs[i] + 2).toFixed(1)} ${(yb + (RH - ih) / 2).toFixed(1)} cm /Im1 Do Q`);
+              usedPic = true;
+              if (t) cell('F1', t, xs[i] + iw + 2, cw - iw - 2, yb, RH);
+              return;
+            }
+            if (t) cell('F1', t, xs[i], cw, yb, RH);
+            return;
+          }
           cell('F1', key === 'sr' ? k * PER + j + 1 : val(d, key), xs[i], w * scale, yb, RH, al);
         });
         line(M, yb, W - M, yb, 0.75);
@@ -3665,11 +3696,12 @@
     objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
     objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
     objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-    const kids = [];
+    const kids = [], imo = 5 + streams.length * 2, pic = usedPic && dcChqImg();
+    if (pic) objs[imo] = `<< /Type /XObject /Subtype /Image /Width ${pic.w} /Height ${pic.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${pic.hex.length} >>\nstream\n${pic.hex}\nendstream`;
     streams.forEach((s, i) => {
       const po = 5 + i * 2, co = po + 1;
       kids.push(po + ' 0 R');
-      objs[po] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${co} 0 R >>`;
+      objs[po] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${pic ? ` /XObject << /Im1 ${imo} 0 R >>` : ''} >> /Contents ${co} 0 R >>`;
       objs[co] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
     });
     objs[2] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
