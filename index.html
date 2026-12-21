@@ -177,6 +177,7 @@
       <label for="gate-office">Office</label>
       <select id="gate-office" required>
         <option value="div@kj-bodeli.in">Bodeli Division (Admin)</option>
+        <option value="billing@kj-bodeli.in">Bodeli Division Billing Section</option>
         <option value="bodeli@kj-bodeli.in">Bodeli SDN</option>
         <option value="chhotaudepur@kj-bodeli.in">Chhotaudepur SDN</option>
         <option value="chhotaudepur2@kj-bodeli.in">Chhotaudepur-2 SDN</option>
@@ -190,6 +191,7 @@
       <div class="bd-gate-pw"><input type="password" id="gate-pass" autocomplete="current-password" required><button type="button" id="gate-eye" aria-label="Show password">👁️</button></div>
       <button type="submit" class="bd-gate-go" id="gate-go">Login</button>
       <p class="bd-gate-bad" id="gate-bad" hidden>Login failed. Check the office and password.</p>
+      <p class="bd-gate-bad" id="gate-idle" hidden>⏱ You were logged out because the dashboard was not used for 30 minutes. Please login again.</p>
       <p class="bd-gate-by">Prepared by- Mayur Rathava (JE Tech) Bodeli Division</p>
       <p class="bd-gate-help">Forgot password? Contact Division office.</p>
     </form>
@@ -557,6 +559,19 @@
   /* Master file picker only in Consumer Dashboard */
   body:not([data-tab="main"]) #ms-wrap { display: none !important; }
   /* Mobile view */
+  .bd-gnlist { display: grid; gap: 8px; margin-top: 10px; }
+  .bd-gnit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--color-border-line); border-radius: 12px; background: #fff; }
+  .bd-gnit .ic { font-size: 24px; }
+  .bd-gnit .tx { flex: 1 1 240px; min-width: 0; }
+  .bd-gnit .tx b { display: block; overflow-wrap: anywhere; }
+  .bd-gnit .tx small { color: var(--color-fg-muted); font-size: 12px; }
+  .bd-gnit .tx .nt { display: block; font-size: 13px; margin-top: 2px; }
+  .bd-gnempty { color: var(--color-fg-muted); font-size: 14px; padding: 12px 0; }
+  .bd-ronote { display: none; margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13px; }
+  body.bd-billing .bd-ronote { display: block; }
+  body.bd-billing #dc-pdf, body.bd-billing #dc-xlsx, body.bd-billing label[for="lst-file"], body.bd-billing #lst-del, body.bd-billing .bd-dcrshare { display: none !important; }
+  body.bd-billing .bd-rmkbtn { pointer-events: none; cursor: default; }
+  body.bd-billing .bd-rmkbtn:not(.has) { visibility: hidden; }
   @media (max-width: 640px) {
     .bd-head { padding: 14px 14px 12px; }
     .bd-hrow { gap: 10px; }
@@ -582,6 +597,7 @@
       <button type="button" class="bd-nav-i" data-go="arrears"><span class="ic" aria-hidden="true">💰</span>Arrears Details</button>
       <button type="button" class="bd-nav-i" data-go="dc"><span class="ic" aria-hidden="true">✂️</span>DC Order</button>
       <button type="button" class="bd-nav-i" data-go="dcr"><span class="ic" aria-hidden="true">📋</span>DC Report</button>
+      <button type="button" class="bd-nav-i" data-go="notes"><span class="ic" aria-hidden="true">📚</span>Guideline &amp; Notes</button>
       <button type="button" class="bd-nav-i" data-go="admin" id="nav-admin" hidden><span class="ic" aria-hidden="true">⚙️</span>Division admin</button>
       <button type="button" class="bd-nav-i" data-go="settings" id="nav-set" hidden><span class="ic" aria-hidden="true">🔐</span>Settings</button>
     </div>
@@ -654,6 +670,7 @@
     <button type="button" class="bd-tab" role="tab" data-tab="arrears" aria-selected="false">Arrears Details</button>
     <button type="button" class="bd-tab" role="tab" data-tab="dc" aria-selected="false">DC Order</button>
     <button type="button" class="bd-tab" role="tab" data-tab="dcr" aria-selected="false">DC Report</button>
+    <button type="button" class="bd-tab" role="tab" data-tab="notes" aria-selected="false">Guideline &amp; Notes</button>
   </nav>
 
   <div class="bd-searches" id="search">
@@ -952,7 +969,7 @@
           <select id="dc-ct"><option value="" selected>All</option><option value="out">Leave out CT meter</option><option value="only">Only CT meter</option></select>
         </label>
         <label class="bd-armode" for="dc-skip">Leave out consumers already in a DC order of the last
-          <select id="dc-skip"><option value="0" selected>— Off —</option><option value="1">1 day (today)</option><option value="2">2 days</option><option value="3">3 days</option></select>
+          <select id="dc-skip"><option value="0">— Off —</option><option value="1" selected>1 day (today)</option><option value="2">2 days</option><option value="3">3 days</option></select>
         </label>
         <button type="button" id="dc-pdf" class="bd-btn">DC Order PDF</button>
         <button type="button" id="dc-xlsx" class="bd-btn">DC Order Excel</button>
@@ -977,6 +994,7 @@
       <span class="bd-status bad" id="lst-fail" hidden></span>
       <p class="src" data-draw="lstinfo">—</p>
     </div>
+    <p class="bd-ronote">👁 Billing Section login: DC Order is view only. You can search, filter and see the list and remarks, but cannot issue a DC order, add / change remarks or upload lists.</p>
     <p class="bd-msg" data-draw="dcrmkinfo">—</p>
     <span class="bd-status bad" id="dc-sfail" hidden></span>
     <div class="bd-archips" data-draw="dcchips"></div>
@@ -1032,17 +1050,64 @@
         <span class="bd-status bad" id="dcr-fail" hidden></span>
       </div>
     </div>
+    <p class="bd-ronote">👁 Billing Section login: DC Report is view only. You can see every DC order, open remarks and download PDF / Excel, but cannot enter remarks, delete an order or make a staff link.</p>
     <div class="bd-archips" data-draw="dcrchips"></div>
     <div class="bd-dchist" data-draw="dcrlist"></div>
+  </section>
+
+  <section class="bd-card" id="gnotes" data-view="notes" hidden>
+    <div class="bd-listbar">
+      <div>
+        <h2>Guideline &amp; Notes</h2>
+        <p class="sub">Circulars, guidelines, formats and notes from Bodeli Division for every login. Press Open to read a PDF or picture, or Download to save any file (PDF, Word, Excel…).</p>
+      </div>
+      <div class="bd-actions">
+        <button type="button" id="gn-refresh" class="bd-btn">↻ Refresh</button>
+        <span class="bd-status" id="gn-busy" hidden>Loading…</span>
+        <span class="bd-status bad" id="gn-fail" hidden></span>
+      </div>
+    </div>
+    <div class="bd-paybar" id="gn-admin" hidden>
+      <span class="t">Division admin: upload</span>
+      <label class="bd-search" for="gn-title">Title / note (optional)<input type="text" id="gn-title" maxlength="200" placeholder="e.g. DC drive guideline December 2026"></label>
+      <label class="bd-upl" for="gn-file"><span>Upload file(s): PDF, Word, Excel or any other</span>
+        <input type="file" id="gn-file" class="bd-fileinput" multiple>
+      </label>
+      <span class="bd-status" id="gn-up" hidden>Uploading…</span>
+      <span class="bd-status" id="gn-ok" hidden></span>
+    </div>
+    <div class="bd-gnlist" data-draw="gnlist"></div>
   </section>
 
   <div class="bd-pop" data-draw="pop" role="dialog" aria-label="Column filter"></div>
 
   <details class="bd-note" id="notes">
     <summary>About the data and filters</summary>
+    <div data-note="main">
     <p>Data comes only from the LDG text file(s) you upload. Consumption = CONSUMPTION_UNIT. Arrears = CLOSING_ARREARS (arrears totals add only positive arrears; credit balances are not subtracted). Billing Cycle = CYCLE_NO, Tariff = TARRIF, Tariff Short = TARRIF_SHORT; the other list columns use the LDG field of the same name. Theft + Litigation Arrears = THEFT_ARREARS + LITIGATION_ARREARS. Meter No = METER_NO. Solar Consumer = SOLAR_CONSUMER (Y/N). BLANK or NOT MAPPED means the ledger cell is empty.</p>
     <p>Upload LDG text file: choose one or more ledger text exports (for example 034LDG102026.txt, '|' separated with a header row). Several subdivision files can be chosen together. The file is read only in your browser and is not saved to the dashboard, so after a page reload it has to be uploaded again.</p>
     <p>Consumer search matches any part of the consumer number, name or village. Meter search ignores spaces, dashes, dots and capital letters, so "mgvcl1880351", "MGVCL_1880351" and "1880351" all find the same meter. Filters work like Excel: press ▾ on a filter or column, tick one or more values, and press Apply. Type in the filter search box to narrow the list. If nothing in the list matches what you typed, Apply keeps every value that contains the typed text. Connection Date and PDC Date are grouped by month: tick a whole month, or open it with ▸ and tick single dates. Filters on different columns work together.</p>
+    </div>
+    <div data-note="arrears" hidden>
+    <p><b>Arrears Details</b> shows every consumer of the ledger (G21 master) with arrears. Arrears = CLOSING_ARREARS of the ledger. Theft Arrears = THEFT_ARREARS, Litigation Arrears = LITIGATION_ARREARS. Last Bill, Bill Date, Due Date, Last Payment and Last Pay Date come from the same ledger fields.</p>
+    <p><b>Payment file (117PRT)</b>: Latest Payment Amt / Date = the newest payment date of the consumer in the uploaded Payment Update Report (payments of the same date are added). Total Paid = all payments of the consumer in the file. <b>Adjustment file (G22)</b>: Latest / Total Adjustment in the same way. <b>134 PRT</b>: 134 Arrears = Curr Arrears of the "Arrears as of date" report for its SDN.</p>
+    <p><b>Pending Arrears</b> = Arrears − Total Paid ± Adjustment. When a 134 PRT file is uploaded for the SDN: Pending = 134 Curr Arrears − payments dated after the 134 arrears date ± adjustments dated after it. Pending From tells which formula was used. Each login sees only the 117PRT / G22 / 134 files uploaded from that login.</p>
+    <p>Filters: the boxes (cards) list those consumers; press again to clear. Arrears slab ticks one or more amount ranges. The search boxes, the top filters (SDN, Billing Cycle, Meter Reader No, Route Code, Book No, Tariff, Meter Status, Feeder, Village, Solar) and the ▾ column filters work together like Excel and are kept separately for this tab. Export Excel gives the full filtered list.</p>
+    </div>
+    <div data-note="dc" hidden>
+    <p><b>DC Order</b> lists consumers whose Pending Arrears (from the Arrears Details tab) is above ₹0. Latest payment = the 117PRT payment file, else LAST_PAYDATE of the ledger. Days Since Payment = today − latest payment date. Mo. No. is taken from Address 1 / Address 2 of the ledger.</p>
+    <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. CT meter = meter no. with SMC / C / L. "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
+    <p>DC Order PDF / Excel asks the team / gang and staff and saves the order in the DC Report tab. PDF: 25 consumers per page (can be changed), signature lines for Lineman / Staff, DYSA/ SA and Deputy Engineer. Remarks (Meter Remove, Pole Cut, Paid, House Lock…) are saved for this login. Billing Section login can only view this tab.</p>
+    </div>
+    <div data-note="dcr" hidden>
+    <p><b>DC Report</b> keeps every DC order issued from the DC Order tab, with date, team / gang, staff, consumers and Pending Arrears at the time of issue. From / To dates, Team / Gang and (Division admin and Billing Section) Login pick which orders are counted.</p>
+    <p>Cards: Remarks Entered / No Remark Yet count only remarks entered after the order was issued. Amount Recovered = amounts entered in Fully Paid, Partial Paid, Online Paid and Cheque Given remarks. Press a card to see its list; press it again to close.</p>
+    <p><b>DC Report Excel</b>: one row per DC order. Meter Remove, Pole Cut and Fully Paid have a count column and a Pending Arrears (Rs) column (pending arrears of those consumers in the order). Partial Paid, Online Paid and Cheque Given have a count column and an Amount (Rs) column (amount entered in the remark). The last row is the TOTAL of every number column. <b>Consumer-wise Excel</b>: one row per consumer with its remark. Staff link sends the order to the staff mobile for remark entry. Billing Section login can only view and download.</p>
+    </div>
+    <div data-note="notes" hidden>
+    <p><b>Guideline &amp; Notes</b>: circulars, guidelines, formats and notes uploaded by the Division admin. Any type of file can be uploaded (PDF, Word, Excel, picture…). Every login can open or download them; only the Division admin can upload or delete.</p>
+    <p>Open shows PDF and pictures in a new browser tab. Word / Excel files are downloaded and opened in the phone or computer app. Newest file is shown first. Press ↻ Refresh to see files uploaded after this page was opened.</p>
+    </div>
   </details>
 </div>
 
@@ -1455,33 +1520,39 @@
     const wantForm = window.bdDriveState === 'login' || window.bdShowLogin;
     qs('sb-login').forEach((e) => { e.hidden = on || !wantForm; });
     qs('sb-adm').forEach((e) => { e.hidden = on || wantForm || !SB.url || window.bdDriveState === 'loading'; });
-    const role = window.bdIsAdmin ? ' · Division admin (all SDN)' : (window.bdMySdns || []).length ? ' · SDN: ' + window.bdMySdns.join(', ') : ' · no SDN given';
+    const role = window.bdIsAdmin ? ' · Division admin (all SDN)' : window.bdIsBilling ? ' · Billing Section (all SDN, view only DC)' : (window.bdMySdns || []).length ? ' · SDN: ' + window.bdMySdns.join(', ') : ' · no SDN given';
     qs('sb-who').forEach((e) => { e.hidden = !on; e.textContent = on ? 'Signed in as ' + sbSession.email + role : ''; });
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     qs('nav-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     qs('nav-set').forEach((e) => { e.hidden = !on; });
     if (window.bdFileDelVis) window.bdFileDelVis();
+    if (document.body.dataset.tab === 'notes' && window.bdGnLoad) window.bdGnLoad();
     qs('up-local').forEach((e) => { e.hidden = !!SB.url && window.bdDriveState !== 'fail' && window.bdDriveState !== 'none'; });
   }
   const redrawAll = () => { dash.draw('srcinfo'); dash.draw('fbtn'); dash.draw('pop'); dash.draw('tcards'); dash.draw('kpi'); dash.draw('resmsg'); dash.draw('restable'); };
   // Asks Supabase whether the signed-in login is the Division admin (the same rule that guards uploads).
   // bd_me also gives the SDNs of an SDN login (supabase/sdn-users.sql); older setups only have bd_is_admin.
+  // Billing Section login (role 'billing' in bd_users): sees every SDN and every login's DC orders like the Division admin,
+  // but has no Division admin panel, and the DC Order / DC Report tabs are view only (no issue, remark, delete or staff link).
+  window.bdIsBilling = false;
+  window.bdAllView = () => !!(window.bdIsAdmin || window.bdIsBilling);
+  function bdRoleMark() { document.body.classList.toggle('bd-billing', !!window.bdIsBilling); document.body.classList.toggle('bd-isadmin', !!window.bdIsAdmin); }
   async function sbCheckAdmin() {
-    window.bdIsAdmin = false; window.bdMySdns = [];
+    window.bdIsAdmin = false; window.bdIsBilling = false; window.bdMySdns = []; bdRoleMark();
     if (!sbSession) return;
     try {
       const h = await sbHeaders({ 'Content-Type': 'application/json' });
       let r = await fetch(SB.url + '/rest/v1/rpc/bd_me', { method: 'POST', headers: h, body: '{}' });
-      if (r.ok) { const j = await r.json(); window.bdIsAdmin = !!(j && j.admin); window.bdMySdns = (j && Array.isArray(j.sdns)) ? j.sdns : []; return; }
+      if (r.ok) { const j = await r.json(); window.bdIsAdmin = !!(j && j.admin); window.bdIsBilling = !window.bdIsAdmin && !!(j && j.billing); window.bdMySdns = (j && Array.isArray(j.sdns)) ? j.sdns : []; bdRoleMark(); return; }
       r = await fetch(SB.url + '/rest/v1/rpc/bd_is_admin', { method: 'POST', headers: h, body: '{}' });
-      window.bdIsAdmin = r.ok && (await r.json()) === true;
-    } catch (e) { window.bdIsAdmin = false; }
+      window.bdIsAdmin = r.ok && (await r.json()) === true; bdRoleMark();
+    } catch (e) { window.bdIsAdmin = false; bdRoleMark(); }
   }
   // SDN login: only the parts of its own SDNs. Division admin: every part. Old masters (saved before SDN logins) have no sdn on their parts.
   function myParts(ix) {
     const parts = ix.parts || [];
-    if (window.bdIsAdmin) return parts;
+    if (window.bdAllView()) return parts;
     const keys = new Set((window.bdMySdns || []).map(sdnKey));
     if (parts.some((p) => !p.sdn)) return null;
     return parts.filter((p) => keys.has(sdnKey(p.sdn)));
@@ -1697,14 +1768,14 @@
       mf.progress((i + 1) / blobs.length);
     }
     // An SDN login sees its own SDN names in place of the Division file names.
-    const files = window.bdIsAdmin ? (ix.files || []) : parts.map((p) => ({ name: p.sdn + ' SDN', count: p.count || 0 }));
+    const files = window.bdAllView() ? (ix.files || []) : parts.map((p) => ({ name: p.sdn + ' SDN', count: p.count || 0 }));
     return { ix, rows, files };
   }
   async function loadDrive() {
     if (!SB.url || !SB.key) { gateShow(false); sbShowAccount(); return; }
     const gen = ++bdLoadGen;
     if (!sbSession) {
-      window.bdIsAdmin = false; window.bdMySdns = [];
+      window.bdIsAdmin = false; window.bdIsBilling = false; window.bdMySdns = []; bdRoleMark();
       if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
       window.bdDriveState = 'login'; gateShow(true); sbShowAccount(); mf.close(); return;
     }
@@ -1732,7 +1803,7 @@
     }
     if (!got || got.old || got.nosdn) {
       if (!sbSession) gateShow(true);
-      window.bdDriveState = !sbSession ? 'login' : got && got.old ? 'old' : (got && got.nosdn) || (!window.bdIsAdmin && !(window.bdMySdns || []).length) ? 'nosdn' : 'none';
+      window.bdDriveState = !sbSession ? 'login' : got && got.old ? 'old' : (got && got.nosdn) || (!window.bdAllView() && !(window.bdMySdns || []).length) ? 'nosdn' : 'none';
       if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
       showOnly(['dr-busy', 'dr-fail'], null); sbShowAccount(); redrawAll(); admList(); mf.close(); return;
     }
@@ -1924,7 +1995,7 @@
   qs('sb-out').forEach((b) => b.addEventListener('click', async () => {
     window.bdShowLogin = false;
     try { await fetch(SB.url + '/auth/v1/logout', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
-    sbSession = null; sbStore.set(null); window.bdMySdns = []; window.bdIsAdmin = false;
+    sbSession = null; sbStore.set(null); window.bdMySdns = []; window.bdIsAdmin = false; window.bdIsBilling = false; bdRoleMark();
     window.bdPay = null; window.bdAdj = null;
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
     await loadDrive(); redrawAll();
@@ -2186,16 +2257,18 @@
     for (let i = 0; i < rows.length; i++) {
       const d = rows[i], r = i + 2;
       const cells = bdCols.map(([c, , type], j) => {
-        const v = c === 'sr' ? i + 1 : d[c];
+        // A total row (d._tot) has no SR No and is bold.
+        const v = c === 'sr' ? (d._tot ? null : i + 1) : d[c], st = d._tot ? ' s="1"' : '';
         const ref = colName(j) + r;
-        if (type === 'n') return v == null ? '' : `<c r="${ref}"><v>${+v || 0}</v></c>`;
-        return v === '' || v == null ? '' : `<c r="${ref}" t="inlineStr"><is><t>${xesc(v)}</t></is></c>`;
+        if (type === 'n') return v == null ? '' : `<c r="${ref}"${st}><v>${+v || 0}</v></c>`;
+        return v === '' || v == null ? '' : `<c r="${ref}"${st} t="inlineStr"><is><t>${xesc(v)}</t></is></c>`;
       }).join('');
       buf.push(`<row r="${r}">${cells}</row>`);
       if (buf.length >= 2000) { yield buf.join(''); buf = []; }
     }
     if (buf.length) yield buf.join('');
-    yield `</sheetData><autoFilter ref="A1:${last}${rows.length + 1}"/></worksheet>`;
+    const nf = rows.length && rows[rows.length - 1]._tot ? rows.length - 1 : rows.length; // the total row stays out of the filter
+    yield `</sheetData><autoFilter ref="A1:${last}${nf + 1}"/></worksheet>`;
   }
 
   async function makeXlsx(rows, cols, sheetName) {
@@ -3100,7 +3173,7 @@
         if (!ok(d) || (cyc && String(d.cycle_no ?? '').trim() !== cyc) || !at.every((t) => t(d))) continue;
         rows.push(d);
       }
-      if (!filtered && !(u && u.drive && !window.bdIsAdmin)) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
+      if (!filtered && !(u && u.drive && !window.bdAllView())) for (const [no, e] of pay.map) if (!seen.has(no)) rows.push({ sdn: '', consumer_no: no, consumer_name: '(Not in ledger)', lp_amt: e.amt, lp_date: isoToDmy(e.iso), lp_total: e.total, lp_n: e.n });
       if (!rows.length) { prShow('pay-rnone'); return; }
       rows.sort((x, y) => String(x.sdn).localeCompare(String(y.sdn)) || String(x.consumer_no).localeCompare(String(y.consumer_no)));
       const out = rows.map((d, i) => Object.assign({}, d, { sr: i + 1 }));
@@ -3389,7 +3462,7 @@
     // The three Leave out boxes (meter status X, NOT LIABLE, Dispute) are kept as they are (Sir's rule).
     window.bdDcSlab = []; window.bdDcDays = []; window.bdRmkF = []; window.bdDcSort = 'cmbr'; window.bdDcCt = ''; window.bdDcCard = '';
     const set = (id, v) => document.querySelectorAll('#' + id).forEach((e) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; });
-    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-ct', ''); set('dc-skip', '0');
+    set('dc-sort', 'cmbr'); set('dc-n', '300'); set('dc-ct', ''); set('dc-skip', '1');
     dcShow('');
     window.bdPop = null;
     if (dash.params().dflt) dash.setParams({ dflt: '' });
@@ -3580,7 +3653,7 @@
       }
       const fy = M + 4;
       text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + bdStaffAll(c.staff).map((x) => x.name).join(', ') + '  Sign: __________', 270, 7.5) : 'Lineman / Staff: ____________________');
-      text('F1', 7.5, M + 300, fy, 'Junior Engineer: ____________________');
+      text('F1', 7.5, M + 300, fy, 'DYSA/ SA: ____________________');
       text('F1', 7.5, M + 540, fy, 'Deputy Engineer: ____________________');
       const pgT = `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`;
       text('F1', 7, W - M - pdfTw(pgT, 7), fy, pgT);
@@ -3640,12 +3713,12 @@
     let from = 'browser';
     if (dcOnline()) {
       const keys = [dcMe()];
-      if (window.bdIsAdmin) dcLogins().forEach((l) => { if (!keys.includes(l.key)) keys.push(l.key); });
+      if (window.bdAllView()) dcLogins().forEach((l) => { if (!keys.includes(l.key)) keys.push(l.key); });
       for (const k of keys) {
         const j = await dcGetJson(dcFolder(k) + 'remarks.json.gz');
         for (const [no, r] of (j && j.list) || []) { const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
       }
-      from = window.bdIsAdmin ? 'all logins' : 'server';
+      from = window.bdAllView() ? 'all logins' : 'server';
     } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) map.set(no, r);
     if (dcOnline()) await dcStaffLoad(map);
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
@@ -3667,7 +3740,7 @@
   }
   dash.draw('dcrmkinfo', (el) => {
     const n = [...window.bdRmk.values()].filter((r) => r.t).length;
-    el.textContent = 'Remarks: ' + bdFmt.int(n) + ' consumers' + (dcOnline() ? (window.bdIsAdmin ? ' (remarks of every SDN login are shown; your changes are saved in the Division login).' : ' · saved on the server for this login only.') : ' · no login, so remarks and DC orders are kept in this browser only.')
+    el.textContent = 'Remarks: ' + bdFmt.int(n) + ' consumers' + (dcOnline() ? (window.bdIsBilling ? ' (remarks of every SDN login are shown; Billing Section login can only view, not change).' : window.bdIsAdmin ? ' (remarks of every SDN login are shown; your changes are saved in the Division login).' : ' · saved on the server for this login only.') : ' · no login, so remarks and DC orders are kept in this browser only.')
       + ' Each DC Order PDF / Excel asks the team / gang and staff, and is saved in the DC Report tab.';
   });
 
@@ -3676,6 +3749,7 @@
   const dmyOfIso = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
   const isoOfDmy = (v) => { const m = String(v || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
   function dcRmkEdit(d, after) {
+    if (window.bdIsBilling) return; // Billing Section: view only
     const r = window.bdRmk.get(d.consumer_no) || {};
     const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
     const bg = mk('div', { className: 'bd-rmkbg' });
@@ -3966,6 +4040,7 @@
     const x = window.bdShares.get(o.id); if (x) x.revoked = true;
   }
   function dcShareDlg(o) {
+    if (window.bdIsBilling) return; // Billing Section: view only
     const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
     const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-sharebox' });
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Staff mobile link');
@@ -4007,10 +4082,10 @@
   function dcrFillLogins() {
     const w = document.getElementById('dcr-login-w'), sel = document.getElementById('dcr-login');
     if (!w || !sel) return;
-    const on = dcOnline() && window.bdIsAdmin;
+    const on = dcOnline() && window.bdAllView();
     w.hidden = !on;
     if (!on) { window.bdDcrLogin = ''; return; }
-    const me = dcMe(), list = [{ key: LOGIN_ALL, label: 'All logins' }, { key: me, label: 'This login (Division)' }, ...dcLogins().filter((l) => l.key !== me)];
+    const me = dcMe(), list = [{ key: LOGIN_ALL, label: 'All logins' }, { key: me, label: window.bdIsBilling ? 'This login (Billing Section)' : 'This login (Division)' }, ...dcLogins().filter((l) => l.key !== me)];
     sel.replaceChildren(...list.map((l) => new Option(l.label, l.key)));
     if (!window.bdDcrLogin) window.bdDcrLogin = LOGIN_ALL;
     sel.value = window.bdDcrLogin;
@@ -4019,7 +4094,7 @@
   async function dcrLoad() {
     let list = [];
     if (dcOnline()) {
-      const me = dcMe(), sel = window.bdIsAdmin ? window.bdDcrLogin || LOGIN_ALL : me;
+      const me = dcMe(), sel = window.bdAllView() ? window.bdDcrLogin || LOGIN_ALL : me;
       const labels = Object.fromEntries(dcLogins().map((l) => [l.key, l.label]));
       const keys = sel === LOGIN_ALL ? [...new Set([me, ...dcLogins().map((l) => l.key)])] : [sel];
       for (const k of keys) {
@@ -4178,10 +4253,10 @@
         it.append(mk('b', '', dcrTime(o)), mk('b', '', st.team || '(No team)'),
           mk('span', '', staffAll(st).map((x) => [x.name, x.emp ? 'Emp No ' + x.emp : '', x.desig].filter(Boolean).join(', ') + (x.mob ? ' · 📞 ' + x.mob : '')).join(' | ') + (st.outNo || st.outDate ? ' · Outward ' + [st.outNo, st.outDate].filter(Boolean).join(' dt. ') : '') + (st.dcDate ? ' · DC date ' + st.dcDate : '')),
           mk('span', '', bdFmt.int(o.n) + ' consumers · ₹' + bdFmt.lakh(o.total / 1e5) + ' Lakh'),
-          mk('span', '', (o.slab ? o.slab.replace(/Rs /g, '₹') : 'all pending') + (o.rmkf ? ' · ' + o.rmkf : '') + ' · ' + (o.sdns || []).join(', ') + (o.loginLabel && window.bdIsAdmin ? ' · ' + o.loginLabel : '')));
+          mk('span', '', (o.slab ? o.slab.replace(/Rs /g, '₹') : 'all pending') + (o.rmkf ? ' · ' + o.rmkf : '') + ' · ' + (o.sdns || []).join(', ') + (o.loginLabel && window.bdAllView() ? ' · ' + o.loginLabel : '')));
         const oc = dcrOutcome([o]), key = (o.login || '') + '|' + o.id, open = window.bdDcrOpen.has(key);
         it.append(mk('span', 'bd-dcrprog', 'Remarks ' + oc.done + ' / ' + oc.n + (oc.rec ? ' · Recovered ₹' + bdFmt.int(oc.rec) : '') + ' · ' + Object.entries(oc.k).filter(([, v]) => v).map(([k, v]) => (RMK_DEF[k].short || 'Other') + ' ' + v).join(', ')));
-        const eb = mk('button', 'bd-btn bd-dcrentry' + (open ? ' on' : ''), open ? 'Close remarks' : '✎ Remarks entry'); eb.type = 'button';
+        const eb = mk('button', 'bd-btn bd-dcrentry' + (open ? ' on' : ''), open ? 'Close remarks' : window.bdIsBilling ? '👁 View remarks' : '✎ Remarks entry'); eb.type = 'button';
         eb.addEventListener('click', async () => {
           if (open) { window.bdDcrOpen.delete(key); dash.draw('dcrlist'); return; }
           window.bdDcrOpen.add(key);
@@ -4189,7 +4264,7 @@
           dash.draw('dcrlist');
         });
         it.append(eb);
-        if (dcOnline() && (o.login || dcMe()) === dcMe()) {
+        if (!window.bdIsBilling && dcOnline() && (o.login || dcMe()) === dcMe()) {
           const sx = window.bdShares.get(o.id), sb = mk('button', 'bd-btn bd-dcrshare' + (shareLive(sx) ? ' on' : ''), shareLive(sx) ? '📱 Staff link ON' : '📱 Staff link'); sb.type = 'button';
           sb.addEventListener('click', () => dcShareDlg(o));
           it.append(sb);
@@ -4205,7 +4280,7 @@
           const downloads = await claude.use('downloads');
           await downloads.save({ filename: 'Bodeli_DC_Order_' + meta.date + '_' + ((meta.staff && meta.staff.team) || '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + r.length + '.xlsx', data: await makeXlsx(r, bdDcCols, 'DC Order') }); rShow('dcr-done');
         });
-        if (!dcOnline() || (o.login || dcMe()) === dcMe()) btn('Delete', async (b) => {
+        if (!window.bdIsBilling && (!dcOnline() || (o.login || dcMe()) === dcMe())) btn('Delete', async (b) => {
           if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
           rShow('dcr-busy');
           if (dcOnline()) { try { await dcShareKill(o); } catch (e) { b.dataset.sure = ''; b.textContent = 'Delete'; throw e; } }
@@ -4230,12 +4305,14 @@
       });
     }
   });
+  const DCR_PEND_K = ['meter', 'pole', 'full'], DCR_AMT_K = ['partial', 'online', 'cheque'];
   window.bdDcrCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'Date', 't', 0, 12], ['time', 'Time', 't', 0, 9], ['login', 'Issued From', 't', 0, 18], ['sdn', 'SDN', 't', 0, 16],
     ['team', 'Team / Gang', 't', 0, 18], ['name', 'Staff Name', 't', 0, 22], ['emp', 'Emp. No', 't', 0, 11], ['desig', 'Designation', 't', 0, 16], ['mob', 'Mobile No', 't', 0, 13], ['outNo', 'Outward No', 't', 0, 14], ['outDate', 'Outward Date', 't', 0, 12], ['dcDate', 'DC Date', 't', 0, 12], ['more', 'Other Staff', 't', 0, 30],
     ['n', 'Consumers', 'n', 0, 11], ['total', 'Pending Arrears (Rs)', 'n', 0, 16], ['slab', 'Pending Slab', 't', 0, 18], ['rmkf', 'Remarks Filter', 't', 0, 18],
     ['done', 'Remarks Entered', 'n', 0, 11], ['left', 'No Remark Yet', 'n', 0, 11], ['rec', 'Amount Recovered (Rs)', 'n', 0, 15],
-    ...Object.entries(RMK_DEF).map(([k, def]) => ['k_' + k, def.label, 'n', 0, 12]), ['by', 'Login Email', 't', 0, 24]
+    // Meter Remove / Pole Cut / Fully Paid: count + Pending Arrears of those consumers. Partial / Online / Cheque: count + amount entered in the remark.
+    ...Object.entries(RMK_DEF).flatMap(([k, def]) => [['k_' + k, def.label, 'n', 0, 12]].concat(DCR_PEND_K.includes(k) ? [['p_' + k, def.label + ' Pending Arrears (Rs)', 'n', 0, 16]] : DCR_AMT_K.includes(k) ? [['a_' + k, def.label + ' Amount (Rs)', 'n', 0, 15]] : [])), ['by', 'Login Email', 't', 0, 24]
   ];
   window.bdDcrConsCols = [
     ['sr', 'SR No', 'n', 0, 7], ['date', 'DC Order Date', 't', 0, 12], ['team', 'Team / Gang', 't', 0, 16], ['staff', 'Staff', 't', 0, 22], ['sdn', 'SDN', 't', 0, 14],
@@ -4248,12 +4325,29 @@
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
-      const out = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', more: staffAll(o.staff).slice(1).map(staffOne).join('; '), desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', dcDate: (o.staff && o.staff.dcDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
-        const oc = dcrOutcome([rows.slice().sort((p, q) => String(p.at).localeCompare(String(q.at)))[i]]);
-        Object.assign(x, { done: oc.done, left: oc.n - oc.done, rec: oc.rec });
+      const sorted = rows.slice().sort((x, y) => String(x.at).localeCompare(String(y.at)));
+      // Pending Arrears of the consumers with Meter Remove / Pole Cut / Fully Paid remark: from each DC order's saved consumer list.
+      const pendBy = [];
+      for (const o of sorted) {
+        const key = (o.login || '') + '|' + o.id, p = Object.fromEntries(DCR_PEND_K.map((k) => [k, 0]));
+        try {
+          if (!window.bdDcrCache.has(key)) window.bdDcrCache.set(key, (await dcOpenOrder(o)).rows);
+          window.bdDcrCache.get(key).forEach((d) => { const r = rmkAfter(d.consumer_no, o); if (r && DCR_PEND_K.includes(r.t)) p[r.t] += dcPend(d); });
+        } catch (e) { /* order file missing: leave 0 */ }
+        pendBy.push(p);
+      }
+      const out = sorted.map((o, i) => ({ sr: i + 1, date: o.date, time: dcrTime(o), login: o.loginLabel || '', sdn: (o.sdns || []).join(', '), team: (o.staff && o.staff.team) || '', name: (o.staff && o.staff.name) || '', more: staffAll(o.staff).slice(1).map(staffOne).join('; '), desig: (o.staff && o.staff.desig) || '', mob: (o.staff && o.staff.mob) || '', emp: (o.staff && o.staff.emp) || '', outNo: (o.staff && o.staff.outNo) || '', outDate: (o.staff && o.staff.outDate) || '', dcDate: (o.staff && o.staff.dcDate) || '', n: o.n, total: o.total, slab: o.slab || 'All pending', rmkf: o.rmkf || 'All', by: o.by || '' })).map((x, i, arr) => {
+        const oc = dcrOutcome([sorted[i]]);
+        Object.assign(x, { done: oc.done, left: oc.n - oc.done, rec: Math.round(oc.rec * 100) / 100 });
         Object.keys(RMK_DEF).forEach((k) => { x['k_' + k] = oc.k[k]; });
+        DCR_PEND_K.forEach((k) => { x['p_' + k] = Math.round(pendBy[i][k] * 100) / 100; });
+        DCR_AMT_K.forEach((k) => { x['a_' + k] = Math.round((oc.amt[k] || 0) * 100) / 100; });
         return x;
       });
+      // Last row: total of every number column.
+      const tot = { _tot: 1, date: 'TOTAL' };
+      bdDcrCols.forEach(([k, , t]) => { if (t === 'n' && k !== 'sr') tot[k] = Math.round(out.reduce((s2, x) => s2 + (+x[k] || 0), 0) * 100) / 100; });
+      out.push(tot);
       const [a, z] = dcrRange();
       const downloads = await claude.use('downloads');
       await downloads.save({ filename: 'Bodeli_DC_Report_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrCols, 'DC Report') });
@@ -4309,9 +4403,101 @@
   }));
 </script>
 <script>
+  // ---------- Guideline & Notes: Division admin uploads any file (PDF, Word, Excel…); every login can open / download ----------
+  // Storage (ledger bucket): notes/index.json = { list: [{ id, name, path, size, type, title, at, by }] } (newest first),
+  // files at notes/<id>.<ext>. Read rule: every signed-in login reads notes/* (supabase/billing-notes.sql); only the admin writes.
+  (function () {
+    const IDX = 'notes/index.json';
+    let list = null, loading = false;
+    const $ = (id) => document.getElementById(id);
+    const show = (id, msg) => ['gn-busy', 'gn-fail'].forEach((x) => { const e = $(x); if (!e) return; e.hidden = x !== id; if (x === id && msg) e.textContent = msg; });
+    const online = () => !!(window.bdSb && window.bdSb.url && window.bdSession);
+    const sizeTxt = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+    const icon = (n) => { const e = String(n).split('.').pop().toLowerCase(); return e === 'pdf' ? '📕' : /^docx?$|^odt$|^rtf$/.test(e) ? '📘' : /^xls[xmb]?$|^csv$|^ods$/.test(e) ? '📗' : /^pptx?$/.test(e) ? '📙' : /^(png|jpe?g|gif|webp)$/.test(e) ? '🖼️' : '📄'; };
+    const canView = (it) => /pdf|^image\/|^text\//.test(it.type || '') || /\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(it.name);
+    const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear() + ' ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); };
+    async function readIdx() {
+      const r = await window.bdSb.get(IDX);
+      if (r.status === 400 || r.status === 404) return [];
+      if (!r.ok) throw new Error('Notes list could not be read (' + r.status + ').');
+      const j = await r.json(); return Array.isArray(j && j.list) ? j.list : [];
+    }
+    const saveIdx = (l) => window.bdSb.put(IDX, new Blob([JSON.stringify({ at: new Date().toISOString(), list: l })], { type: 'application/json' }), 'application/json');
+    window.bdGnLoad = async function () {
+      const adm = $('gn-admin'); if (adm) adm.hidden = !(online() && window.bdIsAdmin);
+      if (!online()) { list = []; show('gn-fail', 'Login to see the guideline and notes.'); dash.draw('gnlist'); return; }
+      if (loading) return;
+      loading = true; show('gn-busy');
+      try { list = await readIdx(); show(''); } catch (e) { list = list || []; show('gn-fail', e.message || String(e)); } finally { loading = false; dash.draw('gnlist'); }
+    };
+    async function getBlob(it) {
+      const r = await window.bdSb.get(it.path);
+      if (!r.ok) throw new Error('File could not be opened (' + r.status + ').');
+      const b = await r.blob();
+      return it.type ? new Blob([b], { type: it.type }) : b;
+    }
+    dash.draw('gnlist', (el) => {
+      el.replaceChildren();
+      if (list === null) return;
+      if (!list.length) { const p = document.createElement('p'); p.className = 'bd-gnempty'; p.textContent = window.bdIsAdmin ? 'No file yet. Upload the first guideline or note above.' : 'No guideline or note has been uploaded by the Division yet.'; el.append(p); return; }
+      const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+      list.forEach((it) => {
+        const row = mk('div', 'bd-gnit'), tx = mk('div', 'tx');
+        tx.append(mk('b', '', it.title || it.name));
+        if (it.title) tx.append(mk('span', 'nt', it.name));
+        tx.append(mk('small', '', sizeTxt(it.size || 0) + ' · uploaded ' + when(it.at)));
+        row.append(mk('span', 'ic', icon(it.name)), tx);
+        const btn = (t, fn, cls) => { const b = mk('button', 'bd-btn' + (cls ? ' ' + cls : ''), t); b.type = 'button'; b.addEventListener('click', async () => { try { await fn(b); } catch (e) { show('gn-fail', e.message || String(e)); } }); row.append(b); return b; };
+        if (canView(it)) btn('Open', async (b) => {
+          const w = window.open('', '_blank'); b.disabled = true; b.textContent = 'Opening…';
+          try { const url = URL.createObjectURL(await getBlob(it)); if (w) w.location.href = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 600000); }
+          catch (e) { if (w) w.close(); throw e; } finally { b.disabled = false; b.textContent = 'Open'; }
+        });
+        btn('Download', async (b) => {
+          b.disabled = true; b.textContent = 'Downloading…';
+          try { const dl = await claude.use('downloads'); await dl.save({ filename: it.name, data: await getBlob(it) }); } finally { b.disabled = false; b.textContent = 'Download'; }
+        });
+        if (window.bdIsAdmin) btn('Delete', async (b) => {
+          if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
+          b.disabled = true; show('gn-busy');
+          const cur = await readIdx(), next = cur.filter((x) => x.id !== it.id);
+          await saveIdx(next);
+          try { await window.bdSb.del([it.path]); } catch (e) { /* list already updated */ }
+          list = next; show(''); dash.draw('gnlist');
+        }, 'del');
+        el.append(row);
+      });
+    });
+    const inp = $('gn-file');
+    if (inp) inp.addEventListener('change', async () => {
+      const files = [...inp.files]; inp.value = '';
+      if (!files.length || !online() || !window.bdIsAdmin) return;
+      const up = $('gn-up'), ok = $('gn-ok'), title = ($('gn-title') || {}).value || '';
+      up.hidden = false; ok.hidden = true; show('');
+      try {
+        const added = [];
+        for (const f of files) {
+          const id = new Date().toISOString().replace(/\D/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 7);
+          const ext = (String(f.name).match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
+          const path = 'notes/' + id + '.' + ext;
+          up.textContent = 'Uploading ' + f.name + '…';
+          await window.bdSb.put(path, f, f.type || 'application/octet-stream');
+          added.push({ id, name: f.name, path, size: f.size, type: f.type || '', title: title.trim(), at: new Date().toISOString(), by: window.bdEmail || '' });
+        }
+        const next = [...added.reverse(), ...(await readIdx())];
+        await saveIdx(next);
+        list = next; ok.textContent = '✓ ' + added.length + ' file(s) uploaded. Every login can now see them.'; ok.hidden = false;
+        const t = $('gn-title'); if (t) t.value = '';
+      } catch (e) { show('gn-fail', 'Upload failed: ' + (e.message || e)); }
+      finally { up.hidden = true; up.textContent = 'Uploading…'; dash.draw('gnlist'); }
+    });
+    const rf = $('gn-refresh'); if (rf) rf.addEventListener('click', () => window.bdGnLoad());
+  })();
+</script>
+<script>
   // ---------- Tabs: Consumer Dashboard | Arrears Details (search, filters and ledger data are shared) ----------
   // Each tab keeps its own search boxes and filters (q, mq, flt). Switching tabs saves one set and brings back the other.
-  const TABP = { main: { q: '', mq: '', flt: '' }, arrears: { q: '', mq: '', flt: '' }, dc: { q: '', mq: '', flt: '' }, dcr: { q: '', mq: '', flt: '' } };
+  const TABP = { main: { q: '', mq: '', flt: '' }, arrears: { q: '', mq: '', flt: '' }, dc: { q: '', mq: '', flt: '' }, dcr: { q: '', mq: '', flt: '' }, notes: { q: '', mq: '', flt: '' } };
   let curTab = null, tabSrc = null;
   dash.onData(() => { const src = dash.params().src; if (tabSrc !== null && src !== tabSrc) Object.keys(TABP).forEach((k) => { if (k !== curTab) TABP[k] = { q: '', mq: '', flt: '' }; }); tabSrc = src; });
   function bdShowTab(name) {
@@ -4328,7 +4514,9 @@
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== name; });
     document.body.dataset.tab = name;
     if (name !== 'main' && window.bdLatestOnly) window.bdLatestOnly();
-    ['search', 'filters'].forEach((id) => { const e = document.getElementById(id); if (e) e.hidden = name === 'dcr'; });
+    ['search', 'filters'].forEach((id) => { const e = document.getElementById(id); if (e) e.hidden = name === 'dcr' || name === 'notes'; });
+    document.querySelectorAll('#notes [data-note]').forEach((e) => { e.hidden = e.dataset.note !== name; });
+    if (name === 'notes' && window.bdGnLoad) window.bdGnLoad();
     document.querySelectorAll('.bd-tab').forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     document.querySelectorAll('.bd-nav-i[data-go]').forEach((b) => { if (TABP[b.dataset.go]) b.classList.toggle('on', b.dataset.go === name); });
     try { history.replaceState(null, '', name === 'main' ? '#' : '#' + name); } catch (e) { /* file view */ }
@@ -4365,6 +4553,49 @@
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !pnl.hidden) closeP(); });
   })();
   bdShowTab(TABP[location.hash.slice(1)] ? location.hash.slice(1) : 'main');
+</script>
+<script>
+  // ---------- Auto logout: any login that is not used for 30 minutes is logged out ----------
+  // Use = tap, click, key, scroll or mouse move. The last use time is shared by all tabs of this browser (localStorage),
+  // so a tab left open in the background does not log out while another tab is in use. A page opened again after
+  // 30 minutes without use also asks for login again.
+  (function () {
+    const IDLE = 30 * 60 * 1000, KEY = 'bd-last-use';
+    const read = () => { try { return +localStorage.getItem(KEY) || 0; } catch (e) { return 0; } };
+    const stored = read();
+    let last = Date.now(), wrote = 0;
+    let staleOpen = !!stored && Date.now() - stored >= IDLE; // page opened again after 30 min without use
+    const mark = () => {
+      last = Date.now();
+      if (last - wrote > 10000) { wrote = last; try { localStorage.setItem(KEY, String(last)); } catch (e) { /* private mode */ } }
+    };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'mousemove'].forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
+    const signedIn = () => { const o = document.getElementById('sb-out'); return !!(o && !o.hidden); };
+    let busy = false;
+    async function check() {
+      if (busy || !signedIn()) return;
+      const t = Math.max(last, read());
+      if (!staleOpen && Date.now() - t < IDLE) return;
+      staleOpen = false;
+      busy = true;
+      try {
+        document.querySelectorAll('.bd-rmkbg, .bd-admpanel').forEach((e) => { if (e.classList.contains('bd-admpanel')) e.hidden = true; else e.remove(); });
+        document.body.style.overflow = '';
+        const o = document.getElementById('sb-out'); if (o) o.click();
+        const m = document.getElementById('gate-idle'); if (m) m.hidden = false;
+        last = Date.now(); try { localStorage.setItem(KEY, String(last)); } catch (e) { /* ignore */ }
+      } finally { busy = false; }
+    }
+    setInterval(check, 30000);
+    // Right after the page opens, look every second (for 2 minutes) so an old login is closed before it is used.
+    let k = 0; const early = setInterval(() => { check(); if (++k >= 120 || (!staleOpen && signedIn())) clearInterval(early); }, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    const f = document.getElementById('gate-form');
+    if (f) f.addEventListener('submit', () => { staleOpen = false; mark(); const m = document.getElementById('gate-idle'); if (m) m.hidden = true; });
+    const f2 = document.getElementById('sb-login');
+    if (f2) f2.addEventListener('submit', () => { staleOpen = false; mark(); });
+    window.bdIdleCheck = check;
+  })();
 </script>
 <script>window.__bdRunAll();</script>
 </body>
