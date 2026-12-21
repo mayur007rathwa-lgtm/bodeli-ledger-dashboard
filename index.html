@@ -429,6 +429,7 @@
   .bd-staffaddrow { justify-content: flex-start !important; margin-top: -4px; }
   .bd-btn.bd-staffadd { min-height: 28px; padding: 3px 12px; font-size: 13px; color: #0b4f9c; border-color: #93c5fd; }
   .bd-emphint { font-size: 12px; color: #15803d; margin-top: -6px; }
+  .bd-staffnote { font-size: 12px; color: #475569; background: #f1f5f9; border-radius: 6px; padding: 6px 8px; margin: 0 0 8px; }
   .bd-sug { position: fixed; z-index: 70; background: var(--bd-card); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 8px; box-shadow: 0 -8px 24px rgba(0,0,0,.2); overflow-y: auto; padding: 4px 0; }
   .bd-sug button { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 9px 12px; border: 0; background: none; color: inherit; cursor: pointer; }
   .bd-sug button:hover, .bd-sug button:focus { background: rgba(37,99,235,.1); }
@@ -1036,7 +1037,7 @@
     <div class="bd-listbar">
       <div>
         <h2>DC Report</h2>
-        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks entered after the order was issued. PDF and Excel give the same DC order again.</p>
+        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks entered after the order was issued. PDF and Excel give the same DC order again. ✎ Edit team / staff changes the team or staff of an order after it is issued.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="dcr-from">From <input type="date" id="dcr-from"></label>
@@ -3629,7 +3630,7 @@
       text('F2', 9, owX, top - 31, 'Outward No: ' + ((c.staff && c.staff.outNo) || '____________________'));
       text('F2', 9, owX, top - 45, 'Date: ' + ((c.staff && c.staff.outDate) || '__________________________'));
       center('F2', 9, top - 44, slabLine);
-      if (c.staff) text('F2', 7.5, M, top - 56, fit('DC order issued to:  ' + c.staff.team + '   |   ' + bdStaffAll(c.staff).map((x) => x.name + (x.emp ? ' (Emp No ' + x.emp + ')' : '') + ', ' + x.desig + (x.mob ? ', Mo ' + x.mob : '')).join('; ') + (c.staff.dcDate ? '   |   DC Date ' + c.staff.dcDate : '') + '   |   Issued ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
+      if (c.staff) text('F2', 7.5, M, top - 56, fit('DC order issued to:  ' + c.staff.team + (bdStaffAll(c.staff).length ? '   |   ' : '') + bdStaffAll(c.staff).map((x) => x.name + (x.emp ? ' (Emp No ' + x.emp + ')' : '') + (x.desig ? ', ' + x.desig : '') + (x.mob ? ', Mo ' + x.mob : '')).join('; ') + (c.staff.dcDate ? '   |   DC Date ' + c.staff.dcDate : '') + '   |   Issued ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
       const fx = xs[cols.length - 1];
       ops.push(`0.87 0.92 0.97 rg ${M} ${(tTop - hH).toFixed(1)} ${(fx - M).toFixed(1)} ${hH} re f 0 g`);
       ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(tTop - hH).toFixed(1)} ${(W - M - fx).toFixed(1)} ${hH} re f 0 g`);
@@ -3652,7 +3653,7 @@
         text('F2', 7.5, M, y - 10, 'Total ' + g + ': ' + bdFmt.int(list.length) + ' consumers  |  Pending arrears Rs ' + bdFmt.int(tot));
       }
       const fy = M + 4;
-      text('F1', 7.5, M, fy, c.staff ? fit('Received by: ' + bdStaffAll(c.staff).map((x) => x.name).join(', ') + '  Sign: __________', 270, 7.5) : 'Lineman / Staff: ____________________');
+      text('F1', 7.5, M, fy, c.staff && bdStaffAll(c.staff).length ? fit('Received by: ' + bdStaffAll(c.staff).map((x) => x.name).join(', ') + '  Sign: __________', 270, 7.5) : 'Lineman / Staff: ____________________');
       text('F1', 7.5, M + 300, fy, 'DYSA/ SA: ____________________');
       text('F1', 7.5, M + 540, fy, 'Deputy Engineer: ____________________');
       const pgT = `SDN page ${k + 1} of ${n}  |  Page ${pageNo}`;
@@ -3831,20 +3832,21 @@
     const keys = Object.keys(b); keys.slice(0, Math.max(0, keys.length - 300)).forEach((k) => delete b[k]);
     lsSet('bd-dc-emps', b);
   }
-  function dcAskStaff(c) {
+  // edit = staff of an issued DC order: the same dialog opens filled in, to change team / staff after the issue (DC Report).
+  function dcAskStaff(c, edit) {
     return new Promise((resolve) => {
-      const last = lsGet('bd-dc-staff') || {};
+      const last = lsGet('bd-dc-staff') || {}, init = edit || last;
       const teams = [...new Set([...TEAMS, ...(window.bdDcOrders || []).map((o) => o.staff && o.staff.team).filter(Boolean), ...(last.teams || [])])].slice(0, 45);
       const book = empBook();
       const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
       const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-staffbox' });
-      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Issue DC order');
-      const team = mk('input', { type: 'text', value: last.team || '', placeholder: 'Pick Team-01 to Team-15 or type', maxLength: 60, autocomplete: 'off' });
-      const outNo = mk('input', { type: 'text', value: '', placeholder: 'Optional (blank = write by hand)', maxLength: 30 });
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', edit ? 'Edit team and staff' : 'Issue DC order');
+      const team = mk('input', { type: 'text', value: init.team || '', placeholder: 'Pick Team-01 to Team-15 or type', maxLength: 60, autocomplete: 'off' });
+      const outNo = mk('input', { type: 'text', value: (edit && edit.outNo) || '', placeholder: 'Optional (blank = write by hand)', maxLength: 30 });
       const isoToday = (() => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
-      const outDate = mk('input', { type: 'date', value: '' });
-      const dcDate = mk('input', { type: 'date', value: isoToday });
-      const perPage = mk('input', { type: 'text', value: String(last.perPage || 25), placeholder: '25', maxLength: 2, inputMode: 'numeric', autocomplete: 'off' });
+      const outDate = mk('input', { type: 'date', value: edit ? isoOfDmy(edit.outDate) : '' });
+      const dcDate = mk('input', { type: 'date', value: edit ? isoOfDmy(edit.dcDate) || isoOfDmy(edit.issued) : isoToday });
+      const perPage = mk('input', { type: 'text', value: String(init.perPage || 25), placeholder: '25', maxLength: 2, inputMode: 'numeric', autocomplete: 'off' });
       // Pick list that opens ABOVE the box (the phone keyboard covers the space below).
       let sug = null;
       const sugClose = () => { if (sug) { sug.remove(); sug = null; } };
@@ -3881,10 +3883,10 @@
       // One staff block: Emp. No (Enter = fill the rest from a saved Emp. No), Name, Designation, WhatsApp mobile.
       const blocks = [];
       const staffBlock = (init, main) => {
-        const emp = mk('input', { type: 'text', value: init.emp || '', placeholder: main ? 'Type Emp. No and press Enter to fill details' : 'Emp. No + Enter', maxLength: 20, enterKeyHint: 'next', autocomplete: 'off' });
-        const name = mk('input', { type: 'text', value: init.name || '', placeholder: 'Staff name', maxLength: 60, autocomplete: 'off' });
-        const desig = mk('input', { type: 'text', value: init.desig || '', placeholder: 'Pick or type', maxLength: 40, autocomplete: 'off' });
-        const mob = mk('input', { type: 'tel', value: init.mob || '', placeholder: '10 digit WhatsApp Mo. No.', maxLength: 10, inputMode: 'numeric', autocomplete: 'off' });
+        const emp = mk('input', { type: 'text', value: init.emp || '', placeholder: main ? 'Optional · Emp. No + Enter fills details' : 'Emp. No + Enter', maxLength: 20, enterKeyHint: 'next', autocomplete: 'off' });
+        const name = mk('input', { type: 'text', value: init.name || '', placeholder: main ? 'Optional' : 'Staff name', maxLength: 60, autocomplete: 'off' });
+        const desig = mk('input', { type: 'text', value: init.desig || '', placeholder: 'Optional · pick or type', maxLength: 40, autocomplete: 'off' });
+        const mob = mk('input', { type: 'tel', value: init.mob || '', placeholder: 'Optional · 10 digit', maxLength: 10, inputMode: 'numeric', autocomplete: 'off' });
         const hint = mk('span', { className: 'bd-emphint', hidden: true });
         const fill = (force) => {
           const k = emp.value.trim().toUpperCase(), x = k && book.get(k);
@@ -3903,34 +3905,34 @@
           rm.addEventListener('click', () => { el.remove(); blocks.splice(blocks.indexOf(b), 1); });
           el.append(mk('div', { className: 'bd-staffhd' }, [mk('b', { textContent: 'Staff ' + (blocks.length + 1) }), rm]));
         }
-        el.append(L('Emp. No', emp), hint, L('Staff name', name), L('Designation', desig), L(main ? 'WhatsApp Mo. No.' : 'WhatsApp Mo. No. (optional)', mob));
+        el.append(L('Emp. No', emp), hint, L('Staff name', name), L('Designation', desig), L('WhatsApp Mo. No.', mob));
         blocks.push(b);
         return b;
       };
       const staffWrap = mk('div', { className: 'bd-staffwrap' });
-      staffWrap.append(staffBlock(last, true).el);
-      (Array.isArray(last.more) ? last.more : []).forEach((x) => staffWrap.append(staffBlock(x, false).el));
+      staffWrap.append(staffBlock(init, true).el);
+      (Array.isArray(init.more) ? init.more : []).forEach((x) => staffWrap.append(staffBlock(x, false).el));
       const addBtn = mk('button', { type: 'button', className: 'bd-btn bd-staffadd', textContent: '＋ Add staff' });
       addBtn.addEventListener('click', () => { if (blocks.length >= 10) return; const b = staffBlock({}, false); staffWrap.append(b.el); b.focus(); });
       const bad = mk('p', { className: 'bad', hidden: true });
       const done = (v) => { sugClose(); bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
       const esc = (ev) => { if (ev.key === 'Escape') done(null); };
       document.addEventListener('keydown', esc);
-      const go = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Issue DC order' });
+      const go = mk('button', { type: 'button', className: 'bd-btn', textContent: edit ? 'Save changes' : 'Issue DC order' });
       const no = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
       no.addEventListener('click', () => done(null));
       go.addEventListener('click', () => {
         const all = blocks.map((b) => b.get()), main = all[0], more = all.slice(1).filter((x) => x.name || x.emp || x.desig || x.mob);
         const v = Object.assign({ team: team.value.trim() }, main, { outNo: outNo.value.trim(), outDate: outDate.value ? dmyOfIso(outDate.value) : '', dcDate: dcDate.value ? dmyOfIso(dcDate.value) : '' });
         const fail = (m) => { bad.textContent = m; bad.hidden = false; };
+        // Only Team and DC Date are needed (Sir's rule, 21-Dec-2026); staff details can be added later with ✎ Edit team / staff.
         if (!v.team) return fail('Enter the team name.');
-        if (!v.name) return fail('Enter the staff name.');
-        if (!v.desig) return fail('Enter the designation.');
-        if (!/^[6-9]\d{9}$/.test(v.mob)) return fail('Enter a 10 digit WhatsApp mobile number.');
+        if (!v.dcDate) return fail('Enter the DC Date.');
+        if ((main.emp || main.desig || main.mob) && !main.name) return fail('Enter the staff name, or clear the staff details.');
+        if (v.mob && !/^[6-9]\d{9}$/.test(v.mob)) return fail('Enter a 10 digit WhatsApp mobile number, or leave it blank.');
         for (let i = 0; i < more.length; i++) {
           const x = more[i];
           if (!x.name) return fail('Staff ' + (i + 2) + ': enter the staff name (or remove it).');
-          if (!x.desig) return fail('Staff ' + (i + 2) + ': enter the designation.');
           if (x.mob && !/^[6-9]\d{9}$/.test(x.mob)) return fail('Staff ' + (i + 2) + ': enter a 10 digit WhatsApp mobile number, or leave it blank.');
         }
         const pp = +perPage.value.trim();
@@ -3938,11 +3940,12 @@
         v.perPage = pp;
         if (more.length) v.more = more;
         empSave([main, ...more]);
-        lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', outDate: '', dcDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
+        if (!edit) lsSet('bd-dc-staff', Object.assign({}, v, { outNo: '', outDate: '', dcDate: '', teams: [v.team, ...(last.teams || []).filter((t) => t !== v.team)].slice(0, 30) }));
         done(v);
       });
-      box.append(mk('h3', { textContent: 'Issue DC order' }), mk('p', { className: 'who', textContent: bdFmt.int(c.rows.length) + ' consumers · Pending ₹' + bdFmt.int(c.sP) + ' · ' + dcToday() }),
-        L('Team', team), staffWrap, mk('div', { className: 'row bd-staffaddrow' }, [addBtn]), L('Outward No.', outNo), L('Outward Date', outDate), L('DC Date', dcDate), L('Consumers per PDF page (25 normal, max 50)', perPage), bad, mk('div', { className: 'row' }, [no, go]));
+      box.append(mk('h3', { textContent: edit ? '✎ Edit team / staff' : 'Issue DC order' }), mk('p', { className: 'who', textContent: bdFmt.int(c.rows.length) + ' consumers · Pending ₹' + bdFmt.int(c.sP) + ' · ' + (edit ? 'Issued ' + (edit.issued || '') : dcToday()) }),
+        mk('p', { className: 'bd-staffnote', textContent: edit ? 'Change the team or staff of this DC order. PDF, Excel, DC Report and the staff link show the new details.' : 'Only Team and DC Date are needed. Staff details are optional (add them later from DC Report → ✎ Edit team / staff).' }),
+        L('Team *', team), staffWrap, mk('div', { className: 'row bd-staffaddrow' }, [addBtn]), L('Outward No.', outNo), L('Outward Date', outDate), L('DC Date *', dcDate), L('Consumers per PDF page (25 normal, max 50)', perPage), bad, mk('div', { className: 'row' }, [no, go]));
       bg.append(box); document.body.append(bg);
       team.focus();
     });
@@ -4011,15 +4014,19 @@
   const shareUrl = (token) => { const u = new URL('staff.html', location.href); u.search = ''; u.hash = token; return u.href; };
   const shareLive = (x) => x && !x.revoked && new Date(x.expires_at) > new Date();
   const newToken = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map((v) => a[v % a.length]).join(''); };
-  async function dcShareCreate(o, days) {
-    const { meta, rows } = await dcOpenOrder(o);
+  // What the staff mobile page gets about the order (also re-sent to live links when the team / staff is edited).
+  function shareMeta(meta, n) {
     const kinds = Object.fromEntries(Object.entries(RMK_DEF).map(([k, v]) => [k, { label: v.label, short: v.short, f: v.f }]));
     const st = meta.staff || {};
+    return { id: meta.id, date: meta.date, at: meta.at, n, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '', more: staffAll(st).slice(1).map((x) => ({ name: x.name, desig: x.desig || '', mob: x.mob || '' })) }, kinds };
+  }
+  async function dcShareCreate(o, days) {
+    const { meta, rows } = await dcOpenOrder(o);
     const sRows = rows.map((d) => ({ consumer_no: String(d.consumer_no), name: d.consumer_name || '', mobile: d.mobile || '', addr: d.addr1_dc || d.address1 || '', village: d.village || '', cmbr: d.cmbr || '', meter_no: d.meter_no || '', meter_status: d.meter_status || '', pend: Math.round(dcPend(d)), last_pay: d.dc_date || '', sdn: d.sdn || '' }));
     const token = newToken(), exp = new Date(Date.now() + days * 86400000).toISOString();
     await window.bdSb.rest('bd_dc_share', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: {
       token, owner: String(window.bdEmail || '').toLowerCase(), order_id: o.id, expires_at: exp, rows: sRows,
-      meta: { id: o.id, date: meta.date, at: meta.at, n: sRows.length, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '', more: staffAll(st).slice(1).map((x) => ({ name: x.name, desig: x.desig || '', mob: x.mob || '' })) }, kinds } } });
+      meta: shareMeta(Object.assign({}, meta, { id: o.id }), sRows.length) } });
     const x = { token, order_id: o.id, expires_at: exp, revoked: false }; window.bdShares.set(o.id, x); return x;
   }
   async function dcShareStop(x) {
@@ -4038,6 +4045,29 @@
       catch (e2) { if (shareLive(window.bdShares.get(o.id))) throw new Error('Could not stop the staff mobile link of this DC order, so it was not deleted. Check the internet and press Delete again.'); return; }
     }
     const x = window.bdShares.get(o.id); if (x) x.revoked = true;
+  }
+  // ✎ Edit team / staff of an issued DC order (Sir's rule, 21-Dec-2026): order file, order list and live staff links are updated.
+  async function dcStaffEdit(o) {
+    if (window.bdIsBilling) return;
+    const st = await dcAskStaff({ rows: { length: +o.n || 0 }, sP: +o.total || 0 }, Object.assign({}, o.staff || {}, { issued: o.date }));
+    if (!st) return;
+    rShow('dcr-busy');
+    const path = dcFolder(dcMe()) + o.id + '.json.gz';
+    const j = dcOnline() ? await dcGetJson(path) : lsGet(LS.ord + o.id);
+    if (!j) throw new Error('This DC order file was not found.');
+    j.staff = st; j.edited = new Date().toISOString();
+    if (dcOnline()) await dcPutJson(path, j);
+    else if (!lsSet(LS.ord + o.id, j)) throw new Error('This browser has no room to save the DC order.');
+    await dcLoadIndex();
+    const next = (window.bdDcOrders || []).map((x) => (x.id === o.id ? Object.assign({}, x, { staff: st, edited: j.edited }) : x));
+    await dcSaveIndex(next);
+    window.bdDcOrders = next;
+    if (dcOnline()) {
+      const q = 'bd_dc_share?order_id=eq.' + encodeURIComponent(o.id) + '&owner=eq.' + encodeURIComponent(String(window.bdEmail || '').toLowerCase()) + '&revoked=eq.false';
+      try { await window.bdSb.rest(q, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { meta: shareMeta(j, (j.rows || []).length || +o.n || 0) } }); } catch (e) { /* no live link, or staff link tables not set up */ }
+    }
+    rShow('');
+    await dcrLoad();
   }
   function dcShareDlg(o) {
     if (window.bdIsBilling) return; // Billing Section: view only
@@ -4283,6 +4313,7 @@
           const downloads = await claude.use('downloads');
           await downloads.save({ filename: 'Bodeli_DC_Order_' + meta.date + '_' + ((meta.staff && meta.staff.team) || '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + r.length + '.xlsx', data: await makeXlsx(r, bdDcCols, 'DC Order') }); rShow('dcr-done');
         });
+        if (!window.bdIsBilling && (!dcOnline() || (o.login || dcMe()) === dcMe())) btn('✎ Edit team / staff', () => dcStaffEdit(o), 'bd-dcredit');
         if (!window.bdIsBilling && (!dcOnline() || (o.login || dcMe()) === dcMe())) btn('Delete', async (b) => {
           if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
           rShow('dcr-busy');
