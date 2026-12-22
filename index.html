@@ -2312,7 +2312,7 @@
   const colName = (i) => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
 
   // Look of every Excel export: MGVCL heading rows, coloured headers by kind of column, borders, alternate row shading,
-  // Indian number format, TOTAL row that follows the filter, and A4 landscape print setup.
+  // Indian number format, TOTAL row that follows the filter, and A4 landscape print setup (printed / saved as PDF in black and white).
   const XL_HEAD = { base: '1F3864', due: '9C1C1C', pay: '1E6B3A', adj: '5B3A8C', rmk: '0B6B75', fill: 'B45F06' };
   const xlTone = (k) => (/^x_/.test(k) ? 'fill' : /^adj_/.test(k) ? 'adj' : /arrears|^arr134$|^a134_|^pend_|^total$|^p_|^slab$/.test(k) ? 'due'
     : /^(lp_|payment_|last_pay|dc_amt|dc_date|dc_src|dc_days|rec$|a_)/.test(k) ? 'pay' : /^(r_|rmk|remark|k_|done$|left$|dc_flag|act$)/.test(k) ? 'rmk' : 'base');
@@ -2404,7 +2404,7 @@
     // TOTAL row: SUBTOTAL adds only the rows left by the filter. It stays out of the filter itself.
     if (o.total) yield `<row r="${end + 1}" ht="22" customHeight="1">` + plan.map((c, j) => (c.sum ? `<c r="${names[j]}${end + 1}" s="${c.foot}"><f>SUBTOTAL(109,${names[j]}${hr + 1}:${names[j]}${end})</f><v>${c.total}</v></c>` : j ? `<c r="${names[j]}${end + 1}" s="${c.foot}"/>` : inl('A' + (end + 1), c.foot, 'TOTAL'))).join('') + '</row>';
     yield `</sheetData><autoFilter ref="A${hr}:${last}${end}"/><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.55" header="0.2" footer="0.25"/>`
-      + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8MGVCL Bodeli Division Office&amp;C&amp;8Page &amp;P of &amp;N&amp;R&amp;8&amp;A</oddFooter></headerFooter>'
+      + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0" blackAndWhite="1"/><headerFooter><oddFooter>&amp;L&amp;8MGVCL Bodeli Division Office&amp;C&amp;8Page &amp;P of &amp;N&amp;R&amp;8&amp;A</oddFooter></headerFooter>'
       + `<ignoredErrors><ignoredError sqref="A${hr + 1}:${last}${end}" numberStoredAsText="1"/></ignoredErrors></worksheet>`;
   }
 
@@ -2446,14 +2446,14 @@
       text('F1', 7, M, top - 22, fit(filterText, 600));
       text('F1', 7, W - M - 90, top - 10, `Page ${p + 1} of ${pages}`);
       let y = top - 40;
-      ops.push(`0.87 0.92 0.97 rg ${M} ${y - 3} ${W - 2 * M} ${lh + 2} re f 0 g`);
+      ops.push(`0 G 0.6 w ${M} ${y - 3} ${W - 2 * M} ${lh + 2} re S`); // PDFs are black and white only (no colour or shading)
       bdCols.forEach((c, i) => text('F2', fs, xs[i] + 1.5, y, fit(c[1], c[3])));
       y -= lh + 2;
       const slice = rows.slice(p * perPage, (p + 1) * perPage);
       slice.forEach((d, k) => {
         const sr = p * perPage + k + 1;
         bdCols.forEach(([c, , type, w], i) => text('F1', fs, xs[i] + 1.5, y, fit(c === 'sr' ? sr : (type === 'n' ? (+d[c] || 0) : d[c]), w)));
-        ops.push(`0.85 G 0.3 w ${M} ${(y - 2.5).toFixed(1)} m ${W - M} ${(y - 2.5).toFixed(1)} l S 0 G`);
+        ops.push(`0 G 0.2 w ${M} ${(y - 2.5).toFixed(1)} m ${W - M} ${(y - 2.5).toFixed(1)} l S 0 G`);
         y -= lh;
       });
       streams.push(ops.join('\n'));
@@ -3781,7 +3781,8 @@
       const ops = [];
       const text = (font, size, tx, ty, s) => ops.push(`BT /${font} ${size} Tf ${tx.toFixed(1)} ${ty.toFixed(1)} Td (${asc(s)}) Tj ET`);
       const center = (font, size, ty, s) => text(font, size, W / 2 - pdfTw(pdfPlain(s), size, font === 'F2') / 2, ty, s);
-      const line = (x1, y1, x2, y2, gr) => ops.push(`${gr || 0} G 0.4 w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S 0 G`);
+      // Black and white only: a light line (gr) is a thinner black line, never grey.
+      const line = (x1, y1, x2, y2, gr) => ops.push(`0 G ${gr ? 0.25 : 0.4} w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S 0 G`);
       // Text block inside a cell [x0, x0+w] x [yb, yb+h], vertically centred.
       const cell = (font, s, x0, w, yb, h, al) => {
         const bold = font === 'F2', L = pdfCell(s, w - 5, h, fs, bold);
@@ -3798,9 +3799,6 @@
       text('F2', 9, owX, top - 45, 'Date: ' + ((c.staff && c.staff.outDate) || '__________________________'));
       center('F2', 9, top - 44, slabLine);
       if (c.staff) text('F2', 7.5, M, top - 56, fit('DC order issued to:  ' + c.staff.team + (bdStaffAll(c.staff).length ? '   |   ' : '') + bdStaffAll(c.staff).map((x) => x.name + (x.emp ? ' (Emp No ' + x.emp + ')' : '') + (x.desig ? ', ' + x.desig : '') + (x.mob ? ', Mo ' + x.mob : '')).join('; ') + (c.staff.dcDate ? '   |   DC Date ' + c.staff.dcDate : '') + '   |   Issued ' + today + (c.at ? ' ' + new Date(c.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''), W - 2 * M, 7.5));
-      const fx = xs[cols.length - 1];
-      ops.push(`0.87 0.92 0.97 rg ${M} ${(tTop - hH).toFixed(1)} ${(fx - M).toFixed(1)} ${hH} re f 0 g`);
-      ops.push(`0.95 0.88 0.88 rg ${fx.toFixed(1)} ${(tTop - hH).toFixed(1)} ${(W - M - fx).toFixed(1)} ${hH} re f 0 g`);
       cols.forEach((cl, i) => cell('F2', cl[1], xs[i], cl[2] * scale, tTop - hH, hH, cl[3] === 'r' ? 'r' : ''));
       let y = tTop - hH;
       line(M, tTop, W - M, tTop, 0.6); line(M, y, W - M, y, 0.6);
