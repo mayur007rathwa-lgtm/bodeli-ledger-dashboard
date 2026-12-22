@@ -437,6 +437,9 @@
   .bd-dchist { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; }
   .bd-dchist .it { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); font-size: 13px; }
   .bd-dchist .it b { font-weight: 600; }
+  .bd-histtable td.wrap { white-space: normal; min-width: 220px; }
+  .bd-histtable tr.gone td { color: #b91c1c; }
+  #hist-no { font: inherit; font-size: 16px; width: 150px; padding: 6px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); color: var(--color-fg); }
   .bd-dcrday { margin: 10px 0 2px; font-size: 14px; color: var(--bd-brand); }
   .bd-dcrprog { flex: 1 1 100%; font-size: 12px; color: #92400e; }
   .bd-dcrentry.on { background: var(--bd-brand); color: #fff; }
@@ -1034,7 +1037,7 @@
     <div class="bd-listbar">
       <div>
         <h2>DC Report</h2>
-        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks entered after the order was issued. PDF and Excel give the same DC order again. ✎ Edit team / staff changes the team or staff of an order after it is issued.</p>
+        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks given on that DC order. Delete only hides an order here; it stays in DC History. PDF and Excel give the same DC order again. ✎ Edit team / staff changes the team or staff of an order after it is issued.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="dcr-from">From <input type="date" id="dcr-from"></label>
@@ -1043,6 +1046,7 @@
         <label class="bd-armode" for="dcr-login" id="dcr-login-w" hidden>Login <select id="dcr-login"></select></label>
         <button type="button" id="dcr-xlsx" class="bd-btn">DC Report Excel</button>
         <button type="button" id="dcr-cxlsx" class="bd-btn">Consumer-wise Excel</button>
+        <button type="button" id="dcr-hist" class="bd-btn">🕘 DC History</button>
         <span class="bd-status" id="dcr-busy" hidden>Loading…</span>
         <span class="bd-status" id="dcr-done" hidden>File is ready.</span>
         <span class="bd-status bad" id="dcr-fail" hidden></span>
@@ -1051,6 +1055,24 @@
     <p class="bd-ronote">👁 Billing Section login: DC Report is view only. You can see every DC order, open remarks and download PDF / Excel, but cannot enter remarks, delete an order or make a staff link.</p>
     <div class="bd-archips" data-draw="dcrchips"></div>
     <div class="bd-dchist" data-draw="dcrlist"></div>
+  </section>
+
+  <section class="bd-card" id="dchistory" data-view="dcr" hidden>
+    <div class="bd-listbar">
+      <div>
+        <h2>DC History</h2>
+        <p class="sub">Permanent record of every remark, removed remark, staff remark, DC order, team / staff change and deleted DC order. Enter a consumer number to see its full history, even when its arrears are nil. Leave it empty to see all activity of the From / To dates above.</p>
+      </div>
+      <form class="bd-actions" id="hist-form">
+        <label class="bd-armode" for="hist-no">Consumer No <input type="text" id="hist-no" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="11 digit number"></label>
+        <button type="submit" id="hist-go" class="bd-btn">Show history</button>
+        <button type="button" id="hist-xlsx" class="bd-btn">History Excel</button>
+        <span class="bd-status" id="hist-busy" hidden>Loading…</span>
+        <span class="bd-status" id="hist-done" hidden>File is ready.</span>
+        <span class="bd-status bad" id="hist-fail" hidden></span>
+      </form>
+    </div>
+    <div class="bd-dchist" data-draw="histlist"></div>
   </section>
 
   <section class="bd-card" id="gnotes" data-view="notes" hidden>
@@ -1099,8 +1121,9 @@
     </div>
     <div data-note="dcr" hidden>
     <p><b>DC Report</b> keeps every DC order issued from the DC Order tab, with date, team / gang, staff, consumers and Pending Arrears at the time of issue. From / To dates, Team / Gang and (Division admin and Billing Section) Login pick which orders are counted.</p>
-    <p>Cards: Remarks Entered / No Remark Yet count only remarks entered after the order was issued. Amount Recovered = amounts entered in Fully Paid, Partial Paid, Online Paid and Cheque Given remarks. Press a card to see its list; press it again to close.</p>
+    <p>Cards: Remarks Entered / No Remark Yet count only the remarks given on that DC order, so an old order keeps its own remark when the consumer gets a new one later. Amount Recovered = amounts entered in Fully Paid, Partial Paid, Online Paid and Cheque Given remarks. Press a card to see its list; press it again to close.</p>
     <p><b>DC Report Excel</b>: one row per DC order. Meter Remove, Pole Cut and Fully Paid have a count column and a Pending Arrears (Rs) column (pending arrears of those consumers in the order). Partial Paid, Online Paid and Cheque Given have a count column and an Amount (Rs) column (amount entered in the remark). The last row is the TOTAL of every number column. <b>Consumer-wise Excel</b>: one row per consumer with its remark. Staff link sends the order to the staff mobile for remark entry. Billing Section login can only view and download.</p>
+    <p><b>DC History</b>: nothing here can be changed or deleted by any login. Deleting a DC order hides it from DC Report and stops its staff link, but the order, its remarks and who deleted it stay in the history. History Excel exports the consumer entered, or all activity of the From / To dates.</p>
     </div>
     <div data-note="notes" hidden>
     <p><b>Guideline &amp; Notes</b>: circulars, guidelines, formats and notes uploaded by the Division admin. Any type of file can be uploaded (PDF, Word, Excel, picture…). Every login can open or download them; only the Division admin can upload or delete.</p>
@@ -3733,41 +3756,138 @@
   const dcOnline = () => !!(window.bdSb && window.bdSb.url && window.bdSession && dcMe());
   const dcLogins = () => [...document.querySelectorAll('#gate-office option')].map((o) => ({ key: dcKeyOf(o.value), label: o.textContent.trim() }));
   async function dcGetJson(path) {
-    try { const r = await window.bdSb.get(path); if (!r.ok) return null; return JSON.parse(await window.bdSb.gunzipText(r)); } catch (e) { return null; }
+    try { return await dcGetStrict(path); } catch (e) { return null; }
+  }
+  // null = the file does not exist. A failed read throws, so a list is never saved over one that could not be read.
+  async function dcGetStrict(path) {
+    const r = await window.bdSb.get(path);
+    if (r.ok) return JSON.parse(await window.bdSb.gunzipText(r));
+    const t = await r.text().catch(() => '');
+    if (r.status === 404 || /not_found|"statusCode":\s*"?404/.test(t)) return null;
+    throw new Error('Saved data could not be read (' + r.status + '). Check the internet and try again.');
   }
   async function dcPutJson(path, obj) { await window.bdSb.put(path, await window.bdSb.gzip(JSON.stringify(obj)), 'application/gzip'); }
-  const LS = { rmk: 'bd-dc-remarks', idx: 'bd-dc-orders', ord: 'bd-dc-order-' };
+  const LS = { rmk: 'bd-dc-remarks', idx: 'bd-dc-orders', ord: 'bd-dc-order-', hist: 'bd-dc-history' };
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
+  // ---------- Permanent DC history (Sir's rule, 22-Dec-2026: no DC activity is ever erased) ----------
+  // Table bd_dc_history (supabase/dc-history.sql) is add-only. Until that SQL is run, events go to dc/history.json.gz of the login.
+  // Event: {eid, at, kind, no, oid, data, by}. Each event is written before the change it records.
+  const HK = { remark: 'Remark', order_issue: 'DC order issued', order_again: 'DC order exported again', order_staff: 'Team / staff edited', order_delete: 'DC order deleted', link_make: 'Staff link made', link_stop: 'Staff link stopped' };
+  const histNew = (kind, x) => Object.assign({ eid: crypto.randomUUID ? crypto.randomUUID() : dcStamp() + Math.random().toString(36).slice(2), at: new Date().toISOString(), kind, no: '', oid: '', data: {}, by: dcOnline() ? dcMe() : '' }, x);
+  const noTable = (e) => /PGRST205|42P01|schema cache|does not exist/i.test(String((e && e.message) || e));
+  const histFile = (k) => dcFolder(k) + 'history.json.gz';
+  async function restAll(path) {
+    const out = [];
+    for (;;) { const j = (await window.bdSb.rest(path + '&limit=1000&offset=' + out.length)) || []; for (const x of j) out.push(x); if (j.length < 1000) return out; }
+  }
+  async function histAdd(evs) {
+    if (!evs.length) return;
+    if (!dcOnline()) {
+      if (!lsSet(LS.hist, { list: ((lsGet(LS.hist) || {}).list || []).concat(evs) })) throw new Error('This browser has no room to save the history.');
+    } else {
+      try {
+        await window.bdSb.rest('bd_dc_history?on_conflict=owner,eid', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' }, body: evs.map((e) => ({ eid: e.eid, at: e.at, kind: e.kind, consumer_no: e.no || null, order_id: e.oid || null, data: e.data })) });
+      } catch (e) {
+        if (!noTable(e)) throw e;
+        const j = await dcGetStrict(histFile(dcMe())), list = (j && j.list) || [], have = new Set(list.map((x) => x.eid));
+        await dcPutJson(histFile(dcMe()), { list: list.concat(evs.filter((x) => !have.has(x.eid))) });
+        histFiles = null;
+      }
+    }
+    evs.forEach(ordNote);
+  }
+  // Every login whose files this login can read.
+  const dcKeys = () => [...new Set([dcMe(), ...(window.bdAllView() ? dcLogins().map((l) => l.key) : [])])];
+  let histFiles = null; // events kept in files (or in this browser), read once per load
+  const histFromFiles = () => histFiles || (histFiles = (async () => {
+    if (!dcOnline()) { histFiles = null; return (lsGet(LS.hist) || {}).list || []; }
+    return (await Promise.all(dcKeys().map((k) => dcGetStrict(histFile(k))))).flatMap((j) => (j && j.list) || []);
+  })().catch((e) => { histFiles = null; throw e; }));
+  const ofRow = (x) => ({ eid: x.eid, at: new Date(x.at).toISOString(), kind: x.kind, no: x.consumer_no || '', oid: x.order_id || '', data: x.data || {}, by: dcKeyOf(x.owner) });
+  const ofStaff = (x) => { const at = new Date(x.at).toISOString(); return { eid: 'S|' + x.id, at, kind: 'remark', no: x.consumer_no, oid: x.order_id || '', data: Object.assign({}, x.r, { s: x.staff || 'Staff' }), by: dcKeyOf(x.owner) }; };
+  // Table rows matching a PostgREST filter; [] while the table is not set up.
+  const histQ = async (table, q, conv) => { try { return (await restAll(table + '?select=*&' + q + '&order=id.asc')).map(conv); } catch (e) { if (noTable(e)) return []; throw e; } };
+
+  // Remarks of each DC order: order id -> consumer no. -> newest remark given on that order. Loaded for the orders on the screen.
+  let ordRmk = new Map(), ordSeen = new Set(), ordBusy = null, ordFailAt = 0;
+  function ordNote(e) {
+    if (e.kind !== 'remark' || !e.oid || !e.no) return;
+    if (!ordRmk.has(e.oid)) ordRmk.set(e.oid, new Map());
+    const m = ordRmk.get(e.oid), o = m.get(e.no);
+    if (!o || String(o.at) <= e.at) m.set(e.no, Object.assign({}, e.data, { at: e.at, by: e.by, o: e.oid }));
+  }
+  async function ordNeed(orders) {
+    while (ordBusy) await ordBusy.catch(() => {});
+    const ids = [...new Set(orders.map((o) => o.id))].filter((id) => !ordSeen.has(id));
+    if (!ids.length) return false;
+    const seen = ordSeen;
+    ordBusy = (async () => {
+      const got = (await histFromFiles()).slice();
+      if (dcOnline()) for (let i = 0; i < ids.length; i += 40) {
+        const q = 'order_id=in.(' + ids.slice(i, i + 40).map(encodeURIComponent).join(',') + ')';
+        got.push(...await histQ('bd_dc_history', 'kind=eq.remark&' + q, ofRow), ...await histQ('bd_dc_staff_rmk', q, ofStaff));
+      }
+      got.forEach(ordNote); ids.forEach((id) => seen.add(id));
+    })();
+    try { await ordBusy; } finally { ordBusy = null; }
+    return true;
+  }
+  // Live DC orders of a consumer, oldest first.
+  let ordIx = { a: null, b: null, m: null };
+  function ordsOf(no) {
+    const a = window.bdDcrOrders || [], b = window.bdDcOrders || [];
+    if (ordIx.a !== a || ordIx.b !== b) {
+      const m = new Map(), ids = new Set();
+      [...a, ...b].sort((x, y) => String(x.at).localeCompare(String(y.at))).forEach((o) => { if (ids.has(o.id)) return; ids.add(o.id); (o.nos || []).forEach((n) => { if (!m.has(n)) m.set(n, []); m.get(n).push(o); }); });
+      ordIx = { a, b, m };
+    }
+    return ordIx.m.get(no) || [];
+  }
+  // The DC order a remark belongs to: the one it was given on, else the last one issued before it.
+  const ordAt = (no, at) => { let hit = null; for (const o of ordsOf(no)) if (String(o.at) <= String(at || '')) hit = o; return hit; };
+  const ordOfRmk = (no, r) => { if (r.o) return ordsOf(no).find((o) => o.id === r.o) || null; return ordAt(no, r.at); };
+  const rmkData = (r) => { const d = {}; ['t', 'd', 'r', 'a', 'c', 'x', 's'].forEach((k) => { if (r[k]) d[k] = r[k]; }); return d; };
+
+  window.bdDcGone = []; // this login's deleted DC orders: hidden everywhere except the history
   window.bdDcOrders = []; window.bdDcHLogin = ''; window.bdDcRmkFrom = '';
+  let rmkRaw = []; // every saved remark of every readable login, [consumer no., remark, login]
   window.bdDcReload = async function () {
     const map = new Map();
     let from = 'browser';
+    ordRmk = new Map(); ordSeen = new Set(); ordFailAt = 0; histFiles = null; rmkRaw = [];
     if (dcOnline()) {
       const keys = [dcMe()];
       if (window.bdAllView()) dcLogins().forEach((l) => { if (!keys.includes(l.key)) keys.push(l.key); });
       for (const k of keys) {
         const j = await dcGetJson(dcFolder(k) + 'remarks.json.gz');
-        for (const [no, r] of (j && j.list) || []) { const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
+        for (const [no, r] of (j && j.list) || []) { rmkRaw.push([no, r, k]); const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
       }
       from = window.bdAllView() ? 'all logins' : 'server';
-    } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) map.set(no, r);
+    } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) { rmkRaw.push([no, r, '']); map.set(no, r); }
     if (dcOnline()) await dcStaffLoad(map);
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
     dcrFillLogins();
-    await dcLoadIndex();
+    try { await dcLoadIndex(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
     await dcrLoad();
     dcRedraw();
   };
-  async function dcSaveRemarks() {
+  // evs = the history events of this change. They, and any older remark that would be replaced and is not in the history yet, are saved first.
+  async function dcSaveRemarks(evs) {
     const me = dcOnline() ? dcMe() : '';
+    let before = me ? [] : (lsGet(LS.rmk) || {}).list || [];
     // Same login open on mobile and PC: first take in remarks saved from the other device since this page loaded (newest wins), so nothing is overwritten.
     if (me) {
-      const j = await dcGetJson(dcFolder(me) + 'remarks.json.gz').catch(() => null);
-      ((j && j.list) || []).forEach(([no, r]) => { const cur = window.bdRmk.get(no); if (r && (!cur || String(cur.at || '') < String(r.at || ''))) window.bdRmk.set(no, Object.assign({}, r, { by: me })); });
+      const j = await dcGetStrict(dcFolder(me) + 'remarks.json.gz');
+      before = (j && j.list) || [];
+      before.forEach(([no, r]) => { const cur = window.bdRmk.get(no); if (r && (!cur || String(cur.at || '') < String(r.at || ''))) window.bdRmk.set(no, Object.assign({}, r, { by: me })); });
     }
     const list = [...window.bdRmk].filter(([, r]) => !me || (r.by || me) === me).map(([no, r]) => { const o = Object.assign({}, r); delete o.by; return [no, o]; });
+    const now = new Map(list);
+    const old = before.filter(([no, r]) => r && r.t && !r.h && !r.s && (now.get(no) || {}).at !== r.at)
+      .map(([no, r]) => histNew('remark', { eid: 'L|' + no + '|' + r.at, at: r.at || new Date(0).toISOString(), no, oid: (ordOfRmk(no, r) || {}).id || r.o || '', data: rmkData(r) }));
+    await histAdd([...old, ...(evs || [])]);
     if (me) await dcPutJson(dcFolder(me) + 'remarks.json.gz', { at: new Date().toISOString(), list });
     else if (!lsSet(LS.rmk, { list })) throw new Error('This browser could not save the remark.');
   }
@@ -3781,9 +3901,10 @@
   const isoToday = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const dmyOfIso = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
   const isoOfDmy = (v) => { const m = String(v || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
-  function dcRmkEdit(d, after) {
+  // o = the DC order the remark is given on (DC Report); without it, the consumer's last DC order.
+  function dcRmkEdit(d, after, o) {
     if (window.bdIsBilling) return; // Billing Section: view only
-    const r = window.bdRmk.get(d.consumer_no) || {};
+    const r = (o ? rmkAfter(d.consumer_no, o) : window.bdRmk.get(d.consumer_no)) || {};
     const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
     const bg = mk('div', { className: 'bd-rmkbg' });
     const box = mk('div', { className: 'bd-rmkbox' }); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Remark');
@@ -3814,6 +3935,8 @@
     const save = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Save' });
     const cancel = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
     cancel.addEventListener('click', close);
+    const hb = mk('button', { type: 'button', className: 'bd-btn', textContent: '🕘 History' });
+    hb.addEventListener('click', () => { close(); window.bdHistOpen(d.consumer_no); });
     save.addEventListener('click', async () => {
       const t = sel.value, def = RMK_DEF[t];
       const old = window.bdRmk.get(d.consumer_no);
@@ -3826,14 +3949,22 @@
         if (def.f.includes('c') && inp.c.value.trim()) n.c = inp.c.value.trim();
         if (inp.x.value.trim()) n.x = inp.x.value.trim();
       }
+      if (!n.t && !r.t) { close(); return; }
       if (me) n.by = me;
+      const ord = o || ordAt(d.consumer_no, n.at);
+      if (ord) n.o = ord.id;
+      n.h = 1; // in the history
+      const ev = histNew('remark', { at: n.at, no: d.consumer_no, oid: n.o || '', data: Object.assign(rmkData(n), { nm: d.consumer_name || '' }, n.t ? {} : { was: rmkText(r) }) });
+      // A remark on an old DC order does not replace the remark of the consumer's newer DC order.
+      const oldOrd = o && old && old.t ? ordOfRmk(d.consumer_no, old) : null;
+      const keep = oldOrd && oldOrd.id !== o.id && String(oldOrd.at) > String(o.at);
       save.disabled = true; save.textContent = 'Saving…';
-      window.bdRmk.set(d.consumer_no, n);
-      try { await dcSaveRemarks(); window.bdRmkVer++; close(); dcRedraw(); if (after) after(); }
+      if (!keep) window.bdRmk.set(d.consumer_no, n);
+      try { await dcSaveRemarks([ev]); window.bdRmkVer++; close(); dcRedraw(); if (after) after(); }
       catch (e) { if (old) window.bdRmk.set(d.consumer_no, old); else window.bdRmk.delete(d.consumer_no); bad.textContent = 'Could not save: ' + (e.message || e); bad.hidden = false; save.disabled = false; save.textContent = 'Save'; }
     });
     box.append(mk('h3', { textContent: 'Remark' }), mk('p', { className: 'who', textContent: d.consumer_no + ' · ' + (d.consumer_name || '') + ' · Pending ₹' + bdFmt.int(dcPend(d)) }),
-      L('Remark type', sel), lab.d, lab.r, lab.c, lab.a, lab.x, bad, mk('div', { className: 'row' }, [cancel, save]));
+      L('Remark type', sel), lab.d, lab.r, lab.c, lab.a, lab.x, bad, mk('div', { className: 'row' }, [hb, cancel, save]));
     bg.append(box); document.body.append(bg);
     sel.focus();
   }
@@ -3986,11 +4117,14 @@
   // ---------- Issued DC orders: this login's list (window.bdDcOrders) and the DC Report list (window.bdDcrOrders) ----------
   async function dcLoadIndex() {
     let list = [];
-    if (dcOnline()) { const j = await dcGetJson(dcFolder(dcMe()) + 'orders.json.gz'); list = (j && j.list) || []; }
+    if (dcOnline()) { const j = await dcGetStrict(dcFolder(dcMe()) + 'orders.json.gz'); list = (j && j.list) || []; }
     else list = (lsGet(LS.idx) || {}).list || [];
-    window.bdDcOrders = list;
+    window.bdDcGone = list.filter((o) => o.deleted);
+    window.bdDcOrders = list.filter((o) => !o.deleted);
   }
-  async function dcSaveIndex(list) {
+  // list = the live orders; the deleted ones (bdDcGone) are always written back with them.
+  async function dcSaveIndex(live) {
+    const list = [...live, ...window.bdDcGone];
     if (dcOnline()) await dcPutJson(dcFolder(dcMe()) + 'orders.json.gz', { at: new Date().toISOString(), list });
     else if (!lsSet(LS.idx, { list })) throw new Error('This browser could not save the DC order list.');
   }
@@ -4005,8 +4139,9 @@
       const same = list.find((o) => o.date === date && o.hash === hash);
       const id = same ? same.id : dcStamp();
       const sdns = [...new Set(c.rows.map((d) => d.sdn))];
-      const meta = { id, date, at: new Date().toISOString(), nos: c.rows.map((d) => d.consumer_no), n: c.rows.length, total: Math.round(c.sP), slab: c.slab, cyc: c.cyc, rmkf: c.rmkf, period: bdPeriod(), pay: !!window.bdPay, sdns, hash, staff: staff || null, by: window.bdEmail || '' };
+      const meta = { id, date, at: same ? same.at : new Date().toISOString(), nos: c.rows.map((d) => d.consumer_no), n: c.rows.length, total: Math.round(c.sP), slab: c.slab, cyc: c.cyc, rmkf: c.rmkf, period: bdPeriod(), pay: !!window.bdPay, sdns, hash, staff: staff || null, by: window.bdEmail || '' };
       const order = Object.assign({}, meta, { cols: DC_SNAP, rows });
+      await histAdd([histNew(same ? 'order_again' : 'order_issue', { oid: id, data: meta })]);
       if (dcOnline()) await dcPutJson(dcFolder(dcMe()) + id + '.json.gz', order);
       else if (!lsSet(LS.ord + id, order)) throw new Error('This browser has no room to save the DC order.');
       const next = [meta, ...list.filter((o) => o.id !== id)];
@@ -4035,11 +4170,13 @@
       const me = String(window.bdEmail || '').toLowerCase();
       const sh = await window.bdSb.rest('bd_dc_share?select=token,order_id,expires_at,revoked&owner=eq.' + encodeURIComponent(me) + '&order=created_at.desc');
       const m = new Map(); (sh || []).forEach((x) => { if (!m.has(x.order_id)) m.set(x.order_id, x); }); window.bdShares = m;
-      const since = new Date(Date.now() - 90 * 86400000).toISOString();
-      const list = await window.bdSb.rest('bd_dc_staff_rmk?select=consumer_no,r,staff,at,owner&at=gte.' + encodeURIComponent(since) + '&order=at.asc&limit=20000');
-      (list || []).forEach((x) => {
+      // Newest staff remark of each consumer, of any age (view bd_dc_staff_last; before dc-history.sql is run, the whole table).
+      let list;
+      try { list = await restAll('bd_dc_staff_last?select=*&order=id.asc'); }
+      catch (e) { if (!noTable(e)) throw e; list = await restAll('bd_dc_staff_rmk?select=*&order=id.asc'); }
+      list.forEach((x) => {
         const at = new Date(x.at).toISOString(), o = map.get(x.consumer_no);
-        if (!o || String(o.at || '') < at) map.set(x.consumer_no, Object.assign({}, x.r, { at, s: x.staff || 'Staff', by: dcKeyOf(x.owner) }));
+        if (!o || String(o.at || '') <= at) map.set(x.consumer_no, Object.assign({}, x.r, { at, o: x.order_id, s: x.staff || 'Staff', by: dcKeyOf(x.owner) }));
       });
     } catch (e) { /* staff link tables not set up yet: the app works as before */ }
   }
@@ -4062,6 +4199,7 @@
     const x = { token, order_id: o.id, expires_at: exp, revoked: false }; window.bdShares.set(o.id, x); return x;
   }
   async function dcShareStop(x) {
+    await histAdd([histNew('link_stop', { oid: x.order_id })]);
     await window.bdSb.rest('bd_dc_share?token=eq.' + encodeURIComponent(x.token), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { revoked: true } });
     x.revoked = true;
   }
@@ -4087,6 +4225,7 @@
     const path = dcFolder(dcMe()) + o.id + '.json.gz';
     const j = dcOnline() ? await dcGetJson(path) : lsGet(LS.ord + o.id);
     if (!j) throw new Error('This DC order file was not found.');
+    await histAdd([histNew('order_staff', { oid: o.id, data: { from: j.staff || null, to: st } })]);
     j.staff = st; j.edited = new Date().toISOString();
     if (dcOnline()) await dcPutJson(path, j);
     else if (!lsSet(LS.ord + o.id, j)) throw new Error('This browser has no room to save the DC order.');
@@ -4161,7 +4300,7 @@
       const keys = sel === LOGIN_ALL ? [...new Set([me, ...dcLogins().map((l) => l.key)])] : [sel];
       for (const k of keys) {
         const j = k === me ? { list: window.bdDcOrders } : await dcGetJson(dcFolder(k) + 'orders.json.gz');
-        ((j && j.list) || []).forEach((o) => list.push(Object.assign({}, o, { login: k, loginLabel: labels[k] || k })));
+        ((j && j.list) || []).filter((o) => !o.deleted).forEach((o) => list.push(Object.assign({}, o, { login: k, loginLabel: labels[k] || k })));
       }
     } else list = (window.bdDcOrders || []).map((o) => Object.assign({}, o));
     list.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -4192,8 +4331,19 @@
     return window.bdDcrOrders.filter((o) => { const iso = isoOfDmy(dcrDay(o)); return iso >= a && iso <= b && (!team || ((o.staff && o.staff.team) || '(No team)') === team); });
   }
   const dcrTime = (o) => { const tm = new Date(o.at); return isNaN(tm) ? '' : tm.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); };
-  // Result of a DC order = the remarks entered on its consumers after it was issued.
-  const rmkAfter = (no, o) => { const r = window.bdRmk.get(no); return r && r.t && String(r.at || '') >= String(o.at || '') ? r : null; };
+  // Result of a DC order = the newest remark given on that order. A remark given on a later DC order never shows on an older one.
+  const rmkAfter = (no, o) => {
+    const m = ordRmk.get(o.id); let best = (m && m.get(no)) || null;
+    const r = window.bdRmk.get(no);
+    if (r && String(r.at || '') >= String(o.at || '') && (!best || String(r.at) > String(best.at)) && (ordOfRmk(no, r) || {}).id === o.id) best = r;
+    return best && best.t ? best : null;
+  };
+  // Loads the remarks of the DC orders on the screen, then draws again.
+  function ordWatch(rows) {
+    if (ordBusy || Date.now() - ordFailAt < 30000 || !rows.some((o) => !ordSeen.has(o.id))) return;
+    ordNeed(rows).then((got) => { if (got) { dash.draw('dcrchips'); dash.draw('dcrlist'); } })
+      .catch((e) => { ordFailAt = Date.now(); rShow('dcr-fail', 'Remarks of these DC orders could not be loaded: ' + (e.message || e)); });
+  }
   function dcrOutcome(list) {
     const out = { n: 0, done: 0, rec: 0, k: Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0])), amt: Object.fromEntries(Object.keys(RMK_DEF).map((k) => [k, 0])) };
     list.forEach((o) => (o.nos || []).forEach((no) => {
@@ -4210,7 +4360,8 @@
   window.bdDcrOpen = new Set(); window.bdDcrCache = new Map();
   dash.draw('dcrchips', (el) => {
     el.replaceChildren();
-    const rows = dcrRows(), [a, b] = dcrRange(), oc = dcrOutcome(rows);
+    const rows = dcrRows(), [a, b] = dcrRange(); ordWatch(rows);
+    const oc = dcrOutcome(rows);
     // Press a card = its list shows above the DC orders; press it again = list closed (reset).
     const chip = (k, v, u, color, mode) => {
       const on = window.bdDcrCard === mode, d = document.createElement('button'); d.type = 'button';
@@ -4287,7 +4438,7 @@
       cell(tr, String(i + 1)); cell(tr, dcrDay(o)); cell(tr, st.team || ''); cell(tr, d.consumer_no); cell(tr, d.consumer_name || ''); cell(tr, d.village && d.village !== 'NOT MAPPED' ? d.village : '');
       cell(tr, d.cmbr || ''); cell(tr, bdFmt.int(dcPend(d)), 1);
       const td = mk('td'), rb = mk('button', 'bd-rmkbtn' + (r ? ' has' : ''), r ? rmkText(r) : '＋ Add remark'); rb.type = 'button';
-      rb.addEventListener('click', () => dcRmkEdit(d)); td.append(rb); tr.append(td);
+      rb.addEventListener('click', () => dcRmkEdit(d, null, o)); td.append(rb); tr.append(td);
       return tr;
     });
     box.append(table([['SR No'], ['DC Date'], ['Team / Gang'], ['Consumer No'], ['Consumer Name'], ['Village'], ['Cycle/MR/Book/Route'], ['Pending (₹)', 1], ['Remark']], body));
@@ -4350,10 +4501,16 @@
           if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
           rShow('dcr-busy');
           if (dcOnline()) { try { await dcShareKill(o); } catch (e) { b.dataset.sure = ''; b.textContent = 'Delete'; throw e; } }
+          // The order is only hidden: its file, its line in the order list and its remarks stay for the history.
           await dcLoadIndex();
+          const gone = (window.bdDcOrders || []).find((x) => x.id === o.id);
+          if (gone) {
+            const at = new Date().toISOString();
+            await histAdd([histNew('order_delete', { at, oid: o.id, data: gone })]);
+            window.bdDcGone = [Object.assign({}, gone, { deleted: at, deletedBy: window.bdEmail || '' }), ...window.bdDcGone];
+          }
           const next = (window.bdDcOrders || []).filter((x) => x.id !== o.id);
           await dcSaveIndex(next);
-          if (dcOnline()) { try { await window.bdSb.del([dcFolder(dcMe()) + o.id + '.json.gz']); } catch (e) { /* list already updated */ } } else localStorage.removeItem(LS.ord + o.id);
           window.bdDcOrders = next; rShow(''); await dcrLoad();
         }, 'del');
         el.append(it);
@@ -4363,7 +4520,7 @@
             const r = rmkAfter(d.consumer_no, o), row = mk('div', 'c');
             row.append(mk('span', 'n', String(i + 1)), mk('span', 'no', d.consumer_no), mk('span', 'nm', d.consumer_name || ''), mk('span', 'vl', d.village && d.village !== 'NOT MAPPED' ? d.village : ''), mk('span', 'pe', '₹' + bdFmt.int(dcPend(d))));
             const rb = mk('button', 'bd-rmkbtn' + (r ? ' has' : ''), r ? rmkText(r) : '＋ Add remark'); rb.type = 'button'; rb.title = r ? rmkText(r) : 'Add the result for this consumer';
-            rb.addEventListener('click', () => dcRmkEdit(d));
+            rb.addEventListener('click', () => dcRmkEdit(d, null, o));
             row.append(rb); box.append(row);
           });
           el.append(box);
@@ -4391,6 +4548,7 @@
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
+      await ordNeed(rows);
       const sorted = rows.slice().sort(dcrSort);
       // Pending Arrears of the consumers with Meter Remove / Pole Cut / Fully Paid remark: from each DC order's saved consumer list.
       const pendBy = [];
@@ -4425,6 +4583,7 @@
     if (!rows.length) { rShow('dcr-fail', 'No DC order in these dates.'); return; }
     b.disabled = true; rShow('dcr-busy');
     try {
+      await ordNeed(rows);
       const out = [];
       for (const o of rows.slice().sort(dcrSort)) {
         const key = (o.login || '') + '|' + o.id;
@@ -4446,6 +4605,107 @@
   }));
   document.querySelectorAll('#dcr-from, #dcr-to, #dcr-team').forEach((i) => i.addEventListener('change', () => { if (window.bdDcrCard) dcrPickCard(window.bdDcrCard, window.bdDcrCardLabel); else { dash.draw('dcrchips'); dash.draw('dcrlist'); } }));
   document.querySelectorAll('#dcr-login').forEach((s) => s.addEventListener('change', async () => { window.bdDcrLogin = s.value; rShow('dcr-busy'); await dcrLoad(); rShow(''); }));
+  // ---------- DC History: everything ever done on a consumer (or in the From - To dates), deleted DC orders too ----------
+  const hShow = (id, msg) => ['hist-busy', 'hist-done', 'hist-fail'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  window.bdHistCols = [
+    ['sr', 'SR No', 'n', 0, 7], ['date', 'Date', 't', 0, 12], ['time', 'Time', 't', 0, 10], ['act', 'Activity', 't', 0, 22], ['consumer_no', 'Consumer No', 't', 0, 14], ['consumer_name', 'Consumer Name', 't', 0, 28],
+    ['remark', 'Remark / Details', 't', 0, 50], ['r_date', 'Remark Date', 't', 0, 12], ['r_amt', 'Amount (Rs)', 'n', 0, 12], ['who', 'Entered By', 't', 0, 26],
+    ['dcDate', 'DC Date', 't', 0, 12], ['team', 'Team / Gang', 't', 0, 16], ['staff', 'DC Order Staff', 't', 0, 28], ['ostat', 'DC Order Status', 't', 0, 16], ['oid', 'DC Order ID', 't', 0, 24]
+  ];
+  // no = one consumer, or from / to = dates (yyyy-mm-dd). Newest first.
+  async function histRows(no, from, to) {
+    const on = dcOnline(), me = String(window.bdEmail || '');
+    const t0 = no ? '' : new Date(from + 'T00:00:00').toISOString(), t1 = no ? '' : new Date(to + 'T23:59:59.999').toISOString();
+    const inT = (at) => at >= t0 && at <= t1, want = (e) => (no ? e.no === no : inT(e.at));
+    // Orders: the saved lists of every readable login (deleted ones are in them), then the staff links, which still hold orders deleted before 22-Dec-2026.
+    const ords = new Map();
+    if (on) (await Promise.all(dcKeys().map(async (k) => [k, await dcGetStrict(dcFolder(k) + 'orders.json.gz')]))).forEach(([k, j]) => ((j && j.list) || []).forEach((o) => ords.set(o.id, Object.assign({}, o, { login: k }))));
+    else ((lsGet(LS.idx) || {}).list || []).forEach((o) => ords.set(o.id, o));
+    const evs = new Map(), put = (e) => { if (!evs.has(e.eid)) evs.set(e.eid, e); };
+    const links = on ? await histQ2('bd_dc_share?select=order_id,owner,created_at,deleted_at,meta&order=created_at.asc,token.asc' + (no ? '&rows=cs.' + encodeURIComponent(JSON.stringify([{ consumer_no: no }])) : '')) : [];
+    links.forEach((x) => {
+      const m = x.meta || {}, by = dcKeyOf(x.owner);
+      if (!ords.has(x.order_id)) ords.set(x.order_id, { id: x.order_id, date: m.date, at: m.at, n: m.n, total: m.total, sdns: m.sdns, staff: m.staff, login: by, deleted: x.deleted_at ? new Date(x.deleted_at).toISOString() : '', nos: no ? [no] : [] });
+      const at = new Date(x.created_at).toISOString();
+      if (no || inT(at)) put({ eid: 'K|' + x.order_id + at, at, kind: 'link_make', no: '', oid: x.order_id, data: {}, by });
+    });
+    const files = await histFromFiles();
+    const q = no ? 'consumer_no=eq.' + no : 'at=gte.' + encodeURIComponent(t0) + '&at=lte.' + encodeURIComponent(t1);
+    if (on) { (await histQ('bd_dc_history', q, ofRow)).forEach(put); (await histQ('bd_dc_staff_rmk', q, ofStaff)).forEach(put); }
+    files.filter(want).forEach(put);
+    if (no) {
+      const mine = [...ords.values()].filter((o) => (o.nos || []).includes(no)).map((o) => o.id), set = new Set(mine);
+      if (on) for (let i = 0; i < mine.length; i += 40) (await histQ('bd_dc_history', 'kind=neq.remark&order_id=in.(' + mine.slice(i, i + 40).map(encodeURIComponent).join(',') + ')', ofRow)).forEach(put);
+      files.filter((e) => e.kind !== 'remark' && set.has(e.oid)).forEach(put);
+    }
+    const have = new Set([...evs.values()].map((e) => e.kind + '|' + (e.kind === 'remark' ? e.no + '|' + e.at : e.oid)));
+    const add = (e) => { const k = e.kind + '|' + (e.kind === 'remark' ? e.no + '|' + e.at : e.oid); if (!have.has(k)) { have.add(k); put(e); } };
+    // Saved before the history began: current remarks and the order list itself.
+    rmkRaw.forEach(([n, r, by]) => { const at = String(r.at || ''); if (r.t && (no ? n === no : inT(at))) add({ eid: 'R|' + by + n + at, at, kind: 'remark', no: n, oid: r.o || (ordAt(n, at) || {}).id || '', data: rmkData(r), by }); });
+    ords.forEach((o) => {
+      const hit = !no || (o.nos || []).includes(no), at = String(o.at || ''), del = String(o.deleted || '');
+      if (hit && (no || inT(at))) add({ eid: 'I|' + o.id, at, kind: 'order_issue', no: '', oid: o.id, data: o, by: o.login });
+      if (hit && del && (no || inT(del))) add({ eid: 'D|' + o.id, at: del, kind: 'order_delete', no: '', oid: o.id, data: o, by: o.login });
+    });
+    const labels = Object.fromEntries(dcLogins().map((l) => [l.key, l.label]));
+    const u = window.bdUpload, names = new Map(), nos = new Set([no, ...[...evs.values()].map((e) => e.no)].filter(Boolean));
+    if (u) for (const d of u.rows) if (nos.has(d.consumer_no)) names.set(d.consumer_no, d.consumer_name || '');
+    const team = (s) => (s ? [s.team || '(No team)', s.dcDate ? 'DC Date ' + s.dcDate : '', staffAll(s).map(staffOne).join('; ')].filter(Boolean).join(', ') : '(No team)');
+    return [...evs.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))).map((e, i) => {
+      const o = ords.get(e.oid) || (e.kind.startsWith('order_') && e.data.id ? e.data : null), st = (o && o.staff) || {}, d = e.data || {}, tm = new Date(e.at), n = e.no || no || '';
+      const who = labels[e.by] || e.by || me || 'This browser';
+      const x = { sr: i + 1, date: tm.toLocaleDateString('en-GB').replace(/\//g, '-'), time: tm.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), consumer_no: n, consumer_name: names.get(n) || d.nm || '',
+        act: e.kind === 'remark' && !d.t ? 'Remark removed' : HK[e.kind] || e.kind, who: d.s && e.kind === 'remark' ? 'Staff: ' + d.s + ' (' + who + ')' : who,
+        r_date: e.kind === 'remark' ? d.d || '' : '', r_amt: e.kind === 'remark' && d.a ? +d.a : null,
+        dcDate: o ? dcrDay(o) || '' : '', team: st.team || '', staff: staffAll(st).map((s) => s.name).join('; '), ostat: o ? (o.deleted ? 'Deleted' : 'In DC Report') : e.oid ? 'Not found' : '', oid: e.oid };
+      x.remark = e.kind === 'remark' ? (d.t ? rmkText(d) : d.was ? 'Was: ' + d.was : '') : e.kind === 'order_staff' ? 'From: ' + team(d.from) + ' → To: ' + team(d.to)
+        : o && e.kind !== 'link_make' && e.kind !== 'link_stop' ? bdFmt.int(o.n) + ' consumers, Pending Rs ' + bdFmt.int(o.total) + ((o.sdns || []).length ? ', ' + o.sdns.join(', ') : '') : '';
+      return x;
+    });
+  }
+  // Staff links have no id column, so they are paged on their own order. A login that cannot read them gets none.
+  const histQ2 = async (path) => { try { return await restAll(path); } catch (e) { if (noTable(e)) return []; throw e; } };
+  let histNow = null, histSeq = 0; // {no, from, to, rows}
+  const histBox = () => document.getElementById('hist-no');
+  async function histRun() {
+    const i = histBox(), raw = i.value.trim(), no = raw ? payNo(raw) : '', seq = ++histSeq;
+    if (raw && (raw.replace(/\D/g, '').length < 9 || !/^\d{11}$/.test(no))) { histNow = null; dash.draw('histlist'); hShow('hist-fail', 'Enter the full 11 digit consumer number.'); return null; }
+    const [from, to] = dcrRange();
+    hShow('hist-busy');
+    try { const rows = await histRows(no, from, to); if (seq !== histSeq) return null; histNow = { no, from, to, rows }; dash.draw('histlist'); hShow(''); return histNow; }
+    catch (e) { if (seq === histSeq) { histNow = null; dash.draw('histlist'); hShow('hist-fail', 'History could not be loaded: ' + (e.message || e)); } return null; }
+  }
+  window.bdHistOpen = (no) => {
+    const t = document.querySelector('.bd-tab[data-tab="dcr"]'); if (t) t.click();
+    histBox().value = no || ''; histRun();
+    document.getElementById('dchistory').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  dash.draw('histlist', (el) => {
+    el.replaceChildren();
+    if (!histNow) return;
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const { no, from, to, rows } = histNow, MAXR = 500, nm = no && (rows.find((x) => x.consumer_name) || {}).consumer_name;
+    el.append(mk('h3', 'bd-dcrday', (no ? no + (nm ? ' · ' + nm : '') : dmyOfIso(from) + (from === to ? '' : ' to ' + dmyOfIso(to)) + ' · all consumers') + ' · ' + bdFmt.int(rows.length) + ' entries' + (rows.length > MAXR ? ', newest ' + MAXR + ' shown (History Excel has all)' : '')));
+    if (!rows.length) { el.append(mk('p', 'bd-msg', no ? 'No DC activity found for this consumer.' : 'No DC activity in these dates.')); return; }
+    const cols = [['date', 'Date'], ['time', 'Time'], ['act', 'Activity'], ...(no ? [] : [['consumer_no', 'Consumer No'], ['consumer_name', 'Consumer Name']]), ['remark', 'Remark / Details'], ['who', 'Entered By'], ['dcDate', 'DC Date'], ['team', 'Team / Gang'], ['ostat', 'DC Order']];
+    const w = mk('div', 'bd-tablewrap'), t = mk('table', 'bd-table bd-histtable'), th = mk('thead'), tr = mk('tr'), tb = mk('tbody');
+    cols.forEach(([, h]) => tr.append(mk('th', '', h))); th.append(tr);
+    rows.slice(0, MAXR).forEach((x) => { const r = mk('tr', x.act === 'DC order deleted' || x.act === 'Remark removed' ? 'gone' : ''); cols.forEach(([k]) => r.append(mk('td', k === 'remark' ? 'wrap' : '', x[k] == null ? '' : String(x[k])))); tb.append(r); });
+    t.append(th, tb); w.append(t); el.append(w);
+  });
+  document.querySelectorAll('#hist-form').forEach((f) => f.addEventListener('submit', (ev) => { ev.preventDefault(); histRun(); }));
+  document.querySelectorAll('#dcr-hist').forEach((b) => b.addEventListener('click', () => window.bdHistOpen('')));
+  document.querySelectorAll('#hist-xlsx').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const h = await histRun();
+      if (!h) return;
+      if (!h.rows.length) { hShow('hist-fail', 'No DC activity to export.'); return; }
+      const downloads = await claude.use('downloads');
+      await downloads.save({ filename: 'Bodeli_DC_History_' + (h.no || dmyOfIso(h.from) + (h.from === h.to ? '' : '_to_' + dmyOfIso(h.to))) + '.xlsx', data: await makeXlsx(h.rows, bdHistCols, 'DC History') });
+      hShow('hist-done');
+    } catch (e) { hShow('hist-fail', 'Export failed or was cancelled.'); } finally { b.disabled = false; }
+  }));
   if (!(window.bdSb && window.bdSb.url)) window.bdDcReload();
   window.bdMakeDcPdf = makeDcPdf;
   document.querySelectorAll('#dc-pdf').forEach((b) => b.addEventListener('click', async () => {
