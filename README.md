@@ -44,3 +44,9 @@ Run `supabase/sdn-users.sql` once (after `setup.sql`). Sign in is needed to see 
 - **Division admin**: sees every SDN, uploads the master, payment and adjustment files, and gets the
   SDN of each login is set in the bd_users table (Supabase Table Editor).
 - Logins are made in Supabase > Authentication > Users.
+
+## Staff mobile link from the Division admin
+
+Run `supabase/admin-staff-link.sql` once (after `staff-link.sql`, `sdn-users.sql` and `dc-history.sql`). The Division
+admin can then make, send and stop the staff mobile link of any SDN's DC order in DC Report. The link still belongs to
+the SDN login, so staff remarks reach both the SDN and the Division admin. DC History shows who made or stopped it.

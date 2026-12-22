@@ -1135,7 +1135,7 @@
     <div data-note="dcr" hidden>
     <p><b>DC Report</b> keeps every DC order issued from the DC Order tab, with date, team / gang, staff, consumers and Pending Arrears at the time of issue. From / To dates, Team / Gang and (Division admin and Billing Section) Login pick which orders are counted.</p>
     <p>Cards: Remarks Entered / No Remark Yet count only the remarks given on that DC order, so an old order keeps its own remark when the consumer gets a new one later. Amount Recovered = amounts entered in Fully Paid, Partial Paid, Online Paid and Cheque Given remarks. Press a card to see its list; press it again to close.</p>
-    <p><b>DC Report Excel</b>: one row per DC order. Meter Remove, Pole Cut and Fully Paid have a count column and a Pending Arrears (Rs) column (pending arrears of those consumers in the order). Partial Paid, Online Paid and Cheque Given have a count column and an Amount (Rs) column (amount entered in the remark). The last row is the TOTAL of every number column. <b>Consumer-wise Excel</b>: one row per consumer with its remark. Staff link sends the order to the staff mobile for remark entry. Billing Section login can only view and download.</p>
+    <p><b>DC Report Excel</b>: one row per DC order. Meter Remove, Pole Cut and Fully Paid have a count column and a Pending Arrears (Rs) column (pending arrears of those consumers in the order). Partial Paid, Online Paid and Cheque Given have a count column and an Amount (Rs) column (amount entered in the remark). The last row is the TOTAL of every number column. <b>Consumer-wise Excel</b>: one row per consumer with its remark. Staff link sends the order to the staff mobile for remark entry; the Division admin can make, send or stop it for the DC orders of every SDN, and the remarks reach both the SDN and the Division. Billing Section login can only view and download.</p>
     <p><b>DC History</b>: nothing here can be changed or deleted by any login. Deleting a DC order hides it from DC Report and stops its staff link, but the order, its remarks and who deleted it stay in the history. History Excel exports the consumer entered, or all activity of the From / To dates.</p>
     </div>
     <div data-note="notes" hidden>
@@ -3882,7 +3882,7 @@
   const dcFolder = (key) => 'payment/user/' + key + '/dc/';
   const dcMe = () => dcKeyOf(window.bdEmail);
   const dcOnline = () => !!(window.bdSb && window.bdSb.url && window.bdSession && dcMe());
-  const dcLogins = () => [...document.querySelectorAll('#gate-office option')].map((o) => ({ key: dcKeyOf(o.value), label: o.textContent.trim() }));
+  const dcLogins = () => [...document.querySelectorAll('#gate-office option')].map((o) => ({ key: dcKeyOf(o.value), email: o.value.trim().toLowerCase(), label: o.textContent.trim() }));
   async function dcGetJson(path) {
     try { return await dcGetStrict(path); } catch (e) { return null; }
   }
@@ -4300,7 +4300,8 @@
     staffFull = false;
     try {
       const me = String(window.bdEmail || '').toLowerCase();
-      const sh = await window.bdSb.rest('bd_dc_share?select=token,order_id,expires_at,revoked&owner=eq.' + encodeURIComponent(me) + '&order=created_at.desc');
+      // Division admin: the links of every login. Other logins: only their own.
+      const sh = await restAll('bd_dc_share?select=token,order_id,expires_at,revoked' + (window.bdIsAdmin ? '' : '&owner=eq.' + encodeURIComponent(me)) + '&order=created_at.desc,token.asc');
       const m = new Map(); (sh || []).forEach((x) => { if (!m.has(x.order_id)) m.set(x.order_id, x); }); window.bdShares = m;
       // Newest staff remark of each consumer, of any age (view bd_dc_staff_last; before dc-history.sql is run, the whole table).
       let list;
@@ -4321,18 +4322,43 @@
     const st = meta.staff || {};
     return { id: meta.id, date: meta.date, at: meta.at, n, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '', more: staffAll(st).slice(1).map((x) => ({ name: x.name, desig: x.desig || '', mob: x.mob || '' })) }, kinds };
   }
+  // Login email that owns the DC order. Its staff links belong to it too, even when the Division admin makes them.
+  const dcOwner = (o) => {
+    if (!o.login || o.login === dcMe()) return String(window.bdEmail || '').toLowerCase();
+    const l = dcLogins().find((x) => x.key === o.login);
+    if (!l) throw new Error('The login of this DC order was not found.');
+    return l.email;
+  };
+  const dcCanShare = (o) => !window.bdIsBilling && dcOnline() && ((o.login || dcMe()) === dcMe() || !!window.bdIsAdmin);
+  const adminLinkErr = (e) => (/row-level security|42501/i.test(String((e && e.message) || e)) ? new Error('One-time setup needed: run supabase/admin-staff-link.sql in Supabase SQL Editor.') : e);
   async function dcShareCreate(o, days) {
+    const owner = dcOwner(o);
+    // The SDN and the Division admin can both make the link: use the one the other has just made, and never open a deleted order.
+    const live = ((await window.bdSb.rest('bd_dc_share?select=token,order_id,expires_at,revoked&order_id=eq.' + encodeURIComponent(o.id) + '&revoked=eq.false&order=created_at.desc')) || []).find(shareLive);
+    if (live) { window.bdShares.set(o.id, live); return live; }
+    if (o.login && o.login !== dcMe()) {
+      const j = await dcGetStrict(dcFolder(o.login) + 'orders.json.gz'), cur = ((j && j.list) || []).find((x) => x.id === o.id);
+      if (!cur || cur.deleted) throw new Error('This DC order was deleted by its login. Open DC Report again.');
+    }
     const { meta, rows } = await dcOpenOrder(o);
     const sRows = rows.map((d) => ({ consumer_no: String(d.consumer_no), name: d.consumer_name || '', mobile: d.mobile || '', addr: d.addr1_dc || d.address1 || '', village: d.village || '', cmbr: d.cmbr || '', meter_no: d.meter_no || '', meter_status: d.meter_status || '', pend: Math.round(dcPend(d)), last_pay: d.dc_date || '', sdn: d.sdn || '' }));
     const token = newToken(), exp = new Date(Date.now() + days * 86400000).toISOString();
-    await window.bdSb.rest('bd_dc_share', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: {
-      token, owner: String(window.bdEmail || '').toLowerCase(), order_id: o.id, expires_at: exp, rows: sRows,
-      meta: shareMeta(Object.assign({}, meta, { id: o.id }), sRows.length) } });
+    try { await window.bdSb.rest('bd_dc_share', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: {
+      token, owner, order_id: o.id, expires_at: exp, rows: sRows,
+      meta: shareMeta(Object.assign({}, meta, { id: o.id }), sRows.length) } }); } catch (e) { throw adminLinkErr(e); }
     const x = { token, order_id: o.id, expires_at: exp, revoked: false }; window.bdShares.set(o.id, x); return x;
   }
   async function dcShareStop(x) {
+    const q = 'bd_dc_share?token=eq.' + encodeURIComponent(x.token), set = (path, body) => window.bdSb.rest(path + '&select=token', { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
+    // First ask the server, without changing anything, if this login may stop the link: the history is permanent and must not get a stop that did not happen.
+    const may = await set(q + '&revoked=eq.false', { revoked: false });
+    if (!may || !may.length) {
+      const now = await window.bdSb.rest(q + '&select=revoked');
+      if (now && now[0] && now[0].revoked) { x.revoked = true; return; } // the other login has just stopped it
+      throw adminLinkErr(new Error('42501'));
+    }
     await histAdd([histNew('link_stop', { oid: x.order_id })]);
-    await window.bdSb.rest('bd_dc_share?token=eq.' + encodeURIComponent(x.token), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { revoked: true } });
+    await set(q, { revoked: true });
     x.revoked = true;
   }
   // A deleted DC order must not stay open on the staff mobile: every link of the order is stopped (and marked deleted,
@@ -4373,7 +4399,7 @@
     await dcrLoad();
   }
   function dcShareDlg(o) {
-    if (window.bdIsBilling) return; // Billing Section: view only
+    if (!dcCanShare(o)) return; // Billing Section: view only
     const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
     const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-sharebox' });
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Staff mobile link');
@@ -4393,7 +4419,7 @@
         const inp = mk('input', { type: 'text', readOnly: true, value: url }); inp.addEventListener('focus', () => inp.select());
         const msg = 'DC Order ' + o.date + ' (' + o.n + ' consumers). Open this link, enter remark for each consumer:\n' + url;
         const wa = mk('a', { className: 'bd-btn bd-wa', textContent: '🟢 Send on WhatsApp', target: '_blank', rel: 'noopener', href: (st.mob ? 'https://wa.me/91' + st.mob : 'https://wa.me/') + '?text=' + encodeURIComponent(msg) });
-        body.append(mk('p', { className: 'who', textContent: 'Link is ON till ' + till + '. Staff need no login; they see only these ' + o.n + ' consumers. Remarks they save come to this login.' }), inp,
+        body.append(mk('p', { className: 'who', textContent: 'Link is ON till ' + till + '. Staff need no login; they see only these ' + o.n + ' consumers. Remarks they save come to ' + (o.login && o.login !== dcMe() ? (o.loginLabel || 'the SDN') + ' login and to this login.' : 'this login.') }), inp,
           mk('div', { className: 'row' }, [btn('Copy link', async (b) => { try { await navigator.clipboard.writeText(url); } catch (e) { inp.select(); document.execCommand('copy'); } b.textContent = 'Copied ✓'; }), wa]),
           mk('div', { className: 'row' }, [btn('Stop link', async (b) => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to stop'; return; } await dcShareStop(x); draw(); }, 'bd-danger')]));
       } else {
@@ -4404,7 +4430,7 @@
       }
     };
     draw();
-    box.append(mk('h3', { textContent: '📱 Staff mobile link' }), mk('p', { className: 'who', textContent: o.date + ' · ' + (st.team || '(No team)') + (st.name ? ' · ' + st.name : '') + (st.mob ? ' · 📞 ' + st.mob : '') + ' · ' + o.n + ' consumers' }), body, bad,
+    box.append(mk('h3', { textContent: '📱 Staff mobile link' }), mk('p', { className: 'who', textContent: (o.login && o.login !== dcMe() ? (o.loginLabel || o.login) + ' · ' : '') + o.date + ' · ' + (st.team || '(No team)') + (st.name ? ' · ' + st.name : '') + (st.mob ? ' · 📞 ' + st.mob : '') + ' · ' + o.n + ' consumers' }), body, bad,
       mk('div', { className: 'row' }, [mk('button', { type: 'button', className: 'bd-btn', textContent: 'Close', onclick: close })]));
     bg.append(box); document.body.append(bg);
   }
@@ -4612,7 +4638,7 @@
           dash.draw('dcrlist');
         });
         it.append(eb);
-        if (!window.bdIsBilling && dcOnline() && (o.login || dcMe()) === dcMe()) {
+        if (dcCanShare(o)) {
           const sx = window.bdShares.get(o.id), sb = mk('button', 'bd-btn bd-dcrshare' + (shareLive(sx) ? ' on' : ''), shareLive(sx) ? '📱 Staff link ON' : '📱 Staff link'); sb.type = 'button';
           sb.addEventListener('click', () => dcShareDlg(o));
           it.append(sb);
@@ -4750,12 +4776,14 @@
     if (on) (await Promise.all(dcKeys().map(async (k) => [k, await dcGetStrict(dcFolder(k) + 'orders.json.gz')]))).forEach(([k, j]) => ((j && j.list) || []).forEach((o) => ords.set(o.id, Object.assign({}, o, { login: k }))));
     else ((lsGet(LS.idx) || {}).list || []).forEach((o) => ords.set(o.id, o));
     const evs = new Map(), put = (e) => { if (!evs.has(e.eid)) evs.set(e.eid, e); };
-    const links = on ? await histQ2('bd_dc_share?select=order_id,owner,created_at,deleted_at,meta&order=created_at.asc,token.asc' + (no ? '&rows=cs.' + encodeURIComponent(JSON.stringify([{ consumer_no: no }])) : '')) : [];
+    const linkQ = (cols) => restAll('bd_dc_share?select=order_id,owner,created_at,deleted_at,meta' + cols + '&order=created_at.asc,token.asc' + (no ? '&rows=cs.' + encodeURIComponent(JSON.stringify([{ consumer_no: no }])) : ''));
+    // created_by comes with supabase/admin-staff-link.sql; before it, every link was made by its owner.
+    const links = on ? await linkQ(',created_by').catch((e) => { if (noTable(e)) return linkQ(''); throw e; }).catch((e) => { if (noTable(e)) return []; throw e; }) : [];
     links.forEach((x) => {
       const m = x.meta || {}, by = dcKeyOf(x.owner);
       if (!ords.has(x.order_id)) ords.set(x.order_id, { id: x.order_id, date: m.date, at: m.at, n: m.n, total: m.total, sdns: m.sdns, staff: m.staff, login: by, deleted: x.deleted_at ? new Date(x.deleted_at).toISOString() : '', nos: no ? [no] : [] });
       const at = new Date(x.created_at).toISOString();
-      if (no || inT(at)) put({ eid: 'K|' + x.order_id + at, at, kind: 'link_make', no: '', oid: x.order_id, data: {}, by });
+      if (no || inT(at)) put({ eid: 'K|' + x.order_id + at, at, kind: 'link_make', no: '', oid: x.order_id, data: {}, by: dcKeyOf(x.created_by || x.owner) });
     });
     const files = await histFromFiles();
     const q = no ? 'consumer_no=eq.' + no : 'at=gte.' + encodeURIComponent(t0) + '&at=lte.' + encodeURIComponent(t1);
@@ -4791,8 +4819,6 @@
       return x;
     });
   }
-  // Staff links have no id column, so they are paged on their own order. A login that cannot read them gets none.
-  const histQ2 = async (path) => { try { return await restAll(path); } catch (e) { if (noTable(e)) return []; throw e; } };
   let histNow = null, histSeq = 0; // {no, from, to, rows}
   const histBox = () => document.getElementById('hist-no');
   async function histRun() {
