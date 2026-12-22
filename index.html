@@ -3852,21 +3852,24 @@
 
   window.bdDcGone = []; // this login's deleted DC orders: hidden everywhere except the history
   window.bdDcOrders = []; window.bdDcHLogin = ''; window.bdDcRmkFrom = '';
+  // Older saves also put copies of staff remarks in remarks.json.gz. Once the staff table is read in full it alone counts, so a copy is left out.
+  let staffFull = false;
+  const notCopy = ([, r]) => !(staffFull && r && r.s);
   let rmkRaw = []; // every saved remark of every readable login, [consumer no., remark, login]
   window.bdDcReload = async function () {
     const map = new Map();
     let from = 'browser';
     ordRmk = new Map(); ordSeen = new Set(); ordFailAt = 0; histFiles = null; rmkRaw = [];
     if (dcOnline()) {
+      await dcStaffLoad(map);
       const keys = [dcMe()];
       if (window.bdAllView()) dcLogins().forEach((l) => { if (!keys.includes(l.key)) keys.push(l.key); });
       for (const k of keys) {
         const j = await dcGetJson(dcFolder(k) + 'remarks.json.gz');
-        for (const [no, r] of (j && j.list) || []) { rmkRaw.push([no, r, k]); const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
+        for (const [no, r] of ((j && j.list) || []).filter(notCopy)) { rmkRaw.push([no, r, k]); const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
       }
       from = window.bdAllView() ? 'all logins' : 'server';
     } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) { rmkRaw.push([no, r, '']); map.set(no, r); }
-    if (dcOnline()) await dcStaffLoad(map);
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
     dcrFillLogins();
     try { await dcLoadIndex(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
@@ -3880,10 +3883,10 @@
     // Same login open on mobile and PC: first take in remarks saved from the other device since this page loaded (newest wins), so nothing is overwritten.
     if (me) {
       const j = await dcGetStrict(dcFolder(me) + 'remarks.json.gz');
-      before = (j && j.list) || [];
+      before = ((j && j.list) || []).filter(notCopy);
       before.forEach(([no, r]) => { const cur = window.bdRmk.get(no); if (r && (!cur || String(cur.at || '') < String(r.at || ''))) window.bdRmk.set(no, Object.assign({}, r, { by: me })); });
     }
-    const list = [...window.bdRmk].filter(([, r]) => !me || (r.by || me) === me).map(([no, r]) => { const o = Object.assign({}, r); delete o.by; return [no, o]; });
+    const list = [...window.bdRmk].filter(([, r]) => !me || ((r.by || me) === me && notCopy(['', r]))).map(([no, r]) => { const o = Object.assign({}, r); delete o.by; return [no, o]; });
     const now = new Map(list);
     const old = before.filter(([no, r]) => r && r.t && !r.h && !r.s && (now.get(no) || {}).at !== r.at)
       .map(([no, r]) => histNew('remark', { eid: 'L|' + no + '|' + r.at, at: r.at || new Date(0).toISOString(), no, oid: (ordOfRmk(no, r) || {}).id || r.o || '', data: rmkData(r) }));
@@ -4166,13 +4169,14 @@
   window.bdShares = new Map(); // order id -> {token, expires_at, revoked}
   const SHARE_DAYS = [3, 7, 15, 30];
   async function dcStaffLoad(map) {
+    staffFull = false;
     try {
       const me = String(window.bdEmail || '').toLowerCase();
       const sh = await window.bdSb.rest('bd_dc_share?select=token,order_id,expires_at,revoked&owner=eq.' + encodeURIComponent(me) + '&order=created_at.desc');
       const m = new Map(); (sh || []).forEach((x) => { if (!m.has(x.order_id)) m.set(x.order_id, x); }); window.bdShares = m;
       // Newest staff remark of each consumer, of any age (view bd_dc_staff_last; before dc-history.sql is run, the whole table).
       let list;
-      try { list = await restAll('bd_dc_staff_last?select=*&order=id.asc'); }
+      try { list = await restAll('bd_dc_staff_last?select=*&order=id.asc'); staffFull = true; }
       catch (e) { if (!noTable(e)) throw e; list = await restAll('bd_dc_staff_rmk?select=*&order=id.asc'); }
       list.forEach((x) => {
         const at = new Date(x.at).toISOString(), o = map.get(x.consumer_no);
