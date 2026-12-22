@@ -437,6 +437,17 @@
   .bd-dchist { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; }
   .bd-dchist .it { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); font-size: 13px; }
   .bd-dchist .it b { font-weight: 600; }
+  .bd-meter:empty { display: none; }
+  .bd-meter { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .bd-meter h3 { margin: 6px 0 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .bd-meter .m { border: 1px solid var(--color-border-line); border-radius: 10px; padding: 10px 12px; background: var(--bd-card); }
+  .bd-meter .hd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bd-meter .tr { height: 12px; border-radius: 6px; background: var(--color-border-line); overflow: hidden; margin: 8px 0 6px; }
+  .bd-meter .tr i { display: block; height: 100%; border-radius: 6px; background: #15803d; }
+  .bd-meter .warn .tr i { background: #d97706; }
+  .bd-meter .bad .tr i { background: #b91c1c; }
+  .bd-meter .use { margin: 0; font-size: 12px; color: var(--color-fg-muted); }
+  .bd-meter .al { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #b91c1c; }
   .bd-histtable td.wrap { white-space: normal; min-width: 220px; }
   .bd-histtable tr.gone td { color: #b91c1c; }
   #hist-no { font: inherit; font-size: 16px; width: 150px; padding: 6px 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); color: var(--color-fg); }
@@ -624,6 +635,7 @@
       <span class="bd-status bad" id="adm-err" hidden></span>
       <div class="bd-status" id="adm-conv" hidden>This master file was saved before SDN logins, so SDN logins cannot see it yet.
         <button type="button" class="bd-btn" id="adm-conv-btn">Make SDN files now (one time)</button> <span id="adm-conv-msg"></span></div>
+      <div class="bd-meter" id="adm-meter"></div>
       <div class="bd-mlist" id="adm-list"></div>
     </div>
     </div>
@@ -1867,7 +1879,39 @@
     } catch (e) { return null; }
   }
   const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+  // Storage meter: sizes come from the function bd_storage_use (supabase/storage-meter.sql). Limits are those of the Supabase free plan.
+  const SB_LIMIT = { db: 500 * 1048576, files: 1024 * 1048576 };
+  async function admMeter() {
+    const box = document.getElementById('adm-meter');
+    if (!box) return;
+    if (!sbSession || !window.bdIsAdmin) { box.replaceChildren(); return; }
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const h = mk('h3', '', 'Storage used'), rb = mk('button', 'bd-btn', '↻ Refresh'); rb.type = 'button';
+    rb.addEventListener('click', async () => { rb.disabled = true; await admMeter(); });
+    h.append(rb);
+    let u;
+    try { u = await window.bdSb.rest('rpc/bd_storage_use', { method: 'POST', body: {} }); if (!u) throw new Error('no answer'); }
+    catch (e) {
+      const no = /PGRST202|could not find the function/i.test(String((e && e.message) || e));
+      box.replaceChildren(h, mk('p', 'use', no ? 'The meter is not set up yet: run supabase/storage-meter.sql once in the Supabase SQL Editor.' : 'Storage use could not be read. Check the internet and press Refresh.')); return;
+    }
+    const f = u.files || {}, all = Object.values(f).reduce((a, b) => a + (+b || 0), 0);
+    const bar = (name, used, max, parts) => {
+      const pc = used * 100 / max, w = mk('div', 'm ' + (pc >= 90 ? 'bad' : pc >= 75 ? 'warn' : 'ok')), t = mk('div', 'tr'), i = mk('i');
+      const hd = mk('div', 'hd'); hd.append(mk('b', '', name), mk('span', '', mb(used) + ' of ' + (max >= 1073741824 ? '1 GB' : '500 MB') + ' · ' + (pc < 10 ? pc.toFixed(1) : Math.round(pc)) + '%'));
+      t.setAttribute('role', 'meter'); t.setAttribute('aria-label', name); t.setAttribute('aria-valuemin', '0'); t.setAttribute('aria-valuemax', '100'); t.setAttribute('aria-valuenow', String(Math.min(100, Math.round(pc))));
+      i.style.width = Math.max(1, Math.min(100, pc)) + '%'; t.append(i);
+      w.append(hd, t, mk('p', 'use', parts.filter(([, b]) => b > 0).map(([n, b]) => n + ' ' + (b < 104858 ? Math.max(1, Math.round(b / 1024)) + ' KB' : mb(b))).join(' · ')));
+      if (pc >= 75) w.append(mk('p', 'al', '⚠ ' + (pc >= 90 ? 'Almost full.' : 'Filling up.') + (max === SB_LIMIT.files ? ' Delete old master files below.' : ' Keep the old DC history in Excel and plan a cleanup or a bigger Supabase plan.')));
+      return w;
+    };
+    box.replaceChildren(h,
+      bar('Database (DC history, remarks, staff links)', +u.db || 0, SB_LIMIT.db, [['Dashboard', +u.db_dash], ['Other app in this project', +u.db_other], ['Supabase system', u.db - u.db_dash - u.db_other]]),
+      bar('Files', all, SB_LIMIT.files, [['Master files', +f.master], ['Payment files', +f.payment], ['DC orders', +f.dc], ['Guideline & Notes', +f.notes], ['Other', +f.other]]),
+      mk('p', 'use', 'Limits are of the Supabase free plan. The bodeli-solar project is separate and is not counted here; its files may count in the same 1 GB.'));
+  }
   async function admList() {
+    admMeter();
     admConvVis();
     const box = document.getElementById('adm-list');
     if (!box) return;
