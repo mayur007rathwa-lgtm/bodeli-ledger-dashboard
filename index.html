@@ -2311,44 +2311,121 @@
   const xesc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const colName = (i) => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
 
-  function* sheetChunks(rows, cols) {
-    const bdCols = cols || window.bdCols;
-    const last = colName(bdCols.length - 1);
-    const widths = bdCols.map((c) => c[4]);
+  // Look of every Excel export: MGVCL heading rows, coloured headers by kind of column, borders, alternate row shading,
+  // Indian number format, TOTAL row that follows the filter, and A4 landscape print setup.
+  const XL_HEAD = { base: '1F3864', due: '9C1C1C', pay: '1E6B3A', adj: '5B3A8C', rmk: '0B6B75', fill: 'B45F06' };
+  const xlTone = (k) => (/^x_/.test(k) ? 'fill' : /^adj_/.test(k) ? 'adj' : /arrears|^arr134$|^a134_|^pend_|^total$|^p_|^slab$/.test(k) ? 'due'
+    : /^(lp_|payment_|last_pay|dc_amt|dc_date|dc_src|dc_days|rec$|a_)/.test(k) ? 'pay' : /^(r_|rmk|remark|k_|done$|left$|dc_flag|act$)/.test(k) ? 'rmk' : 'base');
+  const XL_CENTER = /^(sr|tariff|cycle_no|meter_reader|book_no|route_code|cmbr|location_code|meter_status|status|phase|ind_type|seasonal_ind|solar|feeder_code|feeder_no|pole_code|census_code|consumer_no|mobile|mob|emp|time|outNo|type|last_reading|pend_src|dc_src|r_read|r_chq|r_at)$|date$/i;
+  const XL_NOTE = { r_type: (v) => v === 'No remark yet', dc_flag: () => true, act: (v) => v === 'DC order deleted' || v === 'Remark removed', type: (v) => v === 'DISPUTE' };
+  const XL_NOSUM = ['sr', 'dc_days'];
+
+  // Collects the cell styles used in one workbook and writes styles.xml.
+  function xlStyles() {
+    const mk = (first) => { const l = [...first]; return { l, id: (x) => { let i = l.indexOf(x); if (i < 0) { i = l.length; l.push(x); } return i; } }; };
+    const font = (o) => `<font>${o.b ? '<b/>' : ''}<sz val="${o.sz || 11}"/><color rgb="FF${o.c || '1A1A1A'}"/><name val="Calibri"/><family val="2"/></font>`;
+    const side = (n, c) => `<${n} style="${n === 'top' && c === '1F3864' ? 'medium' : 'thin'}"><color rgb="FF${c}"/></${n}>`;
+    const fonts = mk([font({})]), fills = mk(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']);
+    const borders = mk(['<border><left/><right/><top/><bottom/><diagonal/></border>']), xfs = mk(['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']);
+    // Lakh / crore grouping; negative amounts keep the sign and use the computer's own grouping.
+    const inr = (d) => `[&gt;=10000000]##\\,##\\,##\\,##0${d};[&gt;=100000]##\\,##\\,##0${d};#,##0${d}`;
+    return {
+      id: (o) => {
+        const f = fonts.id(font(o)), l = o.bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="FF${o.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+        const b = o.line ? borders.id('<border>' + side('left', o.line) + side('right', o.line) + side('top', o.top || o.line) + side('bottom', o.line) + '<diagonal/></border>') : 0;
+        const n = { int: 164, dec: 165, text: 49 }[o.num] || 0;
+        return xfs.id(`<xf numFmtId="${n}" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${o.h || 'left'}" vertical="center"${o.pad ? ' indent="1"' : ''}${o.wrap ? ' wrapText="1"' : ''}/></xf>`);
+      },
+      xml: () => {
+        const box = (t, m) => `<${t} count="${m.l.length}">${m.l.join('')}</${t}>`;
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2">'
+          + `<numFmt numFmtId="164" formatCode="${inr('')}"/><numFmt numFmtId="165" formatCode="${inr('.00')}"/></numFmts>` + box('fonts', fonts) + box('fills', fills) + box('borders', borders)
+          + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' + box('cellXfs', xfs) + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+      }
+    };
+  }
+
+  // Column facts for the look: width from the data, decimals, total, alignment and styles.
+  function xlPlan(rows, cols, st) {
+    const step = Math.max(1, Math.floor(rows.length / 5000)), canWrap = rows.length <= 20000, CAP = 45;
+    return cols.map(([k, short, type, , w0, long]) => {
+      const label = long || short, num = type === 'n', tone = xlTone(k);
+      let len = 0, dec = false, sum = 0;
+      if (k === 'sr') len = String(rows.length).length;
+      else if (num) {
+        let big = 0;
+        for (const d of rows) { const v = +d[k] || 0; if (v % 1) dec = true; sum += v; if (Math.abs(v) > big) big = Math.abs(v); }
+        len = bdFmt.int(Math.max(big, Math.abs(sum))).length + (dec ? 3 : 0) + (sum < 0 ? 1 : 0);
+      } else for (let i = 0; i < rows.length; i += step) { const v = rows[i][k]; if (v != null) len = Math.max(len, String(v).length); }
+      const word = Math.max(...label.split(/[\s/]+/).map((x) => x.length)); // longest word of the header, plus the filter arrow
+      const width = Math.min(CAP, Math.max(k === 'sr' ? 8 : 10, word + 4, len + 4, tone === 'fill' ? w0 : 0));
+      const wrap = !num && canWrap && len + 4 > CAP;
+      const h = num && k !== 'sr' ? 'right' : XL_CENTER.test(k) ? 'center' : 'left', nf = k === 'sr' ? '' : num ? (dec ? 'dec' : 'int') : 'text';
+      const hot = k === 'pend_arrears', cell = (band, note) => st.id({ num: nf, h, wrap, line: 'BFC7D5', pad: h !== 'center', b: hot || (note && k !== 'r_type'), c: note && k === 'r_type' ? 'B45F06' : hot || note ? 'B00020' : '', bg: tone === 'fill' ? 'FFF8DC' : hot ? (band ? 'FBDCDC' : 'FDECEC') : band ? 'EEF3FA' : '' });
+      return { k, label, num, sum: num && !XL_NOSUM.includes(k), total: Math.round(sum * 100) / 100, width, wrap, s: [cell(0), cell(1)], note: XL_NOTE[k], sn: XL_NOTE[k] ? [cell(0, 1), cell(1, 1)] : null,
+        head: st.id({ b: 1, c: 'FFFFFF', bg: XL_HEAD[tone], h: 'center', wrap: 1, line: 'FFFFFF' }), foot: st.id({ num: nf === 'text' ? '' : nf, b: 1, c: '1F3864', bg: 'D6E0F0', h: k === 'sr' ? 'left' : h, pad: k !== 'sr' && h !== 'center', line: '8EA3C4', top: '1F3864' }), blank: st.id({ num: nf, h, wrap, pad: h !== 'center' }) };
+    });
+  }
+
+  // plain = no heading rows and no total: for a file that is filled and uploaded again.
+  function* sheetChunks(rows, plan, st, o) {
+    const last = colName(plan.length - 1), hr = o.plain ? 1 : 4, end = hr + rows.length;
+    const inl = (ref, s, v) => `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
     yield '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-      + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'
-      + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols><sheetData>';
-    yield '<row r="1">' + bdCols.map(([, short, , , , long], i) => [long || short, i]).map(([label, i]) => `<c r="${colName(i)}1" t="inlineStr" s="1"><is><t>${xesc(label)}</t></is></c>`).join('') + '</row>';
+      + '<sheetPr><tabColor rgb="FF1F3864"/><pageSetUpPr fitToPage="1"/></sheetPr>'
+      + `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${hr + 1}" sqref="A${hr + 1}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/><cols>`
+      + plan.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}"${o.plain ? ` style="${c.blank}"` : ''} customWidth="1"/>`).join('') + '</cols><sheetData>';
+    if (!o.plain) {
+      const bar = (r, ht, s, v) => `<row r="${r}" ht="${ht}" customHeight="1">` + inl('A' + r, s, v) + plan.slice(1).map((c, i) => `<c r="${colName(i + 1)}${r}" s="${s}"/>`).join('') + '</row>';
+      yield bar(1, 26, st.id({ b: 1, sz: 16, c: 'FFFFFF', bg: '1F3864', pad: 1 }), 'MADHYA GUJARAT VIJ COMPANY LIMITED')
+        + bar(2, 21, st.id({ b: 1, sz: 13, c: '1F3864', bg: 'D6E0F0', pad: 1 }), 'Bodeli Division Office  -  ' + o.title)
+        + bar(3, 18, st.id({ sz: 10, c: '444444', bg: 'F4F6FA', pad: 1 }), o.info);
+    }
+    // Header height: lines the longest header needs in its column.
+    const lines = (t, w) => { let n = 1, at = 0; String(t).split(/(?<=[\s/])/).forEach((x) => { if (at && at + x.trimEnd().length > w) { n++; at = 0; } at += x.length; while (at > w) { n++; at -= w; } }); return n; };
+    const hl = Math.max(2, ...plan.map((c) => lines(c.label, c.width - 3)));
+    yield `<row r="${hr}" ht="${hl * 15 + 6}" customHeight="1">` + plan.map((c, i) => inl(colName(i) + hr, c.head, c.label)).join('') + '</row>';
+    const names = plan.map((c, i) => colName(i)), wraps = plan.filter((c) => c.wrap);
     let buf = [];
     for (let i = 0; i < rows.length; i++) {
-      const d = rows[i], r = i + 2;
-      const cells = bdCols.map(([c, , type], j) => {
-        // A total row (d._tot) has no SR No and is bold.
-        const v = c === 'sr' ? (d._tot ? null : i + 1) : d[c], st = d._tot ? ' s="1"' : '';
-        const ref = colName(j) + r;
-        if (type === 'n') return v == null ? '' : `<c r="${ref}"${st}><v>${+v || 0}</v></c>`;
-        return v === '' || v == null ? '' : `<c r="${ref}"${st} t="inlineStr"><is><t>${xesc(v)}</t></is></c>`;
-      }).join('');
-      buf.push(`<row r="${r}">${cells}</row>`);
+      const d = rows[i], r = hr + 1 + i, band = i & 1;
+      let cells = '';
+      for (let j = 0; j < plan.length; j++) {
+        const c = plan[j], v = c.k === 'sr' ? i + 1 : d[c.k], ref = names[j] + r;
+        if (v == null || v === '') cells += `<c r="${ref}" s="${c.s[band]}"/>`;
+        else if (c.num) cells += `<c r="${ref}" s="${c.s[band]}"><v>${+v || 0}</v></c>`;
+        else cells += inl(ref, c.note && c.note(v) ? c.sn[band] : c.s[band], v);
+      }
+      const n = wraps.length ? Math.max(...wraps.map((c) => (d[c.k] ? lines(d[c.k], c.width - 4) : 1))) : 1;
+      buf.push(`<row r="${r}" ht="${n > 1 ? Math.min(400, n * 15 + 4) : 18}" customHeight="1">${cells}</row>`);
       if (buf.length >= 2000) { yield buf.join(''); buf = []; }
     }
     if (buf.length) yield buf.join('');
-    const nf = rows.length && rows[rows.length - 1]._tot ? rows.length - 1 : rows.length; // the total row stays out of the filter
-    yield `</sheetData><autoFilter ref="A1:${last}${nf + 1}"/></worksheet>`;
+    // TOTAL row: SUBTOTAL adds only the rows left by the filter. It stays out of the filter itself.
+    if (o.total) yield `<row r="${end + 1}" ht="22" customHeight="1">` + plan.map((c, j) => (c.sum ? `<c r="${names[j]}${end + 1}" s="${c.foot}"><f>SUBTOTAL(109,${names[j]}${hr + 1}:${names[j]}${end})</f><v>${c.total}</v></c>` : j ? `<c r="${names[j]}${end + 1}" s="${c.foot}"/>` : inl('A' + (end + 1), c.foot, 'TOTAL'))).join('') + '</row>';
+    yield `</sheetData><autoFilter ref="A${hr}:${last}${end}"/><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.55" header="0.2" footer="0.25"/>`
+      + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8MGVCL Bodeli Division Office&amp;C&amp;8Page &amp;P of &amp;N&amp;R&amp;8&amp;A</oddFooter></headerFooter>'
+      + `<ignoredErrors><ignoredError sqref="A${hr + 1}:${last}${end}" numberStoredAsText="1"/></ignoredErrors></worksheet>`;
   }
 
-  async function makeXlsx(rows, cols, sheetName) {
-    const bdCols = cols || window.bdCols, sheet = sheetName || 'Consumer List';
+  // info = text for the third heading row (filters, team, dates…); opt.plain = header row only, for a file that is uploaded again.
+  async function makeXlsx(rows, cols, sheetName, info, opt) {
+    const bdCols = cols || window.bdCols, sheet = sheetName || 'Consumer List', plain = !!(opt && opt.plain);
+    const st = xlStyles(), plan = xlPlan(rows, bdCols, st), last = colName(bdCols.length - 1), hr = plain ? 1 : 4;
+    const now = new Date(), p2 = (n) => String(n).padStart(2, '0');
+    const line3 = ['Rows: ' + bdFmt.int(rows.length), info, 'Downloaded on ' + p2(now.getDate()) + '-' + p2(now.getMonth() + 1) + '-' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes())].filter(Boolean).join('   |   ');
+    const o = { plain, title: sheet, info: line3, total: !plain && plan.some((c) => c.sum) };
     const files = [
       ['[Content_Types].xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>']],
       ['_rels/.rels', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']],
-      ['xl/workbook.xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + sheet + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + sheet + '\'!$A$1:$' + colName(bdCols.length - 1) + '$' + (rows.length + 1) + '</definedName></definedNames></workbook>']],
+      ['xl/workbook.xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + sheet + '" sheetId="1" r:id="rId1"/></sheets><definedNames>'
+        + `<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${sheet}'!$A$${hr}:$${last}$${hr + rows.length}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${sheet}'!$${hr}:$${hr}</definedName></definedNames></workbook>`]],
       ['xl/_rels/workbook.xml.rels', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>']],
-      ['xl/styles.xml', ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']],
-      ['xl/worksheets/sheet1.xml', sheetChunks(rows, bdCols)]
+      ['xl/worksheets/sheet1.xml', sheetChunks(rows, plan, st, o)]
     ];
     const entries = [];
     for (const [name, chunks] of files) entries.push(await zipEntry(name, chunks));
+    entries.push(await zipEntry('xl/styles.xml', [st.xml()])); // last: the sheet adds styles while it is written
     return buildZip(entries);
   }
 
@@ -2402,9 +2479,9 @@
     return out;
   }
 
-  function filterSummary(p) {
+  function filterSummary(p, colNames) {
     const parts = [];
-    const names = Object.fromEntries(bdCols.map((c) => [c[0], c[1]]));
+    const names = colNames || Object.fromEntries(bdCols.map((c) => [c[0], c[1]]));
     if (p.q) parts.push('Search: ' + p.q);
     if (p.mq) parts.push('Meter search: ' + p.mq);
     Object.entries(bdFlt(p)).forEach(([c, f]) => {
@@ -2415,6 +2492,13 @@
     });
     return parts.length ? 'Filters - ' + parts.join(' | ') : 'Filters - none (all consumers)';
   }
+
+  // Same summary for a tab whose column filters are in their own param (aflt); '' when nothing is filtered.
+  const xlFilters = (p, own, cols) => {
+    const names = Object.fromEntries((cols || []).map((c) => [c[0], c[1]]));
+    const a = [filterSummary(p), filterSummary({ flt: p[own] || '{}' }, names)].filter((t) => !/ - none /.test(t)).map((t) => t.replace('Filters - ', ''));
+    return a.length ? '   |   Filters - ' + a.join(' | ') : '';
+  };
 
   const show = (id) => ['ex-busy', 'ex-done', 'ex-fail', 'ex-none', 'ex-pdfcap', 'ex-unavail'].forEach((s) => document.querySelectorAll('#' + s).forEach((e) => { e.hidden = s !== id; }));
   const setBusy = (b) => document.querySelectorAll('#ex-xlsx, #ex-pdf').forEach((e) => { e.disabled = b; });
@@ -2431,7 +2515,7 @@
       if (!downloads) { show('ex-unavail'); return; }
       const stamp = 'Bodeli_Consumer_List_' + bdPeriod() + '_' + rows.length;
       if (kind === 'xlsx') {
-        const blob = await makeXlsx(rows);
+        const blob = await makeXlsx(rows, null, null, 'Ledger ' + bdPeriod() + '   |   ' + filterSummary(p));
         await downloads.save({ filename: stamp + '.xlsx', data: blob });
         show('ex-done');
       } else {
@@ -2607,7 +2691,7 @@
     try {
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
-      const blob = await makeXlsx(c.rows, bdArCols, 'Arrears Details');
+      const blob = await makeXlsx(c.rows, bdArCols, 'Arrears Details', 'Ledger ' + bdPeriod() + '   |   List: ' + (AR_MODES[window.bdArMode] || AR_MODES.pos).label + (c.S.length ? ' (' + c.slab + ')' : '') + (c.cyc ? '   |   Billing Cycle ' + c.cyc : '') + xlFilters(dash.params(), 'aflt', bdArCols));
       await downloads.save({ filename: 'Bodeli_Arrears_Details_' + bdPeriod() + (c.cyc ? '_Cycle' + c.cyc : '') + '_' + c.rows.length + '.xlsx', data: blob });
       arShow('ar-done');
     } catch (e) { arShow('ar-fail'); } finally { b.disabled = false; }
@@ -3168,7 +3252,7 @@
       }
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
-      const blob = await makeXlsx(rows, [['consumer_no', 'Consumer No', 't', 0, 16], ['consumer_name', 'Consumer Name', 't', 0, 34], ['sdn', 'SDN', 't', 0, 14], ['type', 'Type', 't', 0, 16], ['remarks', 'Remarks', 't', 0, 40]], 'Dispute Cheque List');
+      const blob = await makeXlsx(rows, [['consumer_no', 'Consumer No', 't', 0, 16], ['consumer_name', 'Consumer Name', 't', 0, 34], ['sdn', 'SDN', 't', 0, 14], ['type', 'Type', 't', 0, 16], ['remarks', 'Remarks', 't', 0, 40]], 'Dispute Cheque List', '', { plain: true });
       await downloads.save({ filename: 'Bodeli_Dispute_Cheque_List.xlsx', data: blob });
       lstShow('lst-ok', 'Sample downloaded. Fill Consumer No, Type (DISPUTE / CHEQUE RETURN) and Remarks, then upload it here.');
     } catch (e) { lstShow('lst-fail', 'Download failed or was cancelled.'); } finally { b.disabled = false; }
@@ -3245,7 +3329,7 @@
       const out = rows.map((d, i) => Object.assign({}, d, { sr: i + 1 }));
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
-      const blob = await makeXlsx(out, bdPayCols, 'Payment Report');
+      const blob = await makeXlsx(out, bdPayCols, 'Payment Report', 'Ledger ' + bdPeriod() + (cyc ? '   |   Billing Cycle ' + cyc : '') + xlFilters(p, 'aflt', bdArCols));
       const tag = pay.to ? pay.to.slice(4, 6) + pay.to.slice(0, 4) : bdPeriod();
       await downloads.save({ filename: 'Bodeli_Payment_Report_' + tag + '_' + out.length + '.xlsx', data: blob });
       prShow('pay-rdone');
@@ -3558,6 +3642,7 @@
     ['pend_arrears', 'Pending Arrears (Rs)', 'n', 0, 15], ['dc_flag', 'Notes', 't', 0, 22], ['rmk_t', 'Remark Type', 't', 0, 13], ['rmk_text', 'SDN Remarks', 't', 0, 30],
     ['x_dcdate', 'DC Date', 't', 0, 12], ['x_read', 'Reading at DC', 't', 0, 12], ['x_amt', 'Amount Recovered (Rs)', 't', 0, 14], ['x_rcpt', 'Receipt No', 't', 0, 12], ['x_rem', 'Remarks', 't', 0, 22]
   ];
+  const dcXlInfo = (st, issued) => ['Team: ' + ((st && st.team) || '-'), st && st.dcDate ? 'DC Date ' + st.dcDate : '', bdStaffAll(st).map((x) => x.name + (x.mob ? ' (Mo ' + x.mob + ')' : '')).join(', '), st && st.outNo ? 'Outward No ' + st.outNo : '', issued ? 'Issued ' + issued : ''].filter(Boolean).join('   |   ');
   const dcShow = (id, msg) => ['dc-busy', 'dc-done', 'dc-cap', 'dc-fail', 'dc-none'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
   // One DC order holds at most 300 consumers: the first N of the list in the order picked (N typed or picked, 1 to 300).
   const DC_MAX = 300;
@@ -3596,7 +3681,7 @@
     try {
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
-      const blob = await makeXlsx(c.rows, bdDcCols, 'DC Order');
+      const blob = await makeXlsx(c.rows, bdDcCols, 'DC Order', dcXlInfo(staff));
       await downloads.save({ filename: 'Bodeli_DC_Order_' + dcTag(c) + '.xlsx', data: blob });
       dcShow('dc-cap', dcDoneMsg(c));
       await dcIssue(c, staff);
@@ -4543,7 +4628,7 @@
         btn('Excel', async () => {
           rShow('dcr-busy'); const { meta, rows: r } = await dcOpenOrder(o);
           const downloads = await claude.use('downloads');
-          await downloads.save({ filename: 'Bodeli_DC_Order_' + meta.date + '_' + ((meta.staff && meta.staff.team) || '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + r.length + '.xlsx', data: await makeXlsx(r, bdDcCols, 'DC Order') }); rShow('dcr-done');
+          await downloads.save({ filename: 'Bodeli_DC_Order_' + meta.date + '_' + ((meta.staff && meta.staff.team) || '').replace(/[^A-Za-z0-9]+/g, '_') + '_' + r.length + '.xlsx', data: await makeXlsx(r, bdDcCols, 'DC Order', dcXlInfo(meta.staff, meta.date)) }); rShow('dcr-done');
         });
         if (!window.bdIsBilling && (!dcOnline() || (o.login || dcMe()) === dcMe())) btn('✎ Edit team / staff', () => dcStaffEdit(o), 'bd-dcredit');
         if (!window.bdIsBilling && (!dcOnline() || (o.login || dcMe()) === dcMe())) btn('Delete', async (b) => {
@@ -4617,13 +4702,9 @@
         DCR_AMT_K.forEach((k) => { x['a_' + k] = Math.round((oc.amt[k] || 0) * 100) / 100; });
         return x;
       });
-      // Last row: total of every number column.
-      const tot = { _tot: 1, date: 'TOTAL' };
-      bdDcrCols.forEach(([k, , t]) => { if (t === 'n' && k !== 'sr') tot[k] = Math.round(out.reduce((s2, x) => s2 + (+x[k] || 0), 0) * 100) / 100; });
-      out.push(tot);
       const [a, z] = dcrRange();
       const downloads = await claude.use('downloads');
-      await downloads.save({ filename: 'Bodeli_DC_Report_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrCols, 'DC Report') });
+      await downloads.save({ filename: 'Bodeli_DC_Report_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrCols, 'DC Report', 'DC Date ' + dmyOfIso(a) + (a === z ? '' : ' to ' + dmyOfIso(z))) });
       rShow('dcr-done');
     } catch (e) { rShow('dcr-fail', 'Report failed or was cancelled.'); } finally { b.disabled = false; }
   }));
@@ -4647,7 +4728,7 @@
       }
       const [a, z] = dcrRange();
       const downloads = await claude.use('downloads');
-      await downloads.save({ filename: 'Bodeli_DC_Report_Consumers_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrConsCols, 'DC Report Consumers') });
+      await downloads.save({ filename: 'Bodeli_DC_Report_Consumers_' + dmyOfIso(a) + (a === z ? '' : '_to_' + dmyOfIso(z)) + '.xlsx', data: await makeXlsx(out, bdDcrConsCols, 'DC Report Consumers', 'DC Date ' + dmyOfIso(a) + (a === z ? '' : ' to ' + dmyOfIso(z))) });
       rShow('dcr-done');
       dash.draw('dcrlist');
     } catch (e) { rShow('dcr-fail', 'Report failed or was cancelled.'); } finally { b.disabled = false; }
@@ -4751,7 +4832,7 @@
       if (!h) return;
       if (!h.rows.length) { hShow('hist-fail', 'No DC activity to export.'); return; }
       const downloads = await claude.use('downloads');
-      await downloads.save({ filename: 'Bodeli_DC_History_' + (h.no || dmyOfIso(h.from) + (h.from === h.to ? '' : '_to_' + dmyOfIso(h.to))) + '.xlsx', data: await makeXlsx(h.rows, bdHistCols, 'DC History') });
+      await downloads.save({ filename: 'Bodeli_DC_History_' + (h.no || dmyOfIso(h.from) + (h.from === h.to ? '' : '_to_' + dmyOfIso(h.to))) + '.xlsx', data: await makeXlsx(h.rows, bdHistCols, 'DC History', h.no ? 'Consumer No ' + h.no : 'Date ' + dmyOfIso(h.from) + (h.from === h.to ? '' : ' to ' + dmyOfIso(h.to))) });
       hShow('hist-done');
     } catch (e) { hShow('hist-fail', 'Export failed or was cancelled.'); } finally { b.disabled = false; }
   }));
