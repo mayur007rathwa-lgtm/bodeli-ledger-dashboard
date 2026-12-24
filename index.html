@@ -571,6 +571,24 @@
   .bd-admsheet #sb-admin[hidden] { display: none; }
   .bd-admsheet #sb-admin > .t { display: none; }
   .bd-admsheet #sb-admin .bd-upl { padding: 0; }
+  /* Login Activity panel */
+  .bd-admsheet.bd-logsheet { width: min(860px, 100vw); }
+  .bd-logform { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+  .bd-logform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-fg-muted); min-width: 0; }
+  .bd-logform input, .bd-logform select { font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--bd-card); color: var(--color-fg); min-width: 0; width: 100%; box-sizing: border-box; }
+  .bd-logform .bt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .bd-logcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
+  .bd-logcards div { background: var(--bd-zebra); border-radius: 10px; padding: 9px 12px; }
+  .bd-logcards span { display: block; font-size: 12px; color: var(--color-fg-muted); }
+  .bd-logcards b { font-size: 22px; }
+  .bd-logday { margin: 16px 0 6px; font-size: 15px; }
+  .bd-logtable { width: 100%; }
+  .bd-logtable td { vertical-align: top; white-space: normal; }
+  .bd-logtable td small { display: block; font-size: 12px; color: var(--color-fg-muted); }
+  .bd-logtable td.n { text-align: center; font-weight: 700; }
+  .bd-logtable td.tm { font-variant-numeric: tabular-nums; }
+  .bd-lognote { font-size: 12px; color: var(--color-fg-muted); margin: 14px 0 0; }
+  @media (max-width: 640px) { .bd-logform { grid-template-columns: 1fr 1fr; } .bd-logform label[for="log-who"] { grid-column: 1 / -1; } }
   /* Master file picker only in Consumer Dashboard */
   body:not([data-tab="main"]) #ms-wrap { display: none !important; }
   /* Mobile view */
@@ -614,6 +632,7 @@
       <button type="button" class="bd-nav-i" data-go="dcr"><span class="ic" aria-hidden="true">📋</span>DC Report</button>
       <button type="button" class="bd-nav-i" data-go="notes"><span class="ic" aria-hidden="true">📚</span>Guideline &amp; Notes</button>
       <button type="button" class="bd-nav-i" data-go="admin" id="nav-admin" hidden><span class="ic" aria-hidden="true">⚙️</span>Division admin</button>
+      <button type="button" class="bd-nav-i" data-go="logins" id="nav-log" hidden><span class="ic" aria-hidden="true">🕒</span>Login Activity</button>
       <button type="button" class="bd-nav-i" data-go="settings" id="nav-set" hidden><span class="ic" aria-hidden="true">🔐</span>Settings</button>
     </div>
     <div class="bd-nav-foot">
@@ -638,6 +657,25 @@
       <div class="bd-meter" id="adm-meter"></div>
       <div class="bd-mlist" id="adm-list"></div>
     </div>
+    </div>
+  </div>
+  <div class="bd-admpanel" id="log-panel" hidden>
+    <div class="bd-admsheet bd-logsheet" role="dialog" aria-label="Login Activity">
+      <div class="bd-admhead"><b>🕒 Login Activity</b><button type="button" class="bd-btn" id="log-close">Close</button></div>
+      <form class="bd-logform" id="log-form">
+        <label for="log-from">From<input type="date" id="log-from" required></label>
+        <label for="log-to">To<input type="date" id="log-to" required></label>
+        <label for="log-who">Login<select id="log-who"><option value="">All logins</option></select></label>
+        <div class="bt">
+          <button type="submit" class="bd-btn">Show</button>
+          <button type="button" class="bd-btn" data-days="1">Today</button>
+          <button type="button" class="bd-btn" data-days="7">Last 7 days</button>
+          <button type="button" class="bd-btn" data-days="30">Last 30 days</button>
+          <button type="button" class="bd-btn" id="log-xlsx" disabled>⬇ Excel</button>
+        </div>
+      </form>
+      <div id="log-out"></div>
+      <p class="bd-lognote">Each login with a password is counted. The device code tells two similar devices apart; it changes when the browser data is cleared or another browser is used.</p>
     </div>
   </div>
   <div class="bd-admpanel" id="set-panel" hidden>
@@ -1559,6 +1597,7 @@
     qs('sb-out').forEach((e) => { e.hidden = !on; });
     qs('sb-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     qs('nav-admin').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
+    qs('nav-log').forEach((e) => { e.hidden = !on || !window.bdIsAdmin; });
     qs('nav-set').forEach((e) => { e.hidden = !on; });
     if (window.bdFileDelVis) window.bdFileDelVis();
     if (document.body.dataset.tab === 'notes' && window.bdGnLoad) window.bdGnLoad();
@@ -2044,6 +2083,7 @@
     bad.hidden = true; go.disabled = true; go.textContent = 'Logging in…';
     try {
       await sbAuth({ email, password }, 'password');
+      if (window.bdLogLogin) window.bdLogLogin();
       try { localStorage.setItem('bd-office', o.value); } catch (e) { /* ignore */ }
       document.getElementById('gate-pass').value = '';
       await loadDrive();
@@ -2054,7 +2094,7 @@
     ev.preventDefault();
     qs('sb-bad').forEach((e) => { e.hidden = true; });
     const email = (qs('sb-email')[0] || {}).value || '', password = (qs('sb-pass')[0] || {}).value || '';
-    try { await sbAuth({ email: email.trim(), password }, 'password'); qs('sb-pass').forEach((e) => { e.value = ''; }); await loadDrive(); }
+    try { await sbAuth({ email: email.trim(), password }, 'password'); if (window.bdLogLogin) window.bdLogLogin(); qs('sb-pass').forEach((e) => { e.value = ''; }); await loadDrive(); }
     catch (e) { qs('sb-bad').forEach((x) => { x.hidden = false; }); }
   }));
   qs('sb-adm').forEach((b) => b.addEventListener('click', () => { window.bdShowLogin = true; sbShowAccount(); qs('sb-email').forEach((e) => e.focus()); }));
@@ -5019,6 +5059,7 @@
       const go = b.dataset.go;
       open(false);
       if (TABP[go]) { bdShowTab(go); setOn(go); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (go === 'logins') { if (window.bdLogOpen) window.bdLogOpen(); return; }
       if (go === 'settings') { if (window.bdSetOpen) window.bdSetOpen(); return; }
       if (go === 'admin') { const pnl = document.getElementById('adm-panel'); if (pnl) { pnl.hidden = false; document.body.style.overflow = 'hidden'; } return; }
       const el = document.getElementById('upload');
@@ -5033,6 +5074,122 @@
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !pnl.hidden) closeP(); });
   })();
   bdShowTab(TABP[location.hash.slice(1)] ? location.hash.slice(1) : 'main');
+</script>
+<script>
+  // ---------- Login Activity: which login, from which device, how many times and when (Division admin only) ----------
+  // Table bd_login_log and function bd_log_login: supabase/login-log.sql. Login name and time are set by the server.
+  (function () {
+    const TZ = 'Asia/Kolkata', DAY = 864e5;
+    const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+    const isoDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ });
+    const hhmm = (d) => new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+    const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+
+    // Code of this browser, made once. Clearing the browser data makes a new one.
+    function deviceCode() {
+      try { let c = localStorage.getItem('bd-device-code'); if (!c) { c = rnd(5); localStorage.setItem('bd-device-code', c); } return c; } catch (e) { return ''; }
+    }
+    async function deviceInfo() {
+      const ua = navigator.userAgent, uad = navigator.userAgentData;
+      let hi = {};
+      try { if (uad && uad.getHighEntropyValues) hi = await uad.getHighEntropyValues(['model', 'platformVersion']); } catch (e) { hi = {}; }
+      const ver = (re) => { const m = ua.match(re); return m ? m[1].replace(/_/g, '.') : ''; };
+      const browser = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /EdgA?\/|EdgiOS/.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Other browser';
+      if (/Android/.test(ua)) {
+        const old = (ua.match(/Android [^;)]*; ([^;)]+?)(?: Build[^;)]*)?[;)]/) || [])[1] || '';
+        const model = hi.model || (/^(K|Mobile|Tablet|wv)$/.test(old) ? '' : old);
+        return { device: (/^SM-/.test(model) ? 'Samsung ' : '') + (model || (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet')), os: ('Android ' + (String(hi.platformVersion || '').split('.')[0] || ver(/Android (\d+)/))).trim(), browser };
+      }
+      if (/iPhone/.test(ua)) return { device: 'iPhone', os: ('iOS ' + ver(/OS (\d+_\d+)/)).trim(), browser };
+      if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { device: 'iPad', os: 'iPadOS', browser };
+      if (/Windows/.test(ua)) { const n = parseInt(hi.platformVersion, 10); return { device: 'Windows PC', os: n >= 13 ? 'Windows 11' : n > 0 ? 'Windows 10' : 'Windows', browser }; }
+      if (/Macintosh/.test(ua)) return { device: 'Mac', os: 'macOS', browser };
+      return { device: /Linux|X11/.test(ua) ? 'Linux PC' : 'Other device', os: '', browser };
+    }
+    // Called after each login with a password. It never stops or delays the login itself.
+    window.bdLogLogin = async () => {
+      const who = window.bdEmail, eid = Date.now().toString(36) + '-' + rnd(12);
+      const d = await deviceInfo();
+      for (const wait of [0, 5000, 30000]) {
+        if (wait) await new Promise((res) => setTimeout(res, wait));
+        if (window.bdEmail !== who) return;
+        try { await window.bdSb.rest('rpc/bd_log_login', { method: 'POST', body: { p_eid: eid, p_code: deviceCode(), p_device: d.device, p_os: d.os, p_browser: d.browser } }); return; }
+        catch (e) { if (/PGRST202/.test(e.message)) return; } // supabase/login-log.sql not run yet
+      }
+    };
+
+    // ----- Report -----
+    const $ = (id) => document.getElementById(id), panel = $('log-panel'), out = $('log-out');
+    const officeOf = (email) => { const o = [...document.querySelectorAll('#gate-office option')].find((x) => x.value.toLowerCase() === email); return o ? o.textContent.trim() : email; };
+    // One row for each date + login + device, newest date first.
+    function group(rows) {
+      const by = new Map();
+      rows.forEach((r) => {
+        const day = isoDay(r.at), k = [day, r.email, r.device_code, r.device, r.browser].join('|');
+        if (!by.has(k)) by.set(k, { day, email: r.email, date: dmyOfIso(day), login: officeOf(r.email), device: r.device, os: r.os, browser: r.browser, code: r.device_code, list: [] });
+        by.get(k).list.push(r.at);
+      });
+      const res = [...by.values()];
+      res.forEach((g) => { g.list.sort(); g.count = g.list.length; g.first = hhmm(g.list[0]); g.last_t = hhmm(g.list[g.count - 1]); g.times = g.list.map(hhmm).join(', '); });
+      return res.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : a.login < b.login ? -1 : a.login > b.login ? 1 : a.first < b.first ? -1 : 1)).map((g, i) => Object.assign(g, { sr: i + 1 }));
+    }
+    const COLS = [['sr', 'Sr', 'n', 0, 8], ['date', 'Date', 't', 0, 12], ['login', 'Login', 't', 0, 26], ['device', 'Device', 't', 0, 22], ['code', 'Device Code', 't', 0, 12], ['os', 'System', 't', 0, 14], ['browser', 'Browser', 't', 0, 16], ['count', 'Login Count', 'n', 0, 10], ['first', 'First Login', 't', 0, 10], ['last_t', 'Last Login', 't', 0, 10], ['times', 'All Login Times', 't', 0, 40]];
+    let now = null, gen = 0;
+    const say = (t) => { out.replaceChildren(mk('p', { className: 'bd-msg', textContent: t })); };
+    async function load() {
+      const my = ++gen, from = $('log-from').value, to = $('log-to').value, who = $('log-who').value;
+      now = null; $('log-xlsx').disabled = true;
+      if (!from || !to || from > to) { say('Choose a correct From and To date.'); return; }
+      say('Loading…');
+      const q = 'bd_login_log?select=email,at,device_code,device,os,browser&at=gte.' + encodeURIComponent(from + 'T00:00:00+05:30') + '&at=lt.' + encodeURIComponent(new Date(Date.parse(to + 'T00:00:00+05:30') + DAY).toISOString()) + (who ? '&email=eq.' + encodeURIComponent(who) : '') + '&order=id.desc&limit=1000&offset=';
+      const rows = [];
+      try {
+        for (;;) { const p = await window.bdSb.rest(q + rows.length); if (my !== gen) return; rows.push(...(p || [])); if (!p || p.length < 1000) break; }
+      } catch (e) {
+        if (my === gen) say(/PGRST205|42P01/.test(e.message) || /bd_login_log/.test(e.message) ? 'One-time setup needed: run supabase/login-log.sql in Supabase SQL Editor.' : 'The record could not be loaded. Check the internet connection and press Show again.');
+        return;
+      }
+      const g = group(rows);
+      now = { g, from, to, who };
+      if (!g.length) { say('No login in these dates.'); return; }
+      $('log-xlsx').disabled = false;
+      const cards = mk('div', { className: 'bd-logcards' }, [['Total logins', rows.length], ['Logins used', new Set(rows.map((r) => r.email)).size], ['Devices', new Set(rows.map((r) => r.device_code || r.device)).size]].map(([k, v]) => mk('div', {}, [mk('span', { textContent: k }), mk('b', { textContent: bdFmt.int(v) })])));
+      out.replaceChildren(cards);
+      let day = '', tb = null;
+      g.forEach((x) => {
+        if (x.day !== day) {
+          day = x.day;
+          const n = g.filter((y) => y.day === day).reduce((a, y) => a + y.count, 0);
+          tb = mk('tbody');
+          out.append(mk('h3', { className: 'bd-logday', textContent: x.date + ' · ' + bdFmt.int(n) + (n === 1 ? ' login' : ' logins') }),
+            mk('div', { className: 'bd-tablewrap' }, [mk('table', { className: 'bd-table bd-logtable' }, [mk('thead', {}, [mk('tr', {}, ['Login', 'Device', 'Count', 'Time'].map((h) => mk('th', { textContent: h })))]), tb])]));
+        }
+        tb.append(mk('tr', {}, [mk('td', { textContent: x.login }), mk('td', {}, [mk('b', { textContent: x.device }), mk('small', { textContent: [x.os, x.browser, x.code].filter(Boolean).join(' · ') })]), mk('td', { className: 'n', textContent: x.count }), mk('td', { className: 'tm', textContent: x.times })]));
+      });
+    }
+    const setDays = (n) => { $('log-to').value = isoDay(Date.now()); $('log-from').value = isoDay(Date.now() - (n - 1) * DAY); };
+    window.bdLogOpen = () => {
+      const w = $('log-who');
+      if (w.options.length === 1) document.querySelectorAll('#gate-office option').forEach((o) => w.append(mk('option', { value: o.value.toLowerCase(), textContent: o.textContent.trim() })));
+      setDays(1); w.value = '';
+      panel.hidden = false; document.body.style.overflow = 'hidden'; load();
+    };
+    const close = () => { gen++; now = null; panel.hidden = true; document.body.style.overflow = ''; out.replaceChildren(); };
+    $('log-close').addEventListener('click', close);
+    panel.addEventListener('click', (ev) => { if (ev.target === panel) close(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !panel.hidden) close(); });
+    $('log-form').addEventListener('submit', (ev) => { ev.preventDefault(); load(); });
+    panel.querySelectorAll('[data-days]').forEach((b) => b.addEventListener('click', () => { setDays(+b.dataset.days); load(); }));
+    $('log-xlsx').addEventListener('click', async () => {
+      const h = now, b = $('log-xlsx');
+      if (!h || !h.g.length) return;
+      b.disabled = true;
+      try {
+        const downloads = await claude.use('downloads'), one = h.from === h.to;
+        await downloads.save({ filename: 'Bodeli_Login_Activity_' + dmyOfIso(h.from) + (one ? '' : '_to_' + dmyOfIso(h.to)) + '.xlsx', data: await makeXlsx(h.g, COLS, 'Login Activity', 'Date ' + dmyOfIso(h.from) + (one ? '' : ' to ' + dmyOfIso(h.to)) + (h.who ? '   |   Login: ' + officeOf(h.who) : '')) });
+      } finally { b.disabled = false; }
+    });
+  })();
 </script>
 <script>
   // ---------- Auto logout: any login that is not used for 30 minutes is logged out ----------
