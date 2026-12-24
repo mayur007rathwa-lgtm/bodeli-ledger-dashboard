@@ -50,3 +50,9 @@ Run `supabase/sdn-users.sql` once (after `setup.sql`). Sign in is needed to see 
 Run `supabase/admin-staff-link.sql` once (after `staff-link.sql`, `sdn-users.sql` and `dc-history.sql`). The Division
 admin can then make, send and stop the staff mobile link of any SDN's DC order in DC Report. The link still belongs to
 the SDN login, so staff remarks reach both the SDN and the Division admin. DC History shows who made or stopped it.
+
+## Login Activity
+
+Run `supabase/login-log.sql` once (after `sdn-users.sql`). Each login with a password is then saved with its date, time
+and device. The Division admin sees the date-wise record in ☰ > Login Activity and can download it in Excel. No login can
+change or delete it.
