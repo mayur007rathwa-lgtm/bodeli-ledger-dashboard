@@ -474,6 +474,13 @@
   .bd-slabpop label { display: flex; gap: 8px; align-items: center; padding: 4px 6px; font-size: 14px; color: var(--color-fg); cursor: pointer; border-radius: 6px; }
   .bd-slabpop label:hover { background: var(--color-panel); }
   .bd-slabpop label.all { border-bottom: 1px solid var(--color-border-line); font-weight: 600; }
+  .bd-slabman { padding: 6px; border-bottom: 1px solid var(--color-border-line); }
+  .bd-slabman .t { display: block; font-size: 13px; font-weight: 600; color: var(--color-fg); margin-bottom: 4px; }
+  .bd-slabman .r { display: flex; align-items: center; gap: 6px; }
+  .bd-slabman input { font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; width: 84px; padding: 5px 7px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 6px; }
+  .bd-slabman .bd-btn { width: 100%; margin-top: 6px; justify-content: center; }
+  .bd-slabman .err { display: block; font-size: 12px; color: #dc2626; margin-top: 4px; }
+  .bd-slabman .err[hidden] { display: none; }
   .bd-slabpop .hint { font-size: 12px; color: var(--color-fg-muted); padding: 4px 6px 0; }
   .bd-armode select { font: inherit; font-size: 14px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
   #ar-xlsx { background: #15803d; border-color: #15803d; color: #fff; }
@@ -979,7 +986,7 @@
     <div class="bd-listbar">
       <div>
         <h2>DC Order</h2>
-        <p class="sub">Disconnection order list from the Arrears Details data: only consumers whose Pending Arrears is above ₹0 (Arrears − Total paid ± Adjustment). The search and filters above are kept separately for this tab. Pick a slab of Pending Arrears, then type or pick how many consumers (at most 300) go in one DC order and export it as PDF (with blank columns for the site report) or Excel. The first 100 are shown here.</p>
+        <p class="sub">Disconnection order list from the Arrears Details data: only consumers whose Pending Arrears is above ₹0 (Arrears − Total paid ± Adjustment). The search and filters above are kept separately for this tab. Pick a slab of Pending Arrears or type your own From – To, then type or pick how many consumers (at most 300) go in one DC order and export it as PDF (with blank columns for the site report) or Excel. The first 100 are shown here.</p>
       </div>
       <div class="bd-actions">
         <div class="bd-armode">Pending slab
@@ -987,6 +994,12 @@
             <summary data-draw="dcslabsum">All with pending arrears</summary>
             <div class="bd-slabpop">
               <label class="all"><input type="checkbox" value="" checked> All with pending arrears</label>
+              <div class="bd-slabman">
+                <span class="t">Manual entry (₹)</span>
+                <div class="r"><input type="text" id="dc-slab-from" inputmode="numeric" autocomplete="off" placeholder="From" aria-label="Pending Arrears from (₹)"> – <input type="text" id="dc-slab-to" inputmode="numeric" autocomplete="off" placeholder="To" aria-label="Pending Arrears to (₹)"></div>
+                <button type="button" id="dc-slab-apply" class="bd-btn">Apply</button>
+                <span class="err" role="alert" hidden></span>
+              </div>
               <label><input type="checkbox" value="0-500"> ₹1 – 500</label>
               <label><input type="checkbox" value="500-1000"> ₹501 – 1,000</label>
               <label><input type="checkbox" value="1000-2000"> ₹1,001 – 2,000</label>
@@ -997,7 +1010,7 @@
               <label><input type="checkbox" value="25000-50000"> ₹25,001 – 50,000</label>
               <label><input type="checkbox" value="50000-100000"> ₹50,001 – 1,00,000</label>
               <label><input type="checkbox" value="100000-"> Above ₹1 Lakh</label>
-              <span class="hint">Tick one or more slabs of Pending Arrears.</span>
+              <span class="hint">Type From – To, or tick one or more slabs of Pending Arrears.</span>
             </div>
           </details>
         </div>
@@ -1203,7 +1216,7 @@
     </div>
     <div data-note="dc" hidden>
     <p><b>DC Order</b> lists consumers whose Pending Arrears (from the Arrears Details tab) is above ₹0. Latest payment = the 117PRT payment file, else LAST_PAYDATE of the ledger. Days Since Payment = today − latest payment date. Mo. No. is taken from Address 1 / Address 2 of the ledger.</p>
-    <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. Cheque return consumers (uploaded list) always go in the DC order, also when NOT LIABLE, with the note "ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ". "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
+    <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Pending slab also takes a manual From – To amount (both included; leave To blank for From and above, leave From blank for up to To); it is added to the slabs ticked. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. Cheque return consumers (uploaded list) always go in the DC order, also when NOT LIABLE, with the note "ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ". "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
     <p>DC Order PDF / Excel asks the team / gang and staff and saves the order in the DC Report tab. PDF: 25 consumers per page (can be changed), signature lines for Lineman / Staff, DYSA/ SA and Deputy Engineer. Remarks (Meter Remove, Pole Cut, Paid, House Lock…) are saved for this login. Billing Section login can only view this tab.</p>
     <p><b>📥 Import DC order</b>: a DC order made elsewhere (any Excel / CSV, pasted numbers, a photo from the camera or gallery, or a PDF) becomes a DC order here. Only the consumer number is read; name, meter no. and Pending Arrears are today's figures of the dashboard. The amount in the file is shown on the confirm screen only and is not saved. Consumers with no arrears now cannot go in; Dispute, NOT LIABLE, meter status X and consumers already issued are left unticked as per the Leave out boxes and can be ticked by hand. In a photo, check the numbers marked Check or Not found against the small picture beside them. Photos are read on this device and are not sent anywhere.</p>
     </div>
@@ -3454,8 +3467,9 @@
     return [def.short, r.r ? 'R:' + r.r : '', r.c ? 'No.' + r.c : '', r.a ? 'Rs' + r.a : '', dd, r.x || ''].filter(Boolean).join(' ');
   };
   const dcSlabOf = (v) => { const m = String(v || '').split('-'); return { min: +m[0] || 0, max: m[1] ? +m[1] : Infinity }; };
-  const dcInSlab = (x, S) => x > 0 && (!S.length || S.some((r) => x > r.min && x <= r.max));
-  const dcSlabOne = (r) => (r.max === Infinity ? 'above Rs ' + bdFmt.int(r.min) : 'Rs ' + bdFmt.int(r.min + 1) + ' - ' + bdFmt.int(r.max));
+  const dcInSlab = (x, S) => x > 0 && (!S.length || S.some((r) => (r.from != null ? x >= r.from : x > r.min) && x <= r.max));
+  // A typed From – To slab carries `from` (that amount itself is included, paise too).
+  const dcSlabOne = (r) => (r.max === Infinity && r.from != null ? 'Rs ' + bdFmt.int(r.from) + ' and above' : r.max === Infinity ? 'above Rs ' + bdFmt.int(r.min) : 'Rs ' + bdFmt.int(r.min + 1) + ' - ' + bdFmt.int(r.max));
   const dcPend = (d) => (d.pend_arrears == null ? +d.closing_arrears || 0 : +d.pend_arrears || 0);
   const dcToday = () => { const t = new Date(); return String(t.getDate()).padStart(2, '0') + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + t.getFullYear(); };
   const dcDays = (dmy) => { const m = String(dmy || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.max(0, Math.round((t - new Date(+m[3], +m[2] - 1, +m[1])) / 86400000)); };
@@ -3667,13 +3681,45 @@
       tb.append(tr);
     });
   });
-  document.querySelectorAll('#dc-slab').forEach((box) => box.addEventListener('change', (ev) => {
-    const all = box.querySelector('label.all input'), each = [...box.querySelectorAll('label:not(.all) input')];
-    if (ev.target === all) { if (all.checked) each.forEach((c) => { c.checked = false; }); else all.checked = true; }
-    else all.checked = !each.some((c) => c.checked);
-    window.bdDcSlab = each.filter((c) => c.checked).map((c) => dcSlabOf(c.value));
-    dcRedraw();
-  }));
+  // Typed From – To of the Pending slab: null = both blank, {err} = cannot be used, else a slab like the ticked ones.
+  const dcSlabTyped = (box) => {
+    const [f, t] = ['#dc-slab-from', '#dc-slab-to'].map((q) => box.querySelector(q).value.replace(/[₹,\s]/g, ''));
+    if (!f && !t) return null;
+    if (![f, t].every((v) => /^\d*$/.test(v))) return { err: 'Type whole rupees only, e.g. 3000' };
+    const from = +f, to = t ? +t : Infinity;
+    if (to < 1) return { err: 'To must be more than 0' };
+    if (from > to) return { err: 'From cannot be more than To' };
+    if (!from) return t ? { min: 0, max: to } : null;
+    return { min: from - 1, max: to, from };
+  };
+  const dcSlabErr = (box, msg) => { const e = box.querySelector('.err'); e.textContent = msg || ''; e.hidden = !msg; };
+  // Reads the ticks and the typed amounts into bdDcSlab; false = the typed amounts are wrong and the list stays as it was.
+  const dcSlabRead = (box) => {
+    const each = [...box.querySelectorAll('label:not(.all) input')], man = dcSlabTyped(box);
+    dcSlabErr(box, man && man.err);
+    if (man && man.err) return false;
+    const S = each.filter((c) => c.checked).map((c) => dcSlabOf(c.value)).concat(man || []);
+    box.querySelector('label.all input').checked = !S.length;
+    const same = dcSlabKey(S) === dcSlabKey(window.bdDcSlab);
+    window.bdDcSlab = S;
+    if (!same) dcRedraw();
+    return true;
+  };
+  const dcSlabKey = (S) => S.map((r) => [r.min, r.max, r.from].join()).join('|');
+  const dcSlabWipe = (box) => { box.querySelectorAll('.bd-slabman input').forEach((i) => { i.value = ''; }); dcSlabErr(box, ''); };
+  document.querySelectorAll('#dc-slab').forEach((box) => {
+    const all = box.querySelector('label.all input'), typed = [...box.querySelectorAll('.bd-slabman input')];
+    box.addEventListener('change', (ev) => {
+      if (typed.includes(ev.target)) return; // taken by Apply, Enter or closing the list
+      if (ev.target === all) { box.querySelectorAll('label:not(.all) input').forEach((c) => { c.checked = false; }); dcSlabWipe(box); }
+      if (!dcSlabRead(box)) { dcSlabWipe(box); dcSlabRead(box); }
+    });
+    const apply = () => { if (dcSlabRead(box)) box.open = false; };
+    box.querySelector('#dc-slab-apply').addEventListener('click', apply);
+    typed.forEach((i) => i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); apply(); } }));
+    // Closed without Apply: good amounts are still used, wrong ones are cleared.
+    box.addEventListener('toggle', () => { if (!box.open && !dcSlabRead(box)) { dcSlabWipe(box); dcSlabRead(box); } });
+  });
   dash.draw('dcslabsum', (el) => { const S = window.bdDcSlab; el.textContent = !S.length ? 'All with pending arrears' : S.length === 1 ? dcSlabOne(S[0]).replace('Rs ', '₹') : S.length + ' slabs selected'; });
   document.addEventListener('click', (ev) => document.querySelectorAll('#dc-slab[open]').forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   document.querySelectorAll('#dc-hf-clear').forEach((b) => b.addEventListener('click', () => { window.bdPop = null; dash.setParams({ dflt: '' }); }));
@@ -3682,6 +3728,7 @@
     ['#dc-slab', '#dc-days', '#dc-rmkf'].forEach((sel) => document.querySelectorAll(sel).forEach((box) => {
       box.querySelectorAll('label:not(.all) input').forEach((c) => { c.checked = false; });
       const all = box.querySelector('label.all input'); if (all) all.checked = true;
+      if (sel === '#dc-slab') dcSlabWipe(box);
       box.open = false;
     }));
     // The three Leave out boxes (meter status X, NOT LIABLE, Dispute) are kept as they are (Sir's rule).
@@ -3804,11 +3851,13 @@
     if (!S) {
       S = String(c.slab || '').split(' + ').filter(Boolean).map((t) => {
         const n = (t.match(/[\d,]+/g) || []).map((v) => +v.replace(/,/g, ''));
+        if (/and above/i.test(t)) return { min: n[0] - 1, max: Infinity, from: n[0] };
         return /above/i.test(t) ? { min: n[0] || 0, max: Infinity } : { min: (n[0] || 1) - 1, max: n[1] != null ? n[1] : Infinity };
       });
     }
     if (!S.length) return 'Pending Slab: Above Rs 0';
     const lo = Math.min(...S.map((r) => r.min)), hi = Math.max(...S.map((r) => r.max));
+    if (hi === Infinity && S.some((r) => r.min === lo && r.from != null)) return 'Pending Slab: Rs ' + bdFmt.int(lo + 1) + ' and above';
     return hi === Infinity ? 'Pending Slab: Above Rs ' + bdFmt.int(lo) : 'Pending Slab: Rs ' + bdFmt.int(lo + 1) + ' to Rs ' + bdFmt.int(hi);
   }
   // Helvetica in the PDF has no Gujarati letters, so the cheque return note is drawn once as a picture (2 lines, JPEG, hex) and placed in each such row.
