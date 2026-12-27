@@ -19,6 +19,12 @@ Consumer ledger dashboard for MGVCL, Baroda O&M Circle, Bodeli O&M Division.
 The page contains no consumer data. The uploaded file is read only inside your own browser
 and is never sent to any server or saved anywhere.
 
+## Import DC order
+
+DC Order tab → **📥 Import DC order**: Excel / CSV, pasted numbers, a photo (camera or gallery) or a PDF.
+Only the consumer number is read; the name, meter and Pending Arrears come from the dashboard. Photos and scanned PDFs are
+read inside the browser by `dc-ocr.js` with the files in `vendor/`, and are not sent anywhere.
+
 ## Offline use
 
 Download `index.html` from the latest release and open it in Chrome or Edge.
