@@ -600,9 +600,39 @@
   .bd-gnit .tx small { color: var(--color-fg-muted); font-size: 12px; }
   .bd-gnit .tx .nt { display: block; font-size: 13px; margin-top: 2px; }
   .bd-gnempty { color: var(--color-fg-muted); font-size: 14px; padding: 12px 0; }
+  .bd-btn.bd-impopen { color: #0b4f9c; border-color: #93c5fd; font-weight: 600; }
+  .bd-rmkbox.bd-impbox { width: min(1080px, 100%); }
+  .bd-imppicks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bd-rmkbox label.bd-imppick, .bd-imppick { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; position: relative; min-height: 42px; font-size: 14px; color: var(--color-fg); }
+  .bd-impbox .bd-impfile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
+  .bd-imppick:focus-within { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .bd-impbox.busy .bd-imppicks, .bd-impbox.busy .bd-impfoot, .bd-impbox.busy .bd-impbody { pointer-events: none; opacity: .55; }
+  .bd-imppaste { display: flex; flex-direction: column; gap: 8px; }
+  .bd-imppaste textarea { width: 100%; box-sizing: border-box; }
+  .bd-impnote { margin: 0; padding: 8px 12px; border-radius: 8px; background: #eff6ff; color: #0b4f9c; font-size: 13px; }
+  .bd-rmkbox .bd-impnote.bad { background: #fef2f2; color: #b91c1c; }
+  .bd-impbody { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .bd-impbody .who { margin: 0; }
+  .bd-impchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bd-impchips button { font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--ac); border-radius: 999px; background: var(--bd-card); color: var(--ac); cursor: pointer; }
+  .bd-impchips button.on { background: var(--ac); color: #fff; }
+  .bd-impbox .bd-tablewrap { max-height: 52vh; }
+  .bd-imptable td { vertical-align: middle; }
+  .bd-imptable input[type=checkbox] { width: 18px; height: 18px; }
+  .bd-imptable td.no img { display: block; height: 26px; max-width: 170px; margin-bottom: 3px; border: 1px solid var(--color-border-line); border-radius: 4px; background: #fff; }
+  .bd-imptable td.no .fix { width: 130px; font-size: 14px; padding: 4px 6px; }
+  .bd-imptable td.no .sug { display: block; margin-top: 4px; font-size: 12px; min-height: 28px; padding: 3px 8px; color: #15803d; border-color: #86efac; }
+  .bd-imptable td.no { white-space: normal; min-width: 150px; max-width: 240px; }
+  .bd-imptable .st { display: block; font-size: 12px; font-weight: 600; }
+  .bd-imptable .k-ok .st { color: #15803d; } .bd-imptable .k-ask .st { color: #b45309; } .bd-imptable .k-paid .st { color: #475569; } .bd-imptable .k-nf .st { color: #b91c1c; }
+  .bd-imptable td.diff { color: #b45309; }
+  .bd-impfoot { align-items: center; }
+  .bd-impsum { flex: 1 1 180px; font-size: 13px; font-weight: 600; }
+  .bd-btn.bd-impgo { background: #0b4f9c; border-color: #0b4f9c; color: #fff; }
+  .bd-impok { margin: 0; padding: 12px; border-radius: 10px; background: #f0fdf4; color: #166534; font-weight: 600; }
   .bd-ronote { display: none; margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13px; }
   body.bd-billing .bd-ronote { display: block; }
-  body.bd-billing #dc-pdf, body.bd-billing #dc-xlsx, body.bd-billing label[for="lst-file"], body.bd-billing #lst-del, body.bd-billing .bd-dcrshare { display: none !important; }
+  body.bd-billing #dc-pdf, body.bd-billing #dc-xlsx, body.bd-billing #impbar, body.bd-billing label[for="lst-file"], body.bd-billing #lst-del, body.bd-billing .bd-dcrshare { display: none !important; }
   body.bd-billing .bd-rmkbtn { pointer-events: none; cursor: default; }
   body.bd-billing .bd-rmkbtn:not(.has) { visibility: hidden; }
   @media (max-width: 640px) {
@@ -1034,6 +1064,12 @@
         <span class="bd-status bad" id="dc-none" hidden>No consumers to export.</span>
       </div>
     </div>
+    <div class="bd-paybar" id="impbar">
+      <span class="t">DC order from outside</span>
+      <button type="button" id="imp-open" class="bd-btn bd-impopen">📥 Import DC order (Excel / Paste / Photo / PDF)</button>
+      <span class="bd-status bad" id="imp-msg" hidden></span>
+      <p class="src">Only the consumer number is needed. Name, meter no. and today's Pending Arrears come from the dashboard. The order goes to DC Report and the staff link can be made at once.</p>
+    </div>
     <div class="bd-paybar" id="lstbar">
       <span class="t">Dispute / Cheque return lists</span>
       <label class="bd-upl" for="lst-file"><span>Upload Dispute / Cheque return Excel (Consumer No, Type, Remarks)</span>
@@ -1169,6 +1205,7 @@
     <p><b>DC Order</b> lists consumers whose Pending Arrears (from the Arrears Details tab) is above ₹0. Latest payment = the 117PRT payment file, else LAST_PAYDATE of the ledger. Days Since Payment = today − latest payment date. Mo. No. is taken from Address 1 / Address 2 of the ledger.</p>
     <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. Cheque return consumers (uploaded list) always go in the DC order, also when NOT LIABLE, with the note "ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ". "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
     <p>DC Order PDF / Excel asks the team / gang and staff and saves the order in the DC Report tab. PDF: 25 consumers per page (can be changed), signature lines for Lineman / Staff, DYSA/ SA and Deputy Engineer. Remarks (Meter Remove, Pole Cut, Paid, House Lock…) are saved for this login. Billing Section login can only view this tab.</p>
+    <p><b>📥 Import DC order</b>: a DC order made elsewhere (any Excel / CSV, pasted numbers, a photo from the camera or gallery, or a PDF) becomes a DC order here. Only the consumer number is read; name, meter no. and Pending Arrears are today's figures of the dashboard. The amount in the file is shown on the confirm screen only and is not saved. Consumers with no arrears now cannot go in; Dispute, NOT LIABLE, meter status X and consumers already issued are left unticked as per the Leave out boxes and can be ticked by hand. In a photo, check the numbers marked Check or Not found against the small picture beside them. Photos are read on this device and are not sent anywhere.</p>
     </div>
     <div data-note="dcr" hidden>
     <p><b>DC Report</b> keeps every DC order issued from the DC Order tab, with date, team / gang, staff, consumers and Pending Arrears at the time of issue. From / To dates, Team / Gang and (Division admin and Billing Section) Login pick which orders are counted.</p>
@@ -4301,7 +4338,8 @@
   }
   const sShow = (msg) => document.querySelectorAll('#dc-sfail').forEach((e) => { e.hidden = !msg; e.textContent = msg || ''; });
   // Saves the DC order just exported under today's date, with the team and staff it was given to.
-  async function dcIssue(c, staff) {
+  // Returns the saved order, or null when it could not be saved.
+  async function dcIssue(c, staff, failTxt) {
     try {
       const date = dcToday(), rows = c.rows.map((d) => DC_SNAP.map((k) => (d[k] === undefined ? null : d[k])));
       const hash = dcHash(date + '|' + (staff ? staff.team + '|' + staff.name : '') + '|' + c.rows.map((d) => d.consumer_no + ':' + (d.rmk_k || '')).join(','));
@@ -4320,7 +4358,8 @@
       window.bdDcOrders = next;
       sShow('');
       await dcrLoad();
-    } catch (e) { sShow('The file was made, but the DC order could not be saved: ' + (e.message || e)); }
+      return meta;
+    } catch (e) { sShow((failTxt || 'The file was made, but the DC order could not be saved: ') + (e.message || e)); return null; }
   }
   async function dcOpenOrder(o) {
     let j = null;
@@ -4921,6 +4960,259 @@
       await dcIssue(c, staff);
     } catch (e) { console.error(e); dcShow('dc-fail'); } finally { b.disabled = false; }
   }));
+</script>
+<script>
+  // ---------- Import DC order: a DC order made elsewhere (Excel, pasted numbers, photo, PDF) becomes a DC order here ----------
+  // Only the consumer number is taken from the file. Name, meter and amount come from the dashboard, with today's Pending Arrears.
+  // The amount written in the file is shown on the confirm screen only and is never saved in the DC order (Sir's rule, 27-Dec-2026).
+  // Photos and scanned PDFs are read on this device by dc-ocr.js, loaded only when needed.
+  (function () {
+    const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+    const MAX = 3000, SHOW = 400;
+    let list = [], owner = null, by = null, byFor = null; // list = entries read so far, kept while the box is closed; owner = the login they belong to
+    const master = () => { const u = window.bdUpload; if (!u) return null; if (byFor !== u) { by = new Map(u.rows.map((d) => [d.consumer_no, d])); byFor = u; } return by; };
+
+    // One cell as a consumer no.: '' when it cannot be one. Leading zeros lost in Excel are put back; 10 digit mobile numbers are not taken.
+    function cellNo(v) {
+      const s = String(v ?? '').trim(), M = master();
+      const full = s.match(/(?:^|\D)(\d{5})\s*\/\s*(\d{5})\s*\/\s*(\d)(?!\d)/); if (full) return full[1] + full[2] + full[3];
+      const t = s.match(/^\D{0,3}(\d{11})(?:\.0+)?(?!\d)/); if (t) return t[1];
+      const n = payNo(s);
+      if (!/^\d{11}$/.test(n) || !/^[\d\s.\/eE+-]+$/.test(s) || /^0+$/.test(n)) return '';
+      if (M && M.has(n)) return n;
+      const d = s.replace(/\.0+$/, '').replace(/\D/g, '');
+      return d.length === 11 ? n : '';
+    }
+    const cellAmt = (v) => { const s = String(v ?? '').replace(/[,₹\s]/g, '').replace(/^Rs\.?/i, ''); return s !== '' && isFinite(+s) ? +s : null; };
+    // Any Excel / CSV / pasted table: the consumer no. column is the one holding consumer numbers, whatever its name or place.
+    function fromRows(rows, src) {
+      const M = master(), cnt = [], kn = [], first = [];
+      rows.forEach((r, i) => (r || []).forEach((v, c) => { const n = cellNo(v); if (!n) return; if (first[c] == null) first[c] = i; cnt[c] = (cnt[c] || 0) + 1; if (M.has(n)) kn[c] = (kn[c] || 0) + 1; }));
+      const score = (c) => (cnt[c] || 0) + 5 * (kn[c] || 0), cols = Object.keys(cnt).map(Number);
+      if (!cols.length) return [];
+      const main = cols.reduce((a, c) => (score(c) > score(a) ? c : a));
+      // Lists printed side by side have a second consumer no. column: taken only when the master knows most of its numbers.
+      const use = cols.filter((c) => c === main || ((kn[c] || 0) > cnt[c] / 2 && cnt[c] > 1 && cnt[c] >= cnt[main] * 0.2));
+      const head = (re) => { for (let i = first[main] - 1; i >= Math.max(0, first[main] - 4); i--) { const c = (rows[i] || []).findIndex((v, k) => !use.includes(k) && re.test(String(v ?? '')) && String(v).length < 40); if (c >= 0) return c; } return -1; };
+      let ac = -1; for (const re of [/PENDING|CLOSING/i, /ARREAR|OUTSTANDING|DUES|બાકી/i, /AMOUNT|\bAMT\b|રકમ/i]) { ac = head(re); if (ac >= 0) break; }
+      const out = [];
+      rows.forEach((r, i) => use.forEach((c) => {
+        const v = (r || [])[c], n = cellNo(v), dg = String(v ?? '').replace(/\D/g, '');
+        // A wrongly typed number in the consumer no. column (6 to 13 digits) is kept in the list to be corrected.
+        const bad = !n && c === main && i > first[main] && dg.length >= 6 && dg.length <= 13 && /^[\d\s\/.-]+$/.test(String(v).trim());
+        if (n || bad) out.push({ no: n || dg, amt: ac >= 0 && use.length === 1 ? cellAmt(r[ac]) : null, src });
+      }));
+      return out;
+    }
+    function fromText(t) {
+      const lines = t.split(/\r?\n/).filter((l) => l.trim());
+      const plain = lines.every((l) => /^[\d\s,;|\/.\-]+$/.test(l)) && !/\t/.test(t);
+      if (!plain) { const got = fromRows(lines.map((l) => l.split(/[\t|;]|,(?=\D|\d{11}\b)/)), 'Paste'); if (got.length) return got; }
+      const out = [];
+      (t.replace(/(\d{5})\s*\/\s*(\d{5})\s*\/\s*(\d)/g, '$1$2$3').match(/\d+/g) || []).forEach((x) => { const n = cellNo(x); if (n) out.push({ no: n, amt: null, src: 'Paste' }); else if (x.length >= 8 && x.length <= 13 && !(x.length === 10 && /^[6-9]/.test(x))) out.push({ no: x, amt: null, src: 'Paste' }); });
+      return out;
+    }
+    const fromOcr = (rows, src) => rows.map((q) => {
+      const a = q.row.map((t) => t.replace(/^[^\d-]+|[^\d]+$/g, '')).find((t) => /^\d{1,7}[.,]\d{1,2}$/.test(t));
+      return { no: q.no || q.raw, amt: a ? +a.replace(',', '.') : null, src, img: q.img, row: q.row, ocr: !q.text };
+    });
+
+    // Name check, for photos only (a wrongly read digit can be another real consumer): some word of the name must be in the row.
+    const near1 = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return Math.max(a.length, b.length) - i - j <= 1; };
+    const COMMON = /^(BHAI|BEN|RATHWA|RATHVA|KOLI|NAYKA|NAYAK|BHIL|TADVI|PATEL|BARIA|BARIYA|SHREE|SHRI|KUMAR|VILL|TALUKA|FALIYA|FALIA|FALIYU|JETPUR|ROAD)$/;
+    const wordsOf = (a) => a.join(' ').toUpperCase().split(/[^A-Z]+/).filter((w) => w.length >= 4 && !COMMON.test(w)).map((w) => (w.length > 7 ? w.replace(/(BHAI|BEN)$/, '') : w));
+    function nameOk(e, d) {
+      const n = wordsOf([d.consumer_name || '']), r = wordsOf(e.row || []);
+      if (!n.length || r.length < 2) return null; // cannot say
+      return n.some((w) => r.some((x) => near1(w, x)));
+    }
+    // Likely consumers for a number that is not in the master: one digit different, missing or extra.
+    function guess(e) {
+      const M = master(), s = e.no, out = new Set();
+      if (s.length === 11) for (let i = 0; i < 11; i++) for (let k = 0; k < 10; k++) { const t = s.slice(0, i) + k + s.slice(i + 1); if (t !== s && M.has(t)) out.add(t); }
+      if (s.length === 10) for (let i = 0; i <= 10; i++) for (let k = 0; k < 10; k++) { const t = s.slice(0, i) + k + s.slice(i); if (M.has(t)) out.add(t); }
+      if (s.length === 12) for (let i = 0; i < 12; i++) { const t = s.slice(0, i) + s.slice(i + 1); if (M.has(t)) out.add(t); }
+      const all = [...out].map((n) => M.get(n));
+      // From a photo only a consumer whose name is in that row is offered; otherwise only when there is just one or two.
+      return e.row && e.ocr ? all.filter((d) => nameOk(e, d)).slice(0, 3) : all.length <= 2 ? all : [];
+    }
+    // State of one entry: ok = goes in the DC order; ask = can be ticked by hand; no = cannot go in.
+    function judge(e, issued) {
+      const d = master().get(e.no);
+      e.d = d || null;
+      if (!d) { e.st = 'no'; e.k = 'nf'; e.why = e.no.length === 11 ? 'Not in the master file' : 'Number not complete (' + e.no.length + ' digits)'; if (!e.g || e.gFor !== e.no) { e.g = guess(e); e.gFor = e.no; } return; }
+      const p = dcPend(d);
+      if (!(p > 0)) { e.st = 'no'; e.k = 'paid'; e.why = 'No arrears now (paid)'; return; }
+      const why = [];
+      if (e.ocr && !e.fixed && nameOk(e, d) === false) why.push('Name in the photo looks different, check the number');
+      if (window.bdDcNoDisp && d.dc_disp) why.push('Dispute');
+      if (window.bdDcNoX && dcIsX(d)) why.push('Meter status X');
+      if (window.bdDcNoNL && d.dc_nl && !d.dc_chq) why.push('NOT LIABLE');
+      if (issued.has(e.no)) why.push('Already in a DC order of the last ' + dcSkipDays() + ' day(s)');
+      e.st = why.length ? 'ask' : 'ok'; e.k = why.length ? 'ask' : 'ok'; e.why = why.join(', ') || (d.dc_chq ? 'Ready · cheque return' : 'Ready');
+    }
+    const on = (e) => (e.st === 'no' ? false : e.tick != null ? e.tick : e.st === 'ok');
+
+    function open() {
+      if (!master()) { alert2('Load the master file first.'); return; }
+      const me = window.bdEmail || '';
+      if (owner !== me) { list = []; owner = me; }
+      let view = '', busy = false, closed = false, doneOrder = null;
+      const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-impbox' });
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Import DC order');
+      const close = () => { closed = true; bg.remove(); document.removeEventListener('keydown', esc); if (window.bdOcr) window.bdOcr.stop(); };
+      const esc = (ev) => { if (ev.key === 'Escape' && !busy && document.querySelectorAll('.bd-rmkbg').length === 1) close(); };
+      document.addEventListener('keydown', esc);
+      const note = mk('p', { className: 'bd-impnote', hidden: true }), body = mk('div', { className: 'bd-impbody' }), foot = mk('div', { className: 'row bd-impfoot' });
+      note.setAttribute('role', 'status');
+      const say = (t, bad) => { note.hidden = !t; note.textContent = t || ''; note.classList.toggle('bad', !!bad); };
+      const picker = (txt, accept, extra) => {
+        const inp = mk('input', Object.assign({ type: 'file', accept, className: 'bd-impfile' }, extra || {}));
+        if (extra && extra.cam) inp.setAttribute('capture', 'environment');
+        inp.addEventListener('change', async () => { const fs = [...inp.files]; await take(fs); inp.value = ''; });
+        return mk('label', { className: 'bd-btn bd-imppick' }, [txt, inp]);
+      };
+      const ta = mk('textarea', { rows: 5, placeholder: 'Paste consumer numbers, one below another, or copy the whole table from Excel' });
+      const pasteBox = mk('div', { className: 'bd-imppaste', hidden: true }, [ta, mk('div', { className: 'row' }, [mk('button', { type: 'button', className: 'bd-btn', textContent: 'Add to list', onclick: () => { const got = fromText(ta.value); if (!got.length) { say('No consumer number found in the pasted text.', true); return; } add(got); ta.value = ''; pasteBox.hidden = true; } })])]);
+      const pick = mk('div', { className: 'bd-imppicks' }, [
+        picker('📗 Excel / CSV', '.xls,.xlsx,.xlsm,.csv,.txt', { multiple: true }),
+        mk('button', { type: 'button', className: 'bd-btn bd-imppick', textContent: '📋 Paste numbers', onclick: () => { pasteBox.hidden = !pasteBox.hidden; if (!pasteBox.hidden) ta.focus(); } }),
+        picker('📷 Camera', 'image/*', { cam: true }),
+        picker('🖼 Photo / PDF', 'image/*,application/pdf,.pdf', { multiple: true })]);
+
+      function add(got) {
+        const have = new Map(list.map((e) => [e.no, e]));
+        let n = 0, dup = 0, over = 0;
+        got.forEach((e) => { const h = have.get(e.no); if (h) { dup++; if (h.amt == null) h.amt = e.amt; return; } if (list.length >= MAX) { over++; return; } have.set(e.no, e); list.push(e); n++; });
+        doneOrder = null; view = '';
+        say(bdFmt.int(n) + ' consumer number' + (n === 1 ? '' : 's') + ' added' + (dup ? ', ' + bdFmt.int(dup) + ' already in the list' : '') + (over ? '. ' + bdFmt.int(over) + ' left out: at most ' + bdFmt.int(MAX) + ' in one list' : '') + '.');
+        draw();
+      }
+      async function take(files) {
+        if (busy || !files.length) return;
+        busy = true; box.classList.add('busy');
+        const got = [], errs = [];
+        for (const f of files) {
+          if (closed) return;
+          const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf', isImg = /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name);
+          const pre = files.length > 1 ? f.name + ': ' : '';
+          try {
+            let g;
+            if (isPdf || isImg) {
+              say(pre + 'Reading the ' + (isPdf ? 'PDF' : 'photo') + '… (the first time needs internet, about 7 MB)');
+              if (!window.bdOcr) await new Promise((ok, bad) => { const s = mk('script', { src: 'dc-ocr.js', onload: ok, onerror: () => { s.remove(); bad(new Error('nolib')); } }); document.head.append(s); });
+              const M = master(), opt = { known: (n) => M.has(n), step: (t) => { if (!closed) say(pre + t); } };
+              g = fromOcr(await (isPdf ? window.bdOcr.readPdf(f, opt) : window.bdOcr.readImage(f, opt)), isPdf ? 'PDF' : 'Photo');
+            } else {
+              say(pre + 'Reading the file…');
+              const sheets = /\.(csv|txt)$/i.test(f.name) ? [{ rows: (await f.text()).split(/\r?\n/).map((l) => l.split(/[,\t|;]/).map((v) => v.replace(/^"|"$/g, ''))) }] : await a134Sheets(await f.arrayBuffer());
+              g = sheets.flatMap((sh) => fromRows(sh.rows || [], 'Excel'));
+            }
+            if (!g.length) throw new Error('none');
+            got.push(...g);
+          } catch (e) {
+            const m = e && e.message;
+            errs.push(pre + (m === 'none' ? 'no consumer number (11 digits) could be read.' + (isPdf || isImg ? ' Take the photo from straight above, in good light, with the whole consumer no. column in it.' : '')
+              : m === 'nolib' ? 'the photo reader could not be loaded. Check the internet and try again.' : m === 'password' ? 'this PDF has a password.' : m === 'badimage' ? 'this photo type cannot be opened here. Use JPG or PNG.'
+              : e && (e.name === 'NotFoundError' || e.name === 'NotReadableError') ? 'the phone or browser could not open the file. Save it to Downloads, then choose it again.' : 'this file could not be read.'));
+          }
+        }
+        busy = false; box.classList.remove('busy');
+        if (closed) return;
+        if (got.length) add(got); else say('');
+        if (errs.length) say((got.length ? note.textContent + ' ' : '') + errs.join(' ').replace(/^./, (c) => c.toUpperCase()), true);
+      }
+
+      function chosen() { return list.filter(on); }
+      function draw() {
+        dcPrep();
+        const issued = dcIssued();
+        list.forEach((e) => judge(e, issued));
+        const grp = { ok: 0, ask: 0, paid: 0, nf: 0 }; list.forEach((e) => grp[e.k]++);
+        const sel = chosen(), sP = sel.reduce((a, e) => a + dcPend(e.d), 0);
+        body.replaceChildren(); foot.replaceChildren();
+        if (doneOrder) { drawDone(); return; }
+        if (list.length) {
+          const chips = mk('div', { className: 'bd-impchips' });
+          [['', 'All', list.length, '#0b4f9c'], ['ok', 'Ready', grp.ok, '#15803d'], ['ask', 'Check', grp.ask, '#b45309'], ['paid', 'No arrears now', grp.paid, '#475569'], ['nf', 'Not found', grp.nf, '#b91c1c']].forEach(([k, t, n, c]) => {
+            const b = mk('button', { type: 'button', className: view === k ? 'on' : '', textContent: t + ' ' + bdFmt.int(n) }); b.style.setProperty('--ac', c); b.setAttribute('aria-pressed', view === k);
+            b.addEventListener('click', () => { view = k; draw(); }); chips.append(b);
+          });
+          const rows = list.map((e, i) => [e, i]).filter(([e]) => !view || e.k === view);
+          const tb = mk('tbody'), can = rows.filter(([e]) => e.st !== 'no');
+          const all = mk('input', { type: 'checkbox', checked: can.length > 0 && can.every(([e]) => on(e)), disabled: !can.length }); all.setAttribute('aria-label', 'Tick all shown');
+          all.addEventListener('change', () => { can.forEach(([e]) => { e.tick = all.checked; }); draw(); });
+          rows.slice(0, SHOW).forEach(([e, i]) => tb.append(line(e, i)));
+          const th = mk('tr', {}, [mk('th', {}, [all]), ...['SR', 'Consumer No / Status', 'Consumer Name'].map((t) => mk('th', { textContent: t })), mk('th', { className: 'num', textContent: 'Pending now (₹)' }), mk('th', { className: 'num', textContent: 'Amount in file (₹)' }), mk('th', { textContent: 'Village' }), mk('th', { textContent: 'Meter No' }), mk('th')]);
+          body.append(chips, mk('div', { className: 'bd-tablewrap' }, [mk('table', { className: 'bd-table bd-imptable' }, [mk('thead', {}, [th]), tb])]));
+          if (rows.length > SHOW) body.append(mk('p', { className: 'who', textContent: 'First ' + SHOW + ' of ' + bdFmt.int(rows.length) + ' shown.' }));
+          body.append(mk('p', { className: 'who', textContent: 'The DC order takes "Pending now" from the dashboard. "Amount in file" is only for checking and is not saved.' }));
+        } else body.append(mk('p', { className: 'bd-msg', textContent: 'Choose an Excel, paste the numbers, or take a photo of the DC order. Only the consumer number is needed; column names and format can be anything. Several files or photos can be added one after another.' }));
+        const n = Math.min(sel.length, DC_MAX);
+        const go = mk('button', { type: 'button', className: 'bd-btn bd-impgo', textContent: 'Issue DC order (' + bdFmt.int(n) + ')', disabled: !n });
+        go.addEventListener('click', () => issue(go));
+        foot.append(mk('span', { className: 'bd-impsum', textContent: sel.length ? bdFmt.int(sel.length) + ' ticked · ₹' + bdFmt.int(sP) + (sel.length > DC_MAX ? ' · first ' + DC_MAX + ' go in this order, the rest stay in the list' : '') : '' }));
+        if (list.length) foot.append(mk('button', { type: 'button', className: 'bd-btn', textContent: 'Clear list', onclick: () => { list = []; say(''); draw(); } }));
+        foot.append(mk('button', { type: 'button', className: 'bd-btn', textContent: 'Close', onclick: close }), go);
+      }
+      function line(e, i) {
+        const d = e.d, tr = mk('tr', { className: 'k-' + e.k }), c = mk('input', { type: 'checkbox', checked: on(e), disabled: e.st === 'no' });
+        c.setAttribute('aria-label', 'Take ' + e.no);
+        c.addEventListener('change', () => { e.tick = c.checked; draw(); });
+        const no = mk('td', { className: 'no' });
+        if (e.img) no.append(mk('img', { src: e.img, alt: 'Number in the photo' }));
+        const redo = (v) => { const n = payNo(v); if (!n || n === e.no) return; if (list.some((x) => x !== e && x.no === n)) { list.splice(list.indexOf(e), 1); say(n + ' is already in the list, so this row was removed.'); } else { e.no = n; e.fixed = true; e.tick = null; } draw(); };
+        if (e.k === 'nf' || (e.ocr && e.k === 'ask')) {
+          const inp = mk('input', { type: 'text', value: e.no, inputMode: 'numeric', maxLength: 14, className: 'fix' }); inp.setAttribute('aria-label', 'Correct the consumer number');
+          inp.addEventListener('change', () => redo(inp.value)); inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') inp.blur(); });
+          no.append(inp);
+          (e.k === 'nf' ? e.g : []).forEach((x) => no.append(mk('button', { type: 'button', className: 'bd-btn sug', textContent: 'Use ' + x.consumer_no + ' · ' + x.consumer_name, onclick: () => redo(x.consumer_no) })));
+        } else no.append(mk('span', { textContent: e.no }));
+        no.append(mk('span', { className: 'st', textContent: e.why }));
+        const p = d ? dcPend(d) : null, diff = p != null && e.amt != null && Math.abs(p - e.amt) >= 1;
+        tr.append(mk('td', {}, [c]), mk('td', { textContent: i + 1 }), no, mk('td', { textContent: d ? d.consumer_name : '' }),
+          mk('td', { className: 'num', textContent: p == null ? '' : bdFmt.num(p) }), mk('td', { className: 'num' + (diff ? ' diff' : ''), textContent: e.amt == null ? '' : bdFmt.num(e.amt) }), mk('td', { textContent: d && d.village !== 'NOT MAPPED' ? d.village || '' : '' }), mk('td', { textContent: d ? d.meter_no || '' : '' }),
+          mk('td', {}, [mk('button', { type: 'button', className: 'bd-btn del', textContent: '✖', title: 'Remove from the list', onclick: () => { list.splice(list.indexOf(e), 1); draw(); } })]));
+        return tr;
+      }
+      async function issue(go) {
+        const sel = chosen(), rows = sel.map((e) => e.d).sort(dcSorts[window.bdDcSort] || dcSorts.cmbr).slice(0, DC_MAX);
+        if (!rows.length || busy) return;
+        const c = { rows, sP: rows.reduce((a, d) => a + dcPend(d), 0), slab: 'Imported list', cyc: '', rmkf: '' };
+        const staff = await dcAskStaff(c);
+        if (!staff) return;
+        c.staff = staff; busy = true; go.disabled = true; say('Saving the DC order…');
+        const o = await dcIssue(c, staff, 'The DC order could not be saved: ');
+        busy = false;
+        if (!o) { say(sErr() || 'The DC order could not be saved.', true); go.disabled = false; return; }
+        const took = new Set(rows.map((d) => d.consumer_no));
+        list = list.filter((e) => !took.has(e.no)); doneOrder = { o, rows };
+        say(''); dash.draw('dcmsg'); draw();
+        if (dcCanShare(o)) dcShareDlg(o);
+      }
+      const sErr = () => { const e = document.getElementById('dc-sfail'); return e && !e.hidden ? e.textContent : ''; };
+      function drawDone() {
+        const { o, rows } = doneOrder;
+        body.append(mk('p', { className: 'bd-impok', textContent: '✅ DC order made: ' + bdFmt.int(o.n) + ' consumers · ₹' + bdFmt.int(o.total) + ' · ' + o.staff.team + ' · DC Date ' + o.staff.dcDate + '. It is now in the DC Report.' }));
+        const b = (t, fn) => mk('button', { type: 'button', className: 'bd-btn', textContent: t, onclick: fn });
+        const r = mk('div', { className: 'row' });
+        if (dcCanShare(o)) r.append(b('📱 Staff link', () => dcShareDlg(o)));
+        r.append(b('DC Order PDF', async () => {
+          try {
+            const downloads = await claude.use('downloads'), sorted = rows.map((d, i) => [d, i]).sort((x, y) => String(x[0].sdn).localeCompare(String(y[0].sdn)) || x[1] - y[1]).map((x) => x[0]);
+            await downloads.save({ filename: 'Bodeli_DC_Order_' + o.date + '_' + String(o.staff.team).replace(/[^A-Za-z0-9]+/g, '_') + '_' + o.n + '.pdf', data: new TextEncoder().encode(window.bdMakeDcPdf(sorted, o)) });
+          } catch (e) { say('PDF failed or was cancelled.', true); }
+        }), b('Open DC Report', () => { close(); bdShowTab('dcr'); }));
+        body.append(r);
+        foot.append(...(list.length ? [b('Back to list (' + bdFmt.int(list.length) + ' left)', () => { doneOrder = null; draw(); })] : [b('Import another', () => { doneOrder = null; draw(); })]), b('Close', close));
+      }
+      box.append(mk('h3', { textContent: '📥 Import DC order' }), pick, pasteBox, note, body, foot);
+      bg.append(box); document.body.append(bg);
+      draw();
+    }
+    const alert2 = (t) => document.querySelectorAll('#imp-msg').forEach((e) => { e.hidden = !t; e.textContent = t; });
+    document.querySelectorAll('#imp-open').forEach((b) => b.addEventListener('click', () => { alert2(''); open(); }));
+  })();
 </script>
 <script>
   // ---------- Guideline & Notes: Division admin uploads any file (PDF, Word, Excel…); every login can open / download ----------
