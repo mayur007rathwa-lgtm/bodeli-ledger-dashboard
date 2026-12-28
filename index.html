@@ -1619,7 +1619,12 @@
   // A publishable key (sb_publishable_…) is not a JWT, so it goes only in apikey; Authorization carries a signed-in user's token.
   const sbHeaders = async (extra) => { const t = await sbToken(); const h = { apikey: SB.key }; if (t && t !== SB.key) h.Authorization = 'Bearer ' + t; return Object.assign(h, extra || {}); };
   const sbObj = (path) => SB.url + '/storage/v1/object/' + SB.bucket + '/' + path.split('/').map(encodeURIComponent).join('/');
-  async function sbGet(path) { return fetch(SB.url + '/storage/v1/object/authenticated/' + SB.bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), { headers: await sbHeaders(), cache: 'no-store' }); }
+  // Supabase's Smart CDN can answer with the old copy of a file for up to 60 seconds after it is saved. The .json / .json.gz files are saved
+  // again under the same name (DC order list, remarks, payment, master list), so each read gets its own address and comes from the server.
+  // Master parts (.txt.gz) get a new name on every upload and stay cached.
+  let sbNonce = 0;
+  const sbFresh = (path) => (/\.json(\.gz)?$/.test(path) ? '?cacheNonce=' + Date.now().toString(36) + '-' + (++sbNonce) + '-' + Math.random().toString(36).slice(2, 8) : '');
+  async function sbGet(path) { return fetch(SB.url + '/storage/v1/object/authenticated/' + SB.bucket + '/' + path.split('/').map(encodeURIComponent).join('/') + sbFresh(path), { headers: await sbHeaders(), cache: 'no-store' }); }
   async function sbPut(path, blob, type) {
     const r = await fetch(sbObj(path), { method: 'POST', headers: await sbHeaders({ 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': 'no-cache' }), body: blob });
     if (!r.ok) { let t = ''; try { t = await r.text(); } catch (e) { t = ''; } throw new Error('Supabase upload ' + r.status + ': ' + t.slice(0, 300)); }
@@ -4534,17 +4539,63 @@
   }
 
   // ---------- Issued DC orders: this login's list (window.bdDcOrders) and the DC Report list (window.bdDcrOrders) ----------
+  // Orders this page changed, kept until 2 minutes after its last save. If the server still answers with an older list, they are put back,
+  // so the next save cannot drop a DC order just issued or bring back one just deleted.
+  const OWN_MS = 120000;
+  let ownSaved = new Map(); // login|order id -> {t, o}
+  function ownKeep(list, prev) {
+    const t = performance.now(), me = dcMe(), was = new Map(prev.map((o) => [o.id, JSON.stringify(o)]));
+    list.forEach((o) => { const k = me + '|' + o.id; if (ownSaved.has(k) || was.get(o.id) !== JSON.stringify(o)) ownSaved.set(k, { t, o }); });
+  }
+  function ownMerge(list) {
+    const t = performance.now(), me = dcMe() + '|', out = new Map(list.map((o) => [o.id, o])), add = [];
+    for (const [k, x] of ownSaved) {
+      if (t - x.t > OWN_MS) { ownSaved.delete(k); continue; }
+      if (!k.startsWith(me)) continue;
+      const cur = out.get(x.o.id);
+      if (!cur) add.push(x.o);
+      else if (!cur.deleted) out.set(x.o.id, x.o); // deleted on another device: stays deleted
+    }
+    return [...add.reverse(), ...out.values()];
+  }
+  let idxRead = []; // the list as last read, to know what a save changes
+  // The permanent history has every DC order issued. An order of the last 7 days that is in the history and has its file, but is not in
+  // the list, is put back; one deleted in the history stays deleted. Starts from 28-12-2026: Sir did not want the lost orders of 27-12-2026.
+  async function dcHeal(list) {
+    if (window.bdIsBilling) return null;
+    const t = new Date(); t.setDate(t.getDate() - 7);
+    const day = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'), from = day > '20261228' ? day : '20261228';
+    const evs = await histQ('bd_dc_history', 'kind=in.(order_issue,order_staff,order_delete)&owner=eq.' + encodeURIComponent(String(window.bdEmail || '').toLowerCase()) + '&order_id=gte.' + from, ofRow);
+    const have = new Map(list.map((o) => [o.id, o])), made = new Map(), staff = new Map(), gone = new Map();
+    evs.forEach((e) => { if (e.kind === 'order_issue') made.set(e.oid, e.data); else if (e.kind === 'order_staff') staff.set(e.oid, e); else gone.set(e.oid, e); });
+    let n = 0;
+    for (const [id, e] of gone) { const o = have.get(id); if (o && !o.deleted) { have.set(id, Object.assign({}, o, { deleted: e.at, deletedBy: window.bdEmail || '' })); n++; } }
+    for (const [id, m] of made) {
+      if (have.has(id) || !m || !m.id) continue;
+      if (!(await dcGetStrict(dcFolder(dcMe()) + id + '.json.gz'))) continue; // its file was never saved
+      const s = staff.get(id), g = gone.get(id);
+      have.set(id, Object.assign({}, m, s ? { staff: s.data.to, edited: s.at } : {}, g ? { deleted: g.at, deletedBy: window.bdEmail || '' } : {})); n++;
+    }
+    return n ? [...have.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))) : null;
+  }
   async function dcLoadIndex() {
     let list = [];
-    if (dcOnline()) { const j = await dcGetStrict(dcFolder(dcMe()) + 'orders.json.gz'); list = (j && j.list) || []; }
+    if (dcOnline()) { const j = await dcGetStrict(dcFolder(dcMe()) + 'orders.json.gz'); list = idxRead = ownMerge((j && j.list) || []); }
     else list = (lsGet(LS.idx) || {}).list || [];
     window.bdDcGone = list.filter((o) => o.deleted);
     window.bdDcOrders = list.filter((o) => !o.deleted);
+    if (!dcOnline()) return;
+    let fixed = null;
+    try { fixed = await dcHeal(list); } catch (e) { return; } // history not readable now: checked again on the next load
+    if (!fixed) return;
+    window.bdDcGone = fixed.filter((o) => o.deleted);
+    window.bdDcOrders = fixed.filter((o) => !o.deleted);
+    try { await dcSaveIndex(window.bdDcOrders); } catch (e) { /* shown now; saved with the next change */ }
   }
   // list = the live orders; the deleted ones (bdDcGone) are always written back with them.
   async function dcSaveIndex(live) {
     const list = [...live, ...window.bdDcGone];
-    if (dcOnline()) await dcPutJson(dcFolder(dcMe()) + 'orders.json.gz', { at: new Date().toISOString(), list });
+    if (dcOnline()) { await dcPutJson(dcFolder(dcMe()) + 'orders.json.gz', { at: new Date().toISOString(), list }); ownKeep(list, idxRead); idxRead = list; }
     else if (!lsSet(LS.idx, { list })) throw new Error('This browser could not save the DC order list.');
   }
   const sShow = (msg) => document.querySelectorAll('#dc-sfail').forEach((e) => { e.hidden = !msg; e.textContent = msg || ''; });
