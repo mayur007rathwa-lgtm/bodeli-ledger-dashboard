@@ -244,6 +244,13 @@
   .bd-mlist .tag.v { background: #dbeafe; color: #1e40af; }
   .bd-btn.del { color: #b91c1c; border-color: #fca5a5; min-height: 28px; padding: 3px 10px; }
   .bd-btn.bd-clearall { color: #b45309; border-color: #fcd34d; font-weight: 600; }
+  body.bd-billing #dcr-pay { display: none; }
+  .bd-rmkbox.bd-payrmk { width: min(980px, 100%); }
+  .bd-payrmk .bd-tablewrap { max-height: 55vh; }
+  .bd-payrmk input[type=checkbox] { width: 20px; height: 20px; padding: 0; }
+  .bd-payrmk .sum { margin: 0; font-size: 15px; font-weight: 600; }
+  .bd-payrmk .row .bd-btn { min-height: 44px; }
+  .bd-payrmk .ok { background: var(--bd-brand); color: #fff; }
   .bd-dcrfind { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
   .bd-dcrfind label { font-size: 14px; font-weight: 600; }
   .bd-dcrfind input { font: inherit; font-size: 16px; flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 8px 12px; color: var(--color-fg); background: var(--bd-card); border: 1px solid var(--color-border-line); border-radius: 8px; }
@@ -1144,7 +1151,7 @@
     <div class="bd-listbar">
       <div>
         <h2>DC Report</h2>
-        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks given on that DC order. Delete only hides an order here; it stays in DC History. PDF and Excel give the same DC order again. ✎ Edit team / staff changes the team or staff of an order after it is issued.</p>
+        <p class="sub">Every DC order issued from the DC Order tab is kept here with the team / gang and staff it was given to. Press ✎ Remarks entry on a DC order to enter the result for each consumer (Meter Remove, Pole Cut, Paid, House Lock…); the cards count the remarks given on that DC order. When a 117 PRT payment file is uploaded in Arrears Details, or ₹ Update payment remarks is pressed, a list of Fully Paid / Partial Paid remarks (payments from the DC Date onwards) is shown first; they are saved only after OK. Delete only hides an order here; it stays in DC History. PDF and Excel give the same DC order again. ✎ Edit team / staff changes the team or staff of an order after it is issued.</p>
       </div>
       <div class="bd-actions">
         <label class="bd-armode" for="dcr-from">From <input type="date" id="dcr-from"></label>
@@ -1153,9 +1160,11 @@
         <label class="bd-armode" for="dcr-login" id="dcr-login-w" hidden>Login <select id="dcr-login"></select></label>
         <button type="button" id="dcr-xlsx" class="bd-btn">DC Report Excel</button>
         <button type="button" id="dcr-cxlsx" class="bd-btn">Consumer-wise Excel</button>
+        <button type="button" id="dcr-pay" class="bd-btn">₹ Update payment remarks</button>
         <button type="button" id="dcr-hist" class="bd-btn">🕘 DC History</button>
         <span class="bd-status" id="dcr-busy" hidden>Loading…</span>
         <span class="bd-status" id="dcr-done" hidden>File is ready.</span>
+        <span class="bd-status" id="dcr-paymsg" hidden></span>
         <span class="bd-status bad" id="dcr-fail" hidden></span>
       </div>
     </div>
@@ -3151,8 +3160,14 @@
       catch (e) { payShow('pay-pubfail', 'Read, but could not save to the server: ' + String((e && e.message) || e).slice(0, 160)); }
       if (shared) { window.bdPay = null; await window.bdPayReload(); }
       else { pay.shared = false; window.bdPay = pay; payRefresh(); }
-      if (shared) payShow('pay-pub', 'Saved on the server. Only this login sees this payment file.');
-      else if (!document.querySelector('#pay-pubfail:not([hidden])')) payShow('pay-local');
+      const okId = shared ? 'pay-pub' : 'pay-local', okTxt = shared ? 'Saved on the server. Only this login sees this payment file.' : 'Added in this browser only (not saved on the server).';
+      const pubFail = !shared && document.querySelector('#pay-pubfail:not([hidden])');
+      if (!pubFail) {
+        payShow(okId, okTxt + ' Checking the DC orders for payment remarks…');
+        try {
+          payShow(okId, okTxt + ' ' + (await window.bdPayRemarks(window.bdPay)));
+        } catch (e) { payShow('pay-pubfail', 'The payment file is ready, but the DC Report remarks could not be added: ' + String((e && e.message) || e).slice(0, 160) + ' Press Update payment remarks in DC Report to try again.'); }
+      }
     } catch (e) {
       const fileErr = e && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
       payShow('pay-fail', fileErr ? 'The phone or browser could not open the file. Save it to Downloads or use a computer, then choose it again.'
@@ -4052,6 +4067,7 @@
   }
   async function histAdd(evs) {
     if (!evs.length) return;
+    if (evs.length > 500) { for (let i = 0; i < evs.length; i += 500) await histAdd(evs.slice(i, i + 500)); return; }
     if (!dcOnline()) {
       if (!lsSet(LS.hist, { list: ((lsGet(LS.hist) || {}).list || []).concat(evs) })) throw new Error('This browser has no room to save the history.');
     } else {
@@ -4116,7 +4132,7 @@
   // The DC order a remark belongs to: the one it was given on, else the last one issued before it.
   const ordAt = (no, at) => { let hit = null; for (const o of ordsOf(no)) if (String(o.at) <= String(at || '')) hit = o; return hit; };
   const ordOfRmk = (no, r) => { if (r.o) return ordsOf(no).find((o) => o.id === r.o) || null; return ordAt(no, r.at); };
-  const rmkData = (r) => { const d = {}; ['t', 'd', 'r', 'a', 'c', 'x', 's'].forEach((k) => { if (r[k]) d[k] = r[k]; }); return d; };
+  const rmkData = (r) => { const d = {}; ['t', 'd', 'r', 'a', 'c', 'x', 's', 'p', 'pl'].forEach((k) => { if (r[k]) d[k] = r[k]; }); return d; };
 
   window.bdDcGone = []; // this login's deleted DC orders: hidden everywhere except the history
   window.bdDcOrders = []; window.bdDcHLogin = ''; window.bdDcRmkFrom = '';
@@ -4240,6 +4256,138 @@
     sel.focus();
   }
   window.bdDcRmkEdit = dcRmkEdit;
+
+  // ---------- Payment remarks from 117 PRT: after an upload (or the DC Report button) a list is shown first; OK gives Fully Paid / Partial Paid to the consumers of every DC order, old ones too ----------
+  // Counted: payments dated on or after the DC Date, up to the consumer's next DC order (that one takes the later payments).
+  // A remark entered by hand (office or staff) stays as it is; only an empty remark or an earlier auto remark (p) is filled.
+  // p = made from 117 PRT, pl = {payment date: amount}, so dates missing in a later file are not lost and the same file adds nothing.
+  // Every read here is strict: if a list cannot be read, nothing is written.
+  // payRmkPlan only reads: items = the remarks that would be saved, [{o: order, d: its consumer row, no, n: remark}].
+  async function payRmkPlan(pay) {
+    const items = [], res = { items, kept: 0, miss: 0 };
+    const on = dcOnline(), me = on ? dcMe() : '', day = (o) => isoOfDmy((o.staff && o.staff.dcDate) || o.date).replace(/-/g, '');
+    const keys = on ? [...new Set([me, ...(window.bdIsAdmin ? dcLogins().map((l) => l.key) : [])])] : [''];
+    const orders = [], saved = [];
+    for (const k of keys) {
+      const oj = on ? await dcGetStrict(dcFolder(k) + 'orders.json.gz') : lsGet(LS.idx), rj = on ? await dcGetStrict(dcFolder(k) + 'remarks.json.gz') : lsGet(LS.rmk);
+      ((oj && oj.list) || []).filter((o) => !o.deleted && day(o)).forEach((o) => orders.push(Object.assign({}, o, on ? { login: k } : {})));
+      ((rj && rj.list) || []).filter(([, r]) => r && r.t).forEach((x) => saved.push(x));
+    }
+    // Each consumer's DC orders, oldest first, and the payments that belong to each one.
+    const byNo = new Map();
+    orders.sort((a, b) => day(a).localeCompare(day(b)) || String(a.at).localeCompare(String(b.at)))
+      .forEach((o) => new Set((o.nos || []).map(String)).forEach((no) => { if (pay.map.has(no)) { if (!byNo.has(no)) byNo.set(no, []); byNo.get(no).push(o); } }));
+    const work = new Map(); // order -> [[consumer no., {date: amount}]]
+    byNo.forEach((L, no) => L.forEach((o, i) => {
+      const from = day(o), next = L[i + 1] ? day(L[i + 1]) : '99999999';
+      const pl = Object.entries(pay.map.get(no).dl || {}).filter(([d, a]) => d >= from && d < next && a);
+      if (pl.length) { if (!work.has(o)) work.set(o, []); work.get(o).push([no, Object.fromEntries(pl)]); }
+    }));
+    if (!work.size) return res;
+    while (ordBusy) await ordBusy.catch(() => {});
+    ordRmk = new Map(); ordSeen = new Set(); histFiles = null; // staff may have sent remarks since the page was opened
+    await ordNeed([...work.keys()]);
+    // Remarks saved before the history began are only in the remark lists.
+    const old = new Map();
+    saved.forEach(([no, r]) => {
+      const L = (byNo.get(no) || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      const o = r.o ? L.find((x) => x.id === r.o) : L.filter((x) => String(x.at) <= String(r.at || '')).pop();
+      if (!o) return;
+      const k = o.id + '|' + no, c = old.get(k); if (!c || String(c.at || '') < String(r.at || '')) old.set(k, r);
+    });
+    for (const [o, list] of work) {
+      const todo = [];
+      list.forEach(([no, pl]) => {
+        const h = ordRmk.get(o.id) && ordRmk.get(o.id).get(no), s = old.get(o.id + '|' + no), r = h && (!s || String(h.at) >= String(s.at || '')) ? h : s;
+        if (r && !r.p) { res.kept++; return; } // by hand, or removed by hand
+        todo.push([no, pl, r]);
+      });
+      if (!todo.length) continue;
+      let rows;
+      try { const k = (o.login || '') + '|' + o.id; if (!window.bdDcrCache.has(k)) window.bdDcrCache.set(k, (await dcOpenOrder(o)).rows); rows = new Map(window.bdDcrCache.get(k).map((d) => [String(d.consumer_no), d])); } catch (e) { res.miss++; continue; }
+      todo.forEach(([no, now, r]) => {
+        const d = rows.get(no);
+        if (!d) return;
+        // Payments already known when the order was issued are not in its Pending Arrears any more.
+        const k = isoOfDmy(d.dc_date).replace(/-/g, '');
+        if (k) Object.keys(now).forEach((x) => { if (x < k) delete now[x]; else if (x === k) now[x] = Math.round((now[x] - (+d.dc_amt || 0)) * 100) / 100; });
+        const pl = Object.assign({}, r && r.pl, now), days = Object.keys(pl).filter((x) => pl[x] > 0).sort();
+        const paid = Math.round(Object.values(pl).reduce((s, a) => s + a, 0) * 100) / 100;
+        if (!(paid > 0) || !days.length) return;
+        const last = days[days.length - 1], n = { t: paid > dcPend(d) - 1 ? 'full' : 'partial', a: String(paid), d: last.slice(6) + '-' + last.slice(4, 6) + '-' + last.slice(0, 4), p: 1, pl, o: o.id, h: 1 };
+        if (r && r.t === n.t && r.a === n.a && r.d === n.d) return; // already there
+        items.push({ o, d, no, n });
+      });
+    }
+    return res;
+  }
+  async function payRmkSave(items) {
+    const me = dcOnline() ? dcMe() : '', at = new Date().toISOString(), evs = [], before = new Map(window.bdRmk), last = new Map();
+    items.slice().sort((a, b) => dcrSort(a.o, b.o)).forEach(({ o, d, no, n }) => { // oldest DC order first
+      n.at = at; if (me) n.by = me;
+      evs.push(histNew('remark', { at, no, oid: o.id, data: Object.assign(rmkData(n), { nm: d.consumer_name || '' }) }));
+      // The consumer's current remark is the one of the newest DC order.
+      const cur = window.bdRmk.get(no), co = cur && cur.t && !last.has(no) && cur.o && cur.o !== o.id ? ordsOf(no).find((x) => x.id === cur.o) : null;
+      if (!co || String(co.at) <= String(o.at)) { window.bdRmk.set(no, n); last.set(no, n); }
+    });
+    try { await dcSaveRemarks(evs); } catch (e) { window.bdRmk = before; throw e; }
+    window.bdRmkVer++; dcRedraw();
+  }
+  const payRmkCount = (L) => bdFmt.int(L.filter((x) => x.n.t === 'full').length) + ' Fully Paid, ' + bdFmt.int(L.filter((x) => x.n.t === 'partial').length) + ' Partial Paid';
+  // The list and OK / Cancel. Gives back the line to show; nothing is saved without OK.
+  window.bdPayRemarks = async function (pay) {
+    if (window.bdIsBilling || !pay) return '';
+    const plan = await payRmkPlan(pay), t = [];
+    const tail = (p) => { if (p.kept) t.push(bdFmt.int(p.kept) + ' paid consumers already have a remark entered by hand; it is not changed.'); if (p.miss) t.push(bdFmt.int(p.miss) + ' DC orders could not be opened; press Update payment remarks in DC Report again for them.'); return t.join(' '); };
+    if (!plan.items.length) { t.push('No new payment remark for the DC Report.'); return tail(plan); }
+    const list = plan.items.slice().sort((a, b) => dcrSort(b.o, a.o)), off = new Set();
+    const done = await new Promise((resolve) => {
+      const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+      const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-payrmk' });
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Payment remarks');
+      const sum = mk('p', { className: 'sum' }), bad = mk('p', { className: 'bad', hidden: true });
+      const ok = mk('button', { type: 'button', className: 'bd-btn ok' }), no = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' });
+      const picked = () => list.filter((x) => !off.has(x));
+      const tell = () => { const L = picked(); sum.textContent = payRmkCount(L) + ' · Total ₹' + bdFmt.int(L.reduce((s, x) => s + +x.n.a, 0)); ok.textContent = 'OK, add ' + bdFmt.int(L.length) + ' remark' + (L.length === 1 ? '' : 's'); ok.disabled = !L.length; all.checked = L.length === list.length; };
+      const all = mk('input', { type: 'checkbox', ariaLabel: 'All' }), boxes = [];
+      const body = mk('tbody', {}, list.map((x) => {
+        const c = mk('input', { type: 'checkbox', checked: true, ariaLabel: x.no }); boxes.push(c);
+        c.addEventListener('change', () => { if (c.checked) off.delete(x); else off.add(x); tell(); });
+        return mk('tr', {}, [mk('td', {}, [c]), ...[x.no, rmkText(x.n), x.d.consumer_name || ''].map((v) => mk('td', { textContent: v })), mk('td', { className: 'num', textContent: bdFmt.int(dcPend(x.d)) }), ...[dcrDay(x.o), (x.o.staff && x.o.staff.team) || '(No team)'].map((v) => mk('td', { textContent: v }))]);
+      }));
+      all.addEventListener('change', () => { off.clear(); if (!all.checked) list.forEach((x) => off.add(x)); boxes.forEach((c) => { c.checked = all.checked; }); tell(); });
+      const head = mk('tr', {}, [mk('th', {}, [all]), ...['Consumer No', 'Remark to be added', 'Consumer Name'].map((h) => mk('th', { textContent: h })), mk('th', { className: 'num', textContent: 'DC Pending (₹)' }), ...['DC Date', 'Team / Gang'].map((h) => mk('th', { textContent: h }))]);
+      let busy = false;
+      const close = (v) => { if (busy) return; bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
+      const esc = (ev) => { if (ev.key === 'Escape') close(0); };
+      document.addEventListener('keydown', esc);
+      no.addEventListener('click', () => close(0));
+      ok.addEventListener('click', async () => {
+        busy = true; ok.disabled = no.disabled = true; ok.textContent = 'Saving…'; bad.hidden = true;
+        const key = (x) => [x.o.id, x.no, x.n.t, x.n.a, x.n.d].join('|');
+        try {
+          // Read again: a remark that staff sent while this list was open stays.
+          const want = new Set(picked().map(key)), L = (await payRmkPlan(pay)).items.filter((x) => want.has(key(x)));
+          if (L.length) await payRmkSave(L);
+          busy = false; close(L.length ? payRmkCount(L) : 'none');
+        } catch (e) { busy = false; no.disabled = false; tell(); bad.textContent = 'Could not save: ' + ((e && e.message) || e); bad.hidden = false; }
+      });
+      const range = pay.from ? 'Payment file ' + isoToDmyDash(pay.from) + ' to ' + isoToDmyDash(pay.to) + '. ' : '';
+      box.append(mk('h3', { textContent: 'Add payment remarks to DC Report?' }), sum,
+        mk('p', { className: 'who', textContent: range + 'Nothing is saved until you press OK. Untick a consumer to leave it out.' + (plan.kept ? ' ' + bdFmt.int(plan.kept) + ' paid consumers already have a remark entered by hand and are not in this list.' : '') }),
+        mk('div', { className: 'bd-tablewrap' }, [mk('table', { className: 'bd-table' }, [mk('thead', {}, [head]), body])]), bad, mk('div', { className: 'row' }, [no, ok]));
+      tell(); bg.append(box); document.body.append(bg); ok.focus();
+    });
+    t.push(!done ? 'Payment remarks were not added. To add them later, press Update payment remarks in DC Report.' : done === 'none' ? 'No new payment remark for the DC Report.' : 'DC Report remarks added: ' + done + '.');
+    return tail(plan);
+  };
+  const isoToDmyDash = (v) => v.slice(6) + '-' + v.slice(4, 6) + '-' + v.slice(0, 4);
+  document.querySelectorAll('#dcr-pay').forEach((b) => b.addEventListener('click', async () => {
+    if (!window.bdPay) { rShow('dcr-fail', 'No payment file yet. Upload the 117 PRT file in Arrears Details first.'); return; }
+    b.disabled = true; rShow('dcr-busy');
+    try { const m = await window.bdPayRemarks(window.bdPay); rShow('dcr-paymsg', m); }
+    catch (e) { rShow('dcr-fail', 'Payment remarks could not be added: ' + ((e && e.message) || e)); } finally { b.disabled = false; }
+  }));
 
   // ---------- Issued DC orders, date wise ----------
   const DC_SNAP = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_dc', 'address1', 'address2', 'village', 'tariff', 'cycle_no', 'route_code', 'book_no', 'meter_reader', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_src', 'dc_days', 'pend_arrears', 'rmk_t', 'rmk_text', 'rmk_short', 'dc_flag'];
@@ -4591,7 +4739,7 @@
     if (!window.bdDcrLogin) window.bdDcrLogin = LOGIN_ALL;
     sel.value = window.bdDcrLogin;
   }
-  const rShow = (id, msg) => ['dcr-busy', 'dcr-done', 'dcr-fail'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  const rShow = (id, msg) => ['dcr-busy', 'dcr-done', 'dcr-paymsg', 'dcr-fail'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
   async function dcrLoad() {
     let list = [];
     if (dcOnline()) {
@@ -5038,7 +5186,7 @@
       const o = ords.get(e.oid) || (e.kind.startsWith('order_') && e.data.id ? e.data : null), st = (o && o.staff) || {}, d = e.data || {}, tm = new Date(e.at), n = e.no || no || '';
       const who = labels[e.by] || e.by || me || 'This browser';
       const x = { sr: i + 1, date: tm.toLocaleDateString('en-GB').replace(/\//g, '-'), time: tm.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), consumer_no: n, consumer_name: names.get(n) || d.nm || '',
-        act: e.kind === 'remark' && !d.t ? 'Remark removed' : HK[e.kind] || e.kind, who: d.s && e.kind === 'remark' ? 'Staff: ' + d.s + ' (' + who + ')' : who,
+        act: e.kind === 'remark' && !d.t ? 'Remark removed' : HK[e.kind] || e.kind, who: d.s && e.kind === 'remark' ? 'Staff: ' + d.s + ' (' + who + ')' : d.p && e.kind === 'remark' ? '117 PRT upload (' + who + ')' : who,
         r_date: e.kind === 'remark' ? d.d || '' : '', r_amt: e.kind === 'remark' && d.a ? +d.a : null,
         dcDate: o ? dcrDay(o) || '' : '', team: st.team || '', staff: staffAll(st).map((s) => s.name).join('; '), ostat: o ? (o.deleted ? 'Deleted' : 'In DC Report') : e.oid ? 'Not found' : '', oid: e.oid };
       x.remark = e.kind === 'remark' ? (d.t ? rmkText(d) : d.was ? 'Was: ' + d.was : '') : e.kind === 'order_staff' ? 'From: ' + team(d.from) + ' → To: ' + team(d.to)
