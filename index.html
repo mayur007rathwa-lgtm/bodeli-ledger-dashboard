@@ -805,6 +805,7 @@
     <div class="bd-fl"><span>Meter Status</span><button type="button" class="bd-btn bd-fbtn" data-fcol="meter_status" data-flabel="Meter Status" aria-label="Filter Meter Status"><span data-draw="fbtn" data-fcol="meter_status">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Feeder</span><button type="button" class="bd-btn bd-fbtn" data-fcol="feeder" data-flabel="Feeder" aria-label="Filter Feeder"><span data-draw="fbtn" data-fcol="feeder">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Village</span><button type="button" class="bd-btn bd-fbtn" data-fcol="village" data-flabel="Village" aria-label="Filter Village"><span data-draw="fbtn" data-fcol="village">—</span><span aria-hidden="true">▾</span></button></div>
+    <div class="bd-fl" data-view="dc" hidden><span>Village Code</span><button type="button" class="bd-btn bd-fbtn" data-fcol="village_code" data-flabel="Village Code" aria-label="Filter Village Code"><span data-draw="fbtn" data-fcol="village_code">—</span><span aria-hidden="true">▾</span></button></div>
     <div class="bd-fl"><span>Solar Consumer</span><button type="button" class="bd-btn bd-fbtn" data-fcol="solar" data-flabel="Solar Consumer" aria-label="Filter Solar Consumer"><span data-draw="fbtn" data-fcol="solar">—</span><span aria-hidden="true">▾</span></button></div>
     <button type="button" id="f-reset" class="bd-btn">Clear all search and filters</button>
   </section>
@@ -1144,6 +1145,7 @@
           <th data-field="addr1_c"><span class="h">Address 1<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="addr1_c" data-flabel="Address 1" aria-label="Filter Address 1">▾</button></span></th>
           <th data-field="addr2_c"><span class="h">Address 2<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="addr2_c" data-flabel="Address 2" aria-label="Filter Address 2">▾</button></span></th>
           <th data-field="village"><span class="h">Village<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="village" data-flabel="Village" aria-label="Filter Village">▾</button></span></th>
+          <th data-field="village_code"><span class="h">Village Code<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="village_code" data-flabel="Village Code" aria-label="Filter Village Code">▾</button></span></th>
           <th data-field="tariff"><span class="h">Tariff<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="tariff" data-flabel="Tariff" aria-label="Filter Tariff">▾</button></span></th>
           <th data-field="cycle_no"><span class="h">Billing Cycle<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="cycle_no" data-flabel="Billing Cycle" aria-label="Filter Billing Cycle">▾</button></span></th>
           <th data-field="meter_reader"><span class="h">Meter Reader No<button type="button" class="bd-hbtn" data-fkey="dflt" data-fcol="meter_reader" data-flabel="Meter Reader No" aria-label="Filter Meter Reader No">▾</button></span></th>
@@ -1258,6 +1260,7 @@
     </div>
     <div data-note="dc" hidden>
     <p><b>DC Order</b> lists consumers whose Pending Arrears (from the Arrears Details tab) is above ₹0. Latest payment = the 117PRT payment file, else LAST_PAYDATE of the ledger. Days Since Payment = today − latest payment date. Mo. No. is taken from Address 1 / Address 2 of the ledger.</p>
+    <p><b>Village Code</b> = 4th and 5th digit of the consumer number (03471007091 → 71). Filter it from the box beside Village or from the ▾ of its column. The same code can be a different village in another SDN, so pick the SDN also when more than one SDN is open.</p>
     <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Pending slab also takes a manual From – To amount (both included; leave To blank for From and above, leave From blank for up to To); it is added to the slabs ticked. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. Cheque return consumers (uploaded list) always go in the DC order, also when NOT LIABLE, with the note "ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ". "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
     <p>DC Order PDF / Excel asks the team / gang and staff and saves the order in the DC Report tab. PDF: 25 consumers per page (can be changed), signature lines for Lineman / Staff, DYSA/ SA and Deputy Engineer. Remarks (Meter Remove, Pole Cut, Paid, House Lock…) are saved for this login. Billing Section login can only view this tab.</p>
     <p><b>Remarks from Excel</b>: an MRO sheet gives Meter Remove with date and last reading, a Government sheet gives Government connection with its sub category. A consumer that already has another remark keeps it unless you tick it; the Government sub category is added beside that remark. An MRO dated before the consumer's DC order is not counted as the result of that DC order.</p>
@@ -1308,7 +1311,7 @@
       const g = (i) => (i >= 0 ? f[i] : '');
       if (!month) { month = sp(g(I.month)); year = sp(g(I.year)); }
       rows.push({
-        consumer_no: sp(g(I.cno)), consumer_name: sp(g(I.name)), sdn: sp(g(I.sdn)) || 'BLANK', village: sp(g(I.vil)) || 'NOT MAPPED',
+        consumer_no: sp(g(I.cno)), village_code: bdVilCode(g(I.cno)), consumer_name: sp(g(I.name)), sdn: sp(g(I.sdn)) || 'BLANK', village: sp(g(I.vil)) || 'NOT MAPPED',
         tariff: sp(g(I.tar)) || 'BLANK', feeder: sp(g(I.fdr)) || 'NOT MAPPED', meter_status: sp(g(I.ms)) || 'BLANK',
         solar: sp(g(I.solar)).toUpperCase() === 'Y' ? 'Y' : 'N', contract_load_kw: Math.round(num(g(I.load)) * 100) / 100,
         closing_arrears: Math.round(num(g(I.arr))), theft_arrears: Math.round(num(g(I.theft))), litigation_arrears: Math.round(num(g(I.lit))),
@@ -1326,6 +1329,8 @@
     return { rows, month, year };
   };
 
+  // Village code = 4th and 5th digit of the 11-digit consumer no. (03471007091 -> 71). A number that lost its leading 0 is padded first.
+  window.bdVilCode = function (no) { const s = String(no ?? '').trim(); return /^\d{9,11}$/.test(s) ? s.padStart(11, '0').slice(3, 5) : ''; };
   // One rule for the two search boxes and the column filters. skip = a column whose own filter is left out (for that column's value list).
   window.bdFlt = function (p) { try { return JSON.parse((p || dash.params()).flt || '{}') || {}; } catch (e) { return {}; } };
   // Column filters of the Arrears Details list are kept apart (param aflt), so they do not change the main list.
@@ -1986,6 +1991,9 @@
     mf.open();
     await sbCheckAdmin();
     if (gen !== bdLoadGen) return;
+    // DC orders and remarks load beside the master file. On a first open the rest of this page may not be read yet: then just after it.
+    const dcStart = () => { if (gen === bdLoadGen && sbSession && window.bdDcReload) window.bdDcReload(true); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dcStart, { once: true }); else dcStart();
     window.bdDriveState = 'loading';
     showOnly(['dr-busy', 'dr-fail'], 'dr-busy'); sbShowAccount(); dash.draw('srcinfo');
     let got = null, failed = false, lastErr = null;
@@ -2025,7 +2033,7 @@
     }
     redrawAll(); drawPicker(); admList();
     if (window.bdPayReload) window.bdPayReload();
-    if (window.bdDcReload) window.bdDcReload();
+    if (window.bdDcLate) window.bdDcLate();
     if (rows.length) await mf.done(rows.length); else mf.close();
   }
   // Other sections always use the latest master: leaving Consumer Dashboard with an older master picked loads the latest again.
@@ -2656,7 +2664,7 @@
 
   function filterSummary(p, colNames) {
     const parts = [];
-    const names = colNames || Object.fromEntries(bdCols.map((c) => [c[0], c[1]]));
+    const names = colNames || Object.fromEntries(bdCols.concat([['village_code', 'Village Code']]).map((c) => [c[0], c[1]]));
     if (p.q) parts.push('Search: ' + p.q);
     if (p.mq) parts.push('Meter search: ' + p.mq);
     Object.entries(bdFlt(p)).forEach(([c, f]) => {
@@ -3115,7 +3123,7 @@
   // New consumers (in the 134 file, not in the ledger) are added to the list as rows with only the 134 details.
   function a134NewRow(x, sdn, adate) {
     const rt = String(x[9] || '').split('/');
-    return { consumer_no: x[0], consumer_name: x[1], sdn, village: 'NOT MAPPED', tariff: x[4] || 'BLANK', feeder: 'NOT MAPPED', meter_status: 'BLANK', solar: 'N', contract_load_kw: 0,
+    return { consumer_no: x[0], village_code: bdVilCode(x[0]), consumer_name: x[1], sdn, village: 'NOT MAPPED', tariff: x[4] || 'BLANK', feeder: 'NOT MAPPED', meter_status: 'BLANK', solar: 'N', contract_load_kw: 0,
       closing_arrears: 0, theft_arrears: 0, litigation_arrears: 0, theft_litigation_arrears: 0, cycle_no: rt[0] || '', meter_reader: rt[1] || '', book_no: rt[2] || '', route_code: rt[3] || '',
       cmbr: x[9] || '', bill_amount: 0, payment_amount: 0, last_pay_date: '', bill_date: '', due_date: isoToDmy(x[7]), meter_no: x[6], address1: x[2], address2: x[3], census_code: '',
       trans_location: x[5] || '', connection_date: '', pdc_date: '', feeder_no: '', location_code: '', tariff_full: x[4] || '', ind_type: '', seasonal_ind: '', contract_demand: 0, phase: '',
@@ -3777,7 +3785,7 @@
       + (!n ? 'No consumer in this view.' : n > 100 ? 'Showing first 100 of ' + bdFmt.int(n) + '.' : 'Showing all ' + bdFmt.int(n) + '.')
       + (n ? ' DC order PDF / Excel will have the first ' + bdFmt.int(Math.min(n, dcN())) + ' (at most 300 per DC order).' : '');
   });
-  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_c', 'addr2_c', 'village', 'tariff', 'cycle_no', 'meter_reader', 'book_no', 'route_code', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears', 'dc_flag'];
+  const DC_TCOLS = ['sdn', 'consumer_no', 'consumer_name', 'mobile', 'addr1_c', 'addr2_c', 'village', 'village_code', 'tariff', 'cycle_no', 'meter_reader', 'book_no', 'route_code', 'cmbr', 'meter_no', 'meter_status', 'last_reading', 'closing_arrears', 'dc_amt', 'dc_date', 'dc_days', 'pend_arrears', 'dc_flag'];
   dash.draw('dctable', (tb) => {
     tb.replaceChildren();
     const c = dcCompute();
@@ -4202,12 +4210,12 @@
     if (!ids.length) return false;
     const seen = ordSeen;
     ordBusy = (async () => {
-      const got = (await histFromFiles()).slice();
+      const ask = [histFromFiles()];
       if (dcOnline()) for (let i = 0; i < ids.length; i += 40) {
         const q = 'order_id=in.(' + ids.slice(i, i + 40).map(encodeURIComponent).join(',') + ')';
-        got.push(...await histQ('bd_dc_history', 'kind=eq.remark&' + q, ofRow), ...await histQ('bd_dc_staff_rmk', q, ofStaff));
+        ask.push(histQ('bd_dc_history', 'kind=eq.remark&' + q, ofRow), histQ('bd_dc_staff_rmk', q, ofStaff));
       }
-      got.forEach(ordNote); ids.forEach((id) => seen.add(id));
+      (await Promise.all(ask)).forEach((L) => L.forEach(ordNote)); ids.forEach((id) => seen.add(id));
     })();
     try { await ordBusy; } finally { ordBusy = null; }
     return true;
@@ -4235,30 +4243,45 @@
   let staffFull = false;
   const notCopy = ([, r]) => !(staffFull && r && r.s);
   let rmkRaw = []; // every saved remark of every readable login, [consumer no., remark, login]
-  window.bdDcReload = async function () {
-    const map = new Map();
+  // Everything is asked from the server at the same time, not one file after another. It starts with the login, while the master file is
+  // still loading (bdDcReload(true)); bdDcLate then finishes what needs the master file.
+  let dcRun = 0, dcRunning = Promise.resolve();
+  window.bdDcReload = (early) => (dcRunning = dcReload(!!early));
+  window.bdDcLate = async () => { if (!dcRun) { await window.bdDcReload(); return; } await dcRunning.catch(() => {}); await dcFinish(); };
+  async function dcReload(early) {
+    const run = ++dcRun, map = new Map(), raw = [];
     let from = 'browser';
-    ordRmk = new Map(); ordSeen = new Set(); ordFailAt = 0; histFiles = null; rmkRaw = [];
+    ordRmk = new Map(); ordSeen = new Set(); ordFailAt = 0; histFiles = null;
     if (dcOnline()) {
+      const keys = dcKeys();
+      const index = dcLoadIndex().then(() => '', (e) => e.message || String(e));
+      const files = Promise.all(keys.map((k) => dcGetJson(dcFolder(k) + 'remarks.json.gz')));
       await dcStaffLoad(map);
-      const keys = [dcMe()];
-      if (window.bdAllView()) dcLogins().forEach((l) => { if (!keys.includes(l.key)) keys.push(l.key); });
-      for (const k of keys) {
-        const j = await dcGetJson(dcFolder(k) + 'remarks.json.gz');
-        for (const [no, r] of ((j && j.list) || []).filter(notCopy)) { rmkRaw.push([no, r, k]); const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
-      }
+      const got = await files, bad = await index;
+      if (run !== dcRun) return; // a newer load is running
+      keys.forEach((k, i) => {
+        for (const [no, r] of ((got[i] && got[i].list) || []).filter(notCopy)) { raw.push([no, r, k]); const o = map.get(no); if (!o || String(r.at || '') > String(o.at || '')) map.set(no, Object.assign({ by: k }, r)); }
+      });
       from = window.bdAllView() ? 'all logins' : 'server';
-    } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) { rmkRaw.push([no, r, '']); map.set(no, r); }
+      if (bad) rShow('dcr-fail', bad);
+    } else {
+      for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) { raw.push([no, r, '']); map.set(no, r); }
+      try { await dcLoadIndex(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
+    }
+    rmkRaw = raw;
     // A newer remark of the staff or of another login does not know the Government sub category: it is kept.
     rmkRaw.forEach(([no, r, k]) => { const c = r.t && r.g && map.get(no); if (c && c.t && !c.g && (c.s || c.by !== k)) c.g = r.g; });
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
     dcrFillLogins();
-    let kept = 0;
-    try { await dcLoadIndex(); kept = await dcTakeLocal(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
     await dcrLoad();
+    if (!early) await dcFinish();
+  }
+  async function dcFinish() {
+    let kept = 0;
+    try { kept = await dcTakeLocal(); if (kept) await dcrLoad(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
     dcRedraw();
     if (kept && window.bdToast) setTimeout(() => window.bdToast('✓ ' + kept + ' DC order' + (kept > 1 ? 's' : '') + ' found in this browser and saved on the server'), 4000); // after the master file message
-  };
+  }
   // DC orders and remarks made on or after 01-01-2027 while the login had ended are only in this browser (see sbLost). After the next login
   // of the same SDN they are saved on the server: order file, then history, then the list (dcHeal). The browser copy is kept, marked up:1.
   async function dcTakeLocal() {
@@ -4440,6 +4463,7 @@
       if (!o || (r.i && !r.o)) return;
       const k = o.id + '|' + no, c = old.get(k); if (!c || String(c.at || '') < String(r.at || '')) old.set(k, r);
     });
+    await dcrOpenAll([...work.keys()]).catch(() => {}); // all together; one that fails is asked again below
     for (const [o, list] of work) {
       const todo = [];
       list.forEach(([no, pl]) => {
@@ -4813,12 +4837,13 @@
     try {
       const me = String(window.bdEmail || '').toLowerCase();
       // Division admin: the links of every login. Other logins: only their own.
-      const sh = await restAll('bd_dc_share?select=token,order_id,expires_at,revoked' + (window.bdIsAdmin ? '' : '&owner=eq.' + encodeURIComponent(me)) + '&order=created_at.desc,token.asc');
-      const m = new Map(); (sh || []).forEach((x) => { if (!m.has(x.order_id)) m.set(x.order_id, x); }); window.bdShares = m;
+      const links = restAll('bd_dc_share?select=token,order_id,expires_at,revoked' + (window.bdIsAdmin ? '' : '&owner=eq.' + encodeURIComponent(me)) + '&order=created_at.desc,token.asc');
       // Newest staff remark of each consumer, of any age (view bd_dc_staff_last; before dc-history.sql is run, the whole table).
-      let list;
-      try { list = await restAll('bd_dc_staff_last?select=*&order=id.asc'); staffFull = true; }
-      catch (e) { if (!noTable(e)) throw e; list = await restAll('bd_dc_staff_rmk?select=*&order=id.asc'); }
+      let full = true;
+      const last = restAll('bd_dc_staff_last?select=*&order=id.asc').catch((e) => { if (!noTable(e)) throw e; full = false; return restAll('bd_dc_staff_rmk?select=*&order=id.asc'); });
+      const [sh, list] = await Promise.all([links, last]);
+      const m = new Map(); (sh || []).forEach((x) => { if (!m.has(x.order_id)) m.set(x.order_id, x); }); window.bdShares = m;
+      staffFull = full;
       list.forEach((x) => {
         const at = new Date(x.at).toISOString(), o = map.get(x.consumer_no);
         if (!o || String(o.at || '') <= at) map.set(x.consumer_no, Object.assign({}, govFix(x.r), { at, o: x.order_id, s: x.staff || 'Staff', by: dcKeyOf(x.owner) }));
@@ -4962,19 +4987,23 @@
     sel.value = window.bdDcrLogin;
   }
   const rShow = (id, msg) => ['dcr-busy', 'dcr-done', 'dcr-paymsg', 'dcr-fail'].forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
+  let dcrReady = false, dcrSeq = 0; // dcrReady = the DC order list has been read at least once
   async function dcrLoad() {
+    const seq = ++dcrSeq;
     let list = [];
     if (dcOnline()) {
       const me = dcMe(), sel = window.bdAllView() ? window.bdDcrLogin || LOGIN_ALL : me;
       const labels = Object.fromEntries(dcLogins().map((l) => [l.key, l.label]));
       const keys = sel === LOGIN_ALL ? [...new Set([me, ...dcLogins().map((l) => l.key)])] : [sel];
-      for (const k of keys) {
-        const j = k === me ? { list: window.bdDcOrders } : await dcGetJson(dcFolder(k) + 'orders.json.gz');
+      const got = await Promise.all(keys.map((k) => (k === me ? { list: window.bdDcOrders } : dcGetJson(dcFolder(k) + 'orders.json.gz'))));
+      if (seq !== dcrSeq) return; // a newer load is running
+      keys.forEach((k, i) => {
+        const j = k === me ? { list: window.bdDcOrders } : got[i];
         ((j && j.list) || []).filter((o) => !o.deleted).forEach((o) => list.push(Object.assign({}, o, { login: k, loginLabel: labels[k] || k })));
-      }
+      });
     } else list = (window.bdDcOrders || []).map((o) => Object.assign({}, o));
     list.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    window.bdDcrOrders = list;
+    window.bdDcrOrders = list; dcrReady = true;
     dcrFillTeams();
     dash.draw('dcrchips'); dash.draw('dcrlist');
   }
@@ -5027,8 +5056,28 @@
       return c;
     }).filter(Boolean);
   }
-  async function dcrOpenAll(rows) {
-    for (const o of rows) if (!window.bdDcrCache.has(dcrKey(o))) window.bdDcrCache.set(dcrKey(o), (await dcOpenOrder(o)).rows);
+  // Opens the files of these DC orders, 12 at a time, each only once. One that fails does not stop the others; the error comes at the end.
+  const dcrBusy = new Map(); // order key -> its file being opened
+  function dcrOpenOne(o) {
+    const k = dcrKey(o);
+    if (window.bdDcrCache.has(k)) return Promise.resolve();
+    if (!dcrBusy.has(k)) dcrBusy.set(k, dcOpenOrder(o).then((x) => { window.bdDcrCache.set(k, x.rows); }).finally(() => dcrBusy.delete(k)));
+    return dcrBusy.get(k);
+  }
+  async function dcrOpenAll(rows, step) {
+    const todo = rows.filter((o) => !window.bdDcrCache.has(dcrKey(o))), all = todo.length; let n = 0, bad = null;
+    const work = async () => { while (todo.length) { try { await dcrOpenOne(todo.shift()); } catch (e) { bad = bad || e; } n++; if (step) step(n, all); } };
+    await Promise.all(Array.from({ length: Math.min(12, all) }, work));
+    if (bad) throw bad;
+  }
+  // The DC orders on the screen are opened in the background, so a card shows its list at once.
+  let warmFailAt = 0, warmOn = false, warmNext = null;
+  function dcrWarm(rows) {
+    if (!dcOnline() || rows.length > 150 || Date.now() - warmFailAt < 30000) return;
+    if (warmOn) { warmNext = rows; return; }
+    warmOn = true;
+    dcrOpenAll(rows).catch(() => { warmFailAt = Date.now(); }) // tried again when a card is pressed
+      .finally(() => { warmOn = false; const n = warmNext; warmNext = null; if (n) dcrWarm(n); });
   }
   const dcrWait = (rows) => rows.some((o) => o.hit && !window.bdDcrCache.has(dcrKey(o)));
   // Opens the DC orders of the searched consumers (name, pending), then draws again.
@@ -5106,7 +5155,8 @@
   });
   dash.draw('dcrchips', (el) => {
     el.replaceChildren(); dash.draw('dcrfind');
-    const rows = dcrRows(), [a, b] = dcrRange(); ordWatch(rows); dcrFindWatch(rows);
+    const rows = dcrRows(), [a, b] = dcrRange(); if (!dcrReady) return; ordWatch(rows); dcrFindWatch(rows); dcrWarm(rows);
+    const wait = rows.some((o) => !ordSeen.has(o.id)) && Date.now() - ordFailAt >= 30000; // remarks still coming
     const oc = dcrOutcome(rows);
     // Press a card = its list shows above the DC orders; press it again = list closed (reset).
     const chip = (k, v, u, color, mode) => {
@@ -5123,22 +5173,22 @@
     chip('Pending arrears', dcrWait(rows) ? '…' : window.bdDcrFind.length ? '₹' + bdFmt.int(rows.reduce((s, o) => s + (+o.total || 0), 0)) : bdFmt.lakh(rows.reduce((s, o) => s + (+o.total || 0), 0) / 1e5), window.bdDcrFind.length ? 'Of the searched consumers' : '₹ Lakh in these DC orders', '#7f1d1d', 'pend');
     chip('Teams / gangs', bdFmt.int(new Set(rows.map((o) => (o.staff && o.staff.team) || '(No team)')).size), 'Given DC orders', '#0a7a8c', 'teams');
     chip('Dates', bdFmt.int(new Set(rows.map(dcrDay)).size), 'With DC orders', '#475569', 'dates');
-    chip('Remarks entered', bdFmt.int(oc.done) + ' / ' + bdFmt.int(oc.n), (oc.n ? Math.round(oc.done * 100 / oc.n) : 0) + '% of DC consumers', '#b45309', 'done');
-    chip('No remark yet', bdFmt.int(oc.n - oc.done), 'Consumers still to report', '#991b1b', 'left');
-    chip('Amount recovered', '₹' + bdFmt.int(oc.rec), 'Fully + Partial + Online + Cheque', '#15803d', 'rec');
+    chip('Remarks entered', (wait ? '…' : bdFmt.int(oc.done)) + ' / ' + bdFmt.int(oc.n), wait ? 'Loading remarks…' : (oc.n ? Math.round(oc.done * 100 / oc.n) : 0) + '% of DC consumers', '#b45309', 'done');
+    chip('No remark yet', wait ? '…' : bdFmt.int(oc.n - oc.done), 'Consumers still to report', '#991b1b', 'left');
+    chip('Amount recovered', wait ? '…' : '₹' + bdFmt.int(oc.rec), 'Fully + Partial + Online + Cheque', '#15803d', 'rec');
     Object.entries(RMK_DEF).forEach(([k, def]) => { if (oc.k[k]) chip(def.label, bdFmt.int(oc.k[k]), def.paid ? '₹' + bdFmt.int(oc.amt[k]) + ' · consumers' : 'Consumers', RMK_COL[k], 'k:' + k); });
   });
   window.bdDcrCard = ''; window.bdDcrCardLabel = '';
   async function dcrPickCard(mode, label) {
     window.bdDcrCard = mode; window.bdDcrCardLabel = label || '';
-    const need = mode && mode !== 'teams' && mode !== 'dates' ? dcrRows().filter((o) => !window.bdDcrCache.has((o.login || '') + '|' + o.id)) : [];
-    if (need.length) {
-      rShow('dcr-busy');
-      try { for (const o of need) window.bdDcrCache.set((o.login || '') + '|' + o.id, (await dcOpenOrder(o)).rows); rShow(''); }
-      catch (e) { rShow('dcr-fail', e.message || String(e)); }
-    }
-    dash.draw('dcrchips'); dash.draw('dcrlist');
+    const need = mode && mode !== 'teams' && mode !== 'dates' ? dcrRows().filter((o) => !window.bdDcrCache.has(dcrKey(o))) : [];
+    const draw = () => { dash.draw('dcrchips'); dash.draw('dcrlist'); };
+    const load = need.length ? dcrOpenAll(need, (n, all) => document.querySelectorAll('.bd-dcrload').forEach((e) => { e.textContent = 'Loading the list… ' + n + ' of ' + all + ' DC orders'; })) : null;
+    draw(); // the card answers at once; the list follows when its files are open
     const l = document.querySelector('.bd-dcrpick'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!load) return;
+    try { await load; rShow(''); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
+    draw();
   }
   // List for the card picked: team / date summary, or the consumers of the DC orders in the dates chosen.
   function dcrCardBox(rows) {
@@ -5167,6 +5217,9 @@
       box.append(table([['SR No'], [mode === 'teams' ? 'Team / Gang' : 'Date'], ['DC Orders', 1], ['Consumers', 1], ['Pending Arrears (₹)', 1], ['Remarks Entered', 1], ['No Remark Yet', 1], ['Recovered (₹)', 1]], body));
       return box;
     }
+    const shut = rows.filter((o) => !window.bdDcrCache.has(dcrKey(o)));
+    if (window.bdDcrCard && shut.some((o) => dcrBusy.has(dcrKey(o)))) { box.append(mk('p', 'bd-dcrload', 'Loading the list…')); return box; }
+    if (window.bdDcrCard && shut.length) box.append(mk('p', '', bdFmt.int(shut.length) + ' DC order' + (shut.length > 1 ? 's' : '') + ' could not be opened and ' + (shut.length > 1 ? 'are' : 'is') + ' not in this list. Close the list and press the card again.'));
     const list = [];
     rows.forEach((o) => {
       dcrCons(o).forEach((d) => {
@@ -5206,6 +5259,7 @@
       el.append(dates);
     }
     const cb = rows.length ? dcrCardBox(rows) : null; if (cb) el.append(cb);
+    if (!dcrReady) { el.append(mk('p', 'bd-msg', 'Loading DC orders…')); return; }
     if (!rows.length) { el.append(mk('p', 'bd-msg', window.bdDcrFind.length ? 'No DC order of the searched consumers in these dates.' : window.bdDcrOrders.length ? 'No DC order with DC Date in these dates.' : 'No DC order issued yet. Issue one from the DC Order tab.')); return; }
     const groups = new Map(); rows.forEach((o) => { const k = dcrDay(o); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
     for (const [dt, list] of [...groups].sort((x, y) => isoOfDmy(y[0]).localeCompare(isoOfDmy(x[0])))) {
@@ -5297,12 +5351,13 @@
       if (window.bdDcrFind.length) { await dcrOpenAll(rows); rows = dcrRows(); }
       await ordNeed(rows);
       const sorted = rows.slice().sort(dcrSort);
+      await dcrOpenAll(rows).catch(() => {}); // all together; one that fails is asked again below
       // Pending Arrears of the consumers with Meter Remove / Pole Cut / Fully Paid remark: from each DC order's saved consumer list.
       const pendBy = [];
       for (const o of sorted) {
-        const key = (o.login || '') + '|' + o.id, p = Object.fromEntries(DCR_PEND_K.map((k) => [k, 0]));
+        const p = Object.fromEntries(DCR_PEND_K.map((k) => [k, 0]));
         try {
-          if (!window.bdDcrCache.has(key)) window.bdDcrCache.set(key, (await dcOpenOrder(o)).rows);
+          await dcrOpenOne(o);
           dcrCons(o).forEach((d) => { const r = rmkAfter(d.consumer_no, o); if (r && DCR_PEND_K.includes(r.t)) p[r.t] += dcPend(d); });
         } catch (e) { /* order file missing: leave 0 */ }
         pendBy.push(p);
@@ -5329,9 +5384,9 @@
       if (window.bdDcrFind.length) { await dcrOpenAll(rows); rows = dcrRows(); }
       await ordNeed(rows);
       const out = [];
+      await dcrOpenAll(rows);
       for (const o of rows.slice().sort(dcrSort)) {
-        const key = (o.login || '') + '|' + o.id;
-        if (!window.bdDcrCache.has(key)) window.bdDcrCache.set(key, (await dcOpenOrder(o)).rows);
+        await dcrOpenOne(o);
         const st = o.staff || {};
         dcrCons(o).forEach((d) => {
           const r = rmkAfter(d.consumer_no, o) || {};
