@@ -191,6 +191,7 @@
       <div class="bd-gate-pw"><input type="password" id="gate-pass" autocomplete="current-password" required><button type="button" id="gate-eye" aria-label="Show password">👁️</button></div>
       <button type="submit" class="bd-gate-go" id="gate-go">Login</button>
       <p class="bd-gate-bad" id="gate-bad" hidden>Login failed. Check the office and password.</p>
+      <p class="bd-gate-bad" id="gate-lost" hidden>🔒 Your login has ended (for example, this office was logged out on another device). Please login again. Nothing was saved after that.</p>
       <p class="bd-gate-bad" id="gate-idle" hidden>⏱ You were logged out because the dashboard was not used for 30 minutes. Please login again.</p>
       <p class="bd-gate-by">Prepared by- Mayur Rathava (JE Tech) Bodeli Division</p>
       <p class="bd-gate-help">Forgot password? Contact Division office.</p>
@@ -1628,18 +1629,43 @@
     if (!r.ok) throw new Error('auth ' + r.status);
     sbSave(await r.json());
   }
-  async function sbToken() {
-    if (!sbSession) return SB.key;
-    if (Date.now() > sbSession.expires_at - 60000) {
-      try { await sbAuth({ refresh_token: sbSession.refresh_token }, 'refresh_token'); } catch (e) { sbSession = null; sbStore.set(null); return SB.key; }
+  let sbBusy = null; // one renewal at a time
+  async function sbRenew() {
+    const s = sbStore.get(); // another tab of this browser may have renewed the login already
+    if (s && sbSession && s.email === sbSession.email && s.expires_at > sbSession.expires_at) { sbSession = s; if (Date.now() < s.expires_at - 60000) return; }
+    try { await sbAuth({ refresh_token: sbSession.refresh_token }, 'refresh_token'); }
+    catch (e) {
+      if (/^auth 4(00|01|03)$/.test(String(e && e.message))) { sbLost(); return; } // the server has ended this login
+      if (sbSession && Date.now() < sbSession.expires_at) return; // no internet just now: the present token still works
+      throw new Error('No connection to the server. Check the internet and try again.');
     }
-    return sbSession.access_token;
   }
+  async function sbToken(early) {
+    if (!sbSession) return SB.key;
+    if (Date.now() > sbSession.expires_at - (early || 60000)) { sbBusy = sbBusy || sbRenew().finally(() => { sbBusy = null; }); await sbBusy; }
+    return sbSession ? sbSession.access_token : SB.key;
+  }
+  // The login ended while the page was open (e.g. logged out on another device): ask for login at once. Before 01-01-2027 the page
+  // stayed open and DC orders went only into this browser, so they were missing after the next login.
+  function sbLost() {
+    sbSession = null; sbStore.set(null); window.bdDriveState = 'login';
+    document.querySelectorAll('.bd-rmkbg').forEach((e) => e.remove()); document.body.style.overflow = '';
+    qs('gate-lost').forEach((e) => { e.hidden = false; });
+    gateShow(true); sbShowAccount();
+  }
+  // Asked before a DC order is made: true = logged in, and the login stays good for the next 10 minutes.
+  window.bdNeedLogin = async () => {
+    if (!SB.url || !SB.key) return true;
+    if (sbSession) await sbToken(600000);
+    if (!sbSession) sbLost();
+    return !!sbSession;
+  };
   // A publishable key (sb_publishable_…) is not a JWT, so it goes only in apikey; Authorization carries a signed-in user's token.
   const sbHeaders = async (extra) => { const t = await sbToken(); const h = { apikey: SB.key }; if (t && t !== SB.key) h.Authorization = 'Bearer ' + t; return Object.assign(h, extra || {}); };
   const sbObj = (path) => SB.url + '/storage/v1/object/' + SB.bucket + '/' + path.split('/').map(encodeURIComponent).join('/');
   // Supabase's Smart CDN can answer with the old copy of a file for up to 60 seconds after it is saved. The .json / .json.gz files are saved
-  // again under the same name (DC order list, remarks, payment, master list), so each read gets its own address and comes from the server.
+  // again under the same name (DC order list, remarks, payment, master list), so each read gets its own address. The log of 01-01-2027 shows
+  // that the CDN can still answer such a read from its copy: lists must also be merged with what this page saved (ownMerge, dcHeal).
   // Master parts (.txt.gz) get a new name on every upload and stay cached.
   let sbNonce = 0;
   const sbFresh = (path) => (/\.json(\.gz)?$/.test(path) ? '?cacheNonce=' + Date.now().toString(36) + '-' + (++sbNonce) + '-' + Math.random().toString(36).slice(2, 8) : '');
@@ -2155,6 +2181,7 @@
     if (shown && (window.bdUpload.id || '').startsWith('master-' + id + '-')) { window.bdUpload = null; await loadDrive(); redrawAll(); }
     else { bdHist = rest; drawPicker(); await admList(); }
   }
+  window.bdToast = (t) => mf.toast(t);
   // The overlay markup sits at the end of the page, so its buttons are handled from the document.
   document.addEventListener('click', (ev) => {
     const t = ev.target && ev.target.closest ? ev.target.closest('#mf-retry, #mf-close') : null;
@@ -2180,6 +2207,7 @@
     bad.hidden = true; go.disabled = true; go.textContent = 'Logging in…';
     try {
       await sbAuth({ email, password }, 'password');
+      qs('gate-lost').forEach((e) => { e.hidden = true; });
       if (window.bdLogLogin) window.bdLogLogin();
       try { localStorage.setItem('bd-office', o.value); } catch (e) { /* ignore */ }
       document.getElementById('gate-pass').value = '';
@@ -2197,7 +2225,8 @@
   qs('sb-adm').forEach((b) => b.addEventListener('click', () => { window.bdShowLogin = true; sbShowAccount(); qs('sb-email').forEach((e) => e.focus()); }));
   qs('sb-out').forEach((b) => b.addEventListener('click', async () => {
     window.bdShowLogin = false;
-    try { await fetch(SB.url + '/auth/v1/logout', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
+    // scope=local: only this device. Without it Supabase logs the same office out on every other PC and mobile too.
+    try { await fetch(SB.url + '/auth/v1/logout?scope=local', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
     sbSession = null; sbStore.set(null); window.bdMySdns = []; window.bdIsAdmin = false; window.bdIsBilling = false; bdRoleMark();
     window.bdPay = null; window.bdAdj = null;
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
@@ -3878,11 +3907,13 @@
     const c = dcPick();
     if (!c) { dcShow('dc-none', 'No consumers to export.'); return; }
     if (!c.rows.length) { dcShow('dc-none', 'All ' + bdFmt.int(c.skipped) + ' consumers in this list are already in a DC order of the last ' + dcSkipDays() + ' day(s). Set the box to Off to issue again.'); return; }
+    try { if (!(await window.bdNeedLogin())) return; } catch (e) { dcShow('dc-none', e.message || String(e)); return; }
     const staff = await dcAskStaff(c);
     if (!staff) return;
     c.staff = staff;
     b.disabled = true; dcShow('dc-busy');
     try {
+      if (!(await window.bdNeedLogin())) return; // the dialog can stay open for long
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
       const blob = await makeXlsx(c.rows, bdDcCols, 'DC Order', dcXlInfo(staff));
@@ -4116,7 +4147,10 @@
     const out = [];
     for (;;) { const j = (await window.bdSb.rest(path + '&limit=1000&offset=' + out.length)) || []; for (const x of j) out.push(x); if (j.length < 1000) return out; }
   }
+  // With the site login in use nothing is kept in the browser only: a change without a login stops here (histAdd runs before every change).
+  const dcLoggedOut = () => !!(window.bdSb && window.bdSb.url) && !dcOnline();
   async function histAdd(evs) {
+    if (dcLoggedOut()) throw new Error('Your login has ended. Login again, then do this again.');
     if (!evs.length) return;
     if (evs.length > 500) { for (let i = 0; i < evs.length; i += 500) await histAdd(evs.slice(i, i + 500)); return; }
     if (!dcOnline()) {
@@ -4210,10 +4244,50 @@
     rmkRaw.forEach(([no, r, k]) => { const c = r.t && r.g && map.get(no); if (c && c.t && !c.g && (c.s || c.by !== k)) c.g = r.g; });
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
     dcrFillLogins();
-    try { await dcLoadIndex(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
+    let kept = 0;
+    try { await dcLoadIndex(); kept = await dcTakeLocal(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
     await dcrLoad();
     dcRedraw();
+    if (kept && window.bdToast) setTimeout(() => window.bdToast('✓ ' + kept + ' DC order' + (kept > 1 ? 's' : '') + ' found in this browser and saved on the server'), 4000); // after the master file message
   };
+  // DC orders and remarks made on or after 01-01-2027 while the login had ended are only in this browser (see sbLost). After the next login
+  // of the same SDN they are saved on the server: order file, then history, then the list (dcHeal). The browser copy is kept, marked up:1.
+  async function dcTakeLocal() {
+    if (!dcOnline() || window.bdAllView()) return 0;
+    const all = (lsGet(LS.hist) || {}).list || [], todo = all.filter((e) => !e.up && String(e.at) >= '2027-01-01');
+    if (!todo.length) return 0;
+    const key = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_'), mine = new Set((window.bdMySdns || []).map(key));
+    const cons = new Set(((window.bdUpload && window.bdUpload.rows) || []).map((d) => d.consumer_no));
+    const sig = (o) => ((o.staff && o.staff.dcDate) || o.date) + '|' + (o.nos || []).slice().sort().join(',');
+    const live = new Map((window.bdDcOrders || []).map((o) => [sig(o), o.id])), files = new Map(), as = new Map();
+    for (const e of todo) {
+      if (e.kind !== 'order_issue') continue;
+      const o = lsGet(LS.ord + e.oid);
+      if (!o || !(o.sdns || []).length || !o.sdns.every((x) => mine.has(key(x)))) continue;
+      const twin = live.get(sig(o)); // the same consumers were already issued again for the same DC Date
+      if (twin && twin !== o.id) as.set(o.id, twin); else files.set(o.id, Object.assign(o, { by: window.bdEmail || '' }));
+    }
+    const evs = [];
+    todo.forEach((e) => {
+      if (e.kind === 'remark') { if (cons.has(e.no)) evs.push(Object.assign({}, e, { oid: as.get(e.oid) || e.oid })); return; }
+      if (files.has(e.oid)) evs.push(e.kind === 'order_issue' ? Object.assign({}, e, { data: Object.assign({}, e.data, { by: window.bdEmail || '' }) }) : e);
+    });
+    if (!evs.length) return 0;
+    for (const [id, o] of files) await dcPutJson(dcFolder(dcMe()) + id + '.json.gz', o);
+    await histAdd(evs.map((e) => Object.assign({}, e, { by: dcMe() })));
+    const nos = new Set(evs.filter((e) => e.kind === 'remark').map((e) => e.no));
+    let n = 0;
+    ((lsGet(LS.rmk) || {}).list || []).forEach(([no, r]) => {
+      const cur = window.bdRmk.get(no);
+      if (!nos.has(no) || !r || (cur && String(cur.at || '') >= String(r.at || ''))) return;
+      window.bdRmk.set(no, Object.assign({}, r, r.o && as.has(r.o) ? { o: as.get(r.o) } : {}, { by: dcMe() })); n++;
+    });
+    if (n) { await dcSaveRemarks([]); window.bdRmkVer++; }
+    await dcLoadIndex();
+    const up = new Set(evs.map((e) => e.eid));
+    lsSet(LS.hist, { list: all.map((e) => (up.has(e.eid) ? Object.assign({}, e, { up: 1 }) : e)) });
+    return (window.bdDcOrders || []).filter((o) => files.has(o.id)).length;
+  }
   // under = Government remarks that only stand behind a newer staff remark.
   // evs = the history events of this change. They, and any older remark that would be replaced and is not in the history yet, are saved first.
   async function dcSaveRemarks(evs, under) {
@@ -5380,11 +5454,13 @@
     const c = dcPick();
     if (!c) { dcShow('dc-none', 'No consumers to export.'); return; }
     if (!c.rows.length) { dcShow('dc-none', 'All ' + bdFmt.int(c.skipped) + ' consumers in this list are already in a DC order of the last ' + dcSkipDays() + ' day(s). Set the box to Off to issue again.'); return; }
+    try { if (!(await window.bdNeedLogin())) return; } catch (e) { dcShow('dc-none', e.message || String(e)); return; }
     const staff = await dcAskStaff(c);
     if (!staff) return;
     c.staff = staff;
     b.disabled = true; dcShow('dc-busy');
     try {
+      if (!(await window.bdNeedLogin())) return; // the dialog can stay open for long
       const downloads = await claude.use('downloads');
       if (!downloads) throw new Error('unavailable');
       // Keep the picked order inside each SDN; SDNs in name order.
@@ -5763,6 +5839,7 @@
         const sel = chosen(), rows = sel.map((e) => e.d).sort(dcSorts[window.bdDcSort] || dcSorts.cmbr).slice(0, DC_MAX);
         if (!rows.length || busy) return;
         const c = { rows, sP: rows.reduce((a, d) => a + dcPend(d), 0), slab: 'Imported list', cyc: '', rmkf: '' };
+        try { if (!(await window.bdNeedLogin())) return; } catch (e) { say(e.message || String(e), true); return; }
         const staff = await dcAskStaff(c);
         if (!staff) return;
         c.staff = staff; busy = true; go.disabled = true; say('Saving the DC order…');
