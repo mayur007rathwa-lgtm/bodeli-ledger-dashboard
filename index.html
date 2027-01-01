@@ -660,7 +660,7 @@
   .bd-impok { margin: 0; padding: 12px; border-radius: 10px; background: #f0fdf4; color: #166534; font-weight: 600; }
   .bd-ronote { display: none; margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13px; }
   body.bd-billing .bd-ronote { display: block; }
-  body.bd-billing #dc-pdf, body.bd-billing #dc-xlsx, body.bd-billing #impbar, body.bd-billing label[for="lst-file"], body.bd-billing #lst-del, body.bd-billing .bd-dcrshare { display: none !important; }
+  body.bd-billing #dc-pdf, body.bd-billing #dc-xlsx, body.bd-billing #impbar, body.bd-billing #rimpbar, body.bd-billing label[for="lst-file"], body.bd-billing #lst-del, body.bd-billing .bd-dcrshare { display: none !important; }
   body.bd-billing .bd-rmkbtn { pointer-events: none; cursor: default; }
   body.bd-billing .bd-rmkbtn:not(.has) { visibility: hidden; }
   @media (max-width: 640px) {
@@ -1065,6 +1065,7 @@
               <label><input type="checkbox" value="cheque"> Cheque Given</label>
               <label><input type="checkbox" value="lock"> House Lock</label>
               <label><input type="checkbox" value="head"> Head Strong Consumer</label>
+              <label><input type="checkbox" value="gov"> Government connection</label>
               <label><input type="checkbox" value="other"> Other</label>
               <span class="hint">Tick the remarks to keep in the list and the DC order.</span>
             </div>
@@ -1104,6 +1105,15 @@
       <button type="button" id="imp-open" class="bd-btn bd-impopen">📥 Import DC order (Excel / Paste / Photo / PDF)</button>
       <span class="bd-status bad" id="imp-msg" hidden></span>
       <p class="src">Only the consumer number is needed. Name, meter no. and today's Pending Arrears come from the dashboard. The order goes to DC Report and the staff link can be made at once.</p>
+    </div>
+    <div class="bd-paybar" id="rimpbar">
+      <span class="t">Remarks from Excel</span>
+      <label class="bd-upl" for="rimp-file"><span>Upload MRO / Government connection Excel</span>
+        <input type="file" id="rimp-file" class="bd-fileinput" accept=".xls,.xlsx,.xlsm">
+      </label>
+      <span class="bd-status" id="rimp-ok" hidden></span>
+      <span class="bd-status bad" id="rimp-fail" hidden></span>
+      <p class="src">MRO sheet: Cons No, MRO Date, Reading → Meter Remove. Government sheet: Cons No, Department / Organization → Government connection. A list is shown first; nothing is saved until you press OK.</p>
     </div>
     <div class="bd-paybar" id="lstbar">
       <span class="t">Dispute / Cheque return lists</span>
@@ -1249,6 +1259,7 @@
     <p><b>DC Order</b> lists consumers whose Pending Arrears (from the Arrears Details tab) is above ₹0. Latest payment = the 117PRT payment file, else LAST_PAYDATE of the ledger. Days Since Payment = today − latest payment date. Mo. No. is taken from Address 1 / Address 2 of the ledger.</p>
     <p>Filters: Pending slab, Days since payment and Remarks tick one or more values. Pending slab also takes a manual From – To amount (both included; leave To blank for From and above, leave From blank for up to To); it is added to the slabs ticked. Order sorts the list (default Billing Cycle / Meter Reader / Book No / Route Code). Consumers in DC order = how many go in one order (at most 300). Leave out meter status X, NOT LIABLE (134 PRT rule) and Dispute (uploaded list) are on by default. Cheque return consumers (uploaded list) always go in the DC order, also when NOT LIABLE, with the note "ચેક રિટર્ન થયેલ છે હવે ચેક સ્વીકારવું નહિ". "Leave out consumers already in a DC order of the last" = 1 day (today) by default, so a consumer is not put in two DC orders on the same day; set Off to issue again. ✖ Clear filters resets the filters but keeps the Leave out boxes.</p>
     <p>DC Order PDF / Excel asks the team / gang and staff and saves the order in the DC Report tab. PDF: 25 consumers per page (can be changed), signature lines for Lineman / Staff, DYSA/ SA and Deputy Engineer. Remarks (Meter Remove, Pole Cut, Paid, House Lock…) are saved for this login. Billing Section login can only view this tab.</p>
+    <p><b>Remarks from Excel</b>: an MRO sheet gives Meter Remove with date and last reading, a Government sheet gives Government connection with its sub category. A consumer that already has another remark keeps it unless you tick it; the Government sub category is added beside that remark. An MRO dated before the consumer's DC order is not counted as the result of that DC order.</p>
     <p><b>📥 Import DC order</b>: a DC order made elsewhere (any Excel / CSV, pasted numbers, a photo from the camera or gallery, or a PDF) becomes a DC order here. Only the consumer number is read; name, meter no. and Pending Arrears are today's figures of the dashboard. The amount in the file is shown on the confirm screen only and is not saved. Consumers with no arrears now cannot go in; Dispute, NOT LIABLE, meter status X and consumers already issued are left unticked as per the Leave out boxes and can be ticked by hand. In a photo, check the numbers marked Check or Not found against the small picture beside them. Photos are read on this device and are not sent anywhere.</p>
     </div>
     <div data-note="dcr" hidden>
@@ -3491,21 +3502,49 @@
     cheque: { label: 'Cheque Given', short: 'CQ', f: ['c', 'd', 'a'], paid: 1 },
     lock: { label: 'House Lock', short: 'HL', f: [] },
     head: { label: 'Head Strong Consumer', short: 'HS', f: [] },
+    gov: { label: 'Government connection', short: 'GOVT', f: ['g'] },
     other: { label: 'Other', short: '', f: [] }
   };
+  // Sub categories of Government connection (Department / Organization of Sir's Excel), under their parent department.
+  const GOV_SUB = {
+    'State – Panchayat, Rural Housing & Rural Development': ['Gram Panchayat', 'Taluka Panchayat'],
+    'State – Women & Child Development Department': ['Anganwadi'],
+    'State – Home Department': ['Police Department'],
+    'Urban Local Body': ['CHHOTAUDAIPUR NagarPalica'],
+    'State – Education Department': ['Primary School'],
+    'State Government PSU – GUVNL Group': ['GETCO'],
+    'State – Health & Family Welfare Department': ['Health Department'],
+    'State – Revenue Department': ['Collector Office', 'Mamlatdar Office'],
+    'State – Roads & Buildings Department': ['Roads & Buildings (R&B)'],
+    'Central Government': ['Post Office', 'BSNL'],
+    'As applicable': ['Other Government Department']
+  };
+  const GOV_LIST = Object.values(GOV_SUB).flat();
+  // g = the sub category. It stays with the consumer when another remark (Meter Remove, Paid…) is given later.
+  // The staff link sends it at the start of the note, so it is taken out of there.
+  const govFix = (r) => {
+    if (!r || r.t !== 'gov' || r.g || !r.x) return r;
+    const g = GOV_LIST.find((v) => r.x === v || r.x.startsWith(v + ' - '));
+    if (!g) return r;
+    const n = Object.assign({}, r, { g }); n.x = r.x.slice(g.length + 3); if (!n.x) delete n.x;
+    return n;
+  };
   const RMK = Object.fromEntries(Object.entries(RMK_DEF).map(([k, v]) => [k, v.label]));
+  // The Government connection tick also keeps government consumers that have another remark now.
+  const rmkIn = (F, d) => F.includes(d.rmk_k) || (d.rmk_g && F.includes('gov'));
   const rmkText = (r) => {
     if (!r || !r.t) return '';
     const def = RMK_DEF[r.t] || RMK_DEF.other;
-    if (r.t === 'other') return String(r.x || 'Other') + (r.s ? ' (staff: ' + r.s + ')' : '');
-    return def.label + (r.r ? (r.t === 'meter' ? ', last reading ' : ', reading ') + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '') + (r.s ? ' (staff: ' + r.s + ')' : '');
+    const gv = r.g ? (r.t === 'gov' ? ' - ' + r.g : ' (Govt: ' + r.g + ')') : '';
+    if (r.t === 'other') return String(r.x || 'Other') + gv + (r.s ? ' (staff: ' + r.s + ')' : '');
+    return def.label + (r.t === 'gov' ? gv : '') + (r.r ? (r.t === 'meter' ? ', last reading ' : ', reading ') + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '') + (r.t === 'gov' ? '' : gv) + (r.s ? ' (staff: ' + r.s + ')' : '');
   };
   const rmkShortOf = (r) => {
     if (!r || !r.t) return '';
     const def = RMK_DEF[r.t] || RMK_DEF.other;
-    if (r.t === 'other') return String(r.x || 'Other');
+    if (r.t === 'other') return [String(r.x || 'Other'), r.g ? 'GOVT ' + r.g : ''].filter(Boolean).join(' ');
     const dd = r.d ? String(r.d).replace(/^(\d{2})-(\d{2})-\d{2}(\d{2})$/, '$1-$2-$3') : '';
-    return [def.short, r.r ? 'R:' + r.r : '', r.c ? 'No.' + r.c : '', r.a ? 'Rs' + r.a : '', dd, r.x || ''].filter(Boolean).join(' ');
+    return [def.short, r.t === 'gov' ? r.g : r.g ? 'GOVT ' + r.g : '', r.r ? 'R:' + r.r : '', r.c ? 'No.' + r.c : '', r.a ? 'Rs' + r.a : '', dd, r.x || ''].filter(Boolean).join(' ');
   };
   const dcSlabOf = (v) => { const m = String(v || '').split('-'); return { min: +m[0] || 0, max: m[1] ? +m[1] : Infinity }; };
   const dcInSlab = (x, S) => x > 0 && (!S.length || S.some((r) => (r.from != null ? x >= r.from : x > r.min) && x <= r.max));
@@ -3586,7 +3625,7 @@
       const dr = d.dc_disp ? L.disp.get(d.consumer_no) : '', cr = d.dc_chq ? L.chq.get(d.consumer_no) : '';
       d.dc_flag = [d.dc_nl ? 'NOT LIABLE' : '', d.dc_disp ? 'DISPUTE' + (dr ? ' - ' + dr : '') : '', d.dc_chq ? DC_CHQ_GU + (cr ? ' (' + cr + ')' : '') : ''].filter(Boolean).join(', ');
       const r = window.bdRmk.get(d.consumer_no);
-      d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? RMK[r.t] || 'Other' : 'No remark'; d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
+      d.rmk_k = r && r.t ? r.t : 'none'; d.rmk_t = r && r.t ? (RMK[r.t] || 'Other') + (r.t === 'gov' && r.g ? ' - ' + r.g : '') : 'No remark'; d.rmk_g = !!(r && r.t && r.g); d.rmk_text = rmkText(r); d.rmk_short = rmkShortOf(r);
       if (d.lp_date) { d.dc_amt = d.lp_amt; d.dc_date = d.lp_date; d.dc_src = 'Payment file'; }
       else if (d.last_pay_date) { d.dc_amt = +d.payment_amount || null; d.dc_date = d.last_pay_date; d.dc_src = 'Ledger'; }
       else { d.dc_amt = null; d.dc_date = ''; d.dc_src = ''; }
@@ -3621,7 +3660,7 @@
       if (!dcInSlab(pe, S)) continue;
       if (noX && dcIsX(d)) { nX++; continue; }
       if (!dcDaysOk(d, DD)) continue;
-      if (RF.length && !RF.includes(d.rmk_k)) continue;
+      if (RF.length && !rmkIn(RF, d)) continue;
       if (at.length && !at.every((t) => t(d))) continue;
       if (d.dc_nl) nNL++;
       if (d.dc_disp) nDisp++;
@@ -3642,7 +3681,7 @@
   window.bdDcBase = function (skip) {
     dcPrep();
     const p = dash.params(), ok = bdMatch(p), at = bdFltTests(bdDFlt(p), skip), S = window.bdDcSlab, cyc = window.bdDcCycle, RF = window.bdRmkF;
-    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && !(window.bdDcNoX && dcIsX(d)) && dcOpts(d) && dcDaysOk(d, window.bdDcDays) && (!RF.length || RF.includes(d.rmk_k)) && at.every((t) => t(d));
+    return (d) => ok(d) && (!cyc || String(d.cycle_no ?? '').trim() === cyc) && dcInSlab(dcPend(d), S) && !(window.bdDcNoX && dcIsX(d)) && dcOpts(d) && dcDaysOk(d, window.bdDcDays) && (!RF.length || rmkIn(RF, d)) && at.every((t) => t(d));
   };
   let dcCycFor = null;
   function dcFillCycles() {
@@ -4102,7 +4141,7 @@
     return (await Promise.all(dcKeys().map((k) => dcGetStrict(histFile(k))))).flatMap((j) => (j && j.list) || []);
   })().catch((e) => { histFiles = null; throw e; }));
   const ofRow = (x) => ({ eid: x.eid, at: new Date(x.at).toISOString(), kind: x.kind, no: x.consumer_no || '', oid: x.order_id || '', data: x.data || {}, by: dcKeyOf(x.owner) });
-  const ofStaff = (x) => { const at = new Date(x.at).toISOString(); return { eid: 'S|' + x.id, at, kind: 'remark', no: x.consumer_no, oid: x.order_id || '', data: Object.assign({}, x.r, { s: x.staff || 'Staff' }), by: dcKeyOf(x.owner) }; };
+  const ofStaff = (x) => { const at = new Date(x.at).toISOString(); return { eid: 'S|' + x.id, at, kind: 'remark', no: x.consumer_no, oid: x.order_id || '', data: Object.assign({}, govFix(x.r), { s: x.staff || 'Staff' }), by: dcKeyOf(x.owner) }; };
   // Table rows matching a PostgREST filter; [] while the table is not set up.
   const histQ = async (table, q, conv) => { try { return (await restAll(table + '?select=*&' + q + '&order=id.asc')).map(conv); } catch (e) { if (noTable(e)) return []; throw e; } };
 
@@ -4143,8 +4182,9 @@
   }
   // The DC order a remark belongs to: the one it was given on, else the last one issued before it.
   const ordAt = (no, at) => { let hit = null; for (const o of ordsOf(no)) if (String(o.at) <= String(at || '')) hit = o; return hit; };
-  const ordOfRmk = (no, r) => { if (r.o) return ordsOf(no).find((o) => o.id === r.o) || null; return ordAt(no, r.at); };
-  const rmkData = (r) => { const d = {}; ['t', 'd', 'r', 'a', 'c', 'x', 's', 'p', 'pl'].forEach((k) => { if (r[k]) d[k] = r[k]; }); return d; };
+  // i = taken from an Excel of older remarks and not given on any DC order, so it is never counted as the result of one.
+  const ordOfRmk = (no, r) => { if (r.i && !r.o) return null; if (r.o) return ordsOf(no).find((o) => o.id === r.o) || null; return ordAt(no, r.at); };
+  const rmkData = (r) => { const d = {}; ['t', 'd', 'r', 'a', 'c', 'x', 's', 'p', 'pl', 'g', 'i'].forEach((k) => { if (r[k]) d[k] = r[k]; }); return d; };
 
   window.bdDcGone = []; // this login's deleted DC orders: hidden everywhere except the history
   window.bdDcOrders = []; window.bdDcHLogin = ''; window.bdDcRmkFrom = '';
@@ -4166,14 +4206,17 @@
       }
       from = window.bdAllView() ? 'all logins' : 'server';
     } else for (const [no, r] of (lsGet(LS.rmk) || {}).list || []) { rmkRaw.push([no, r, '']); map.set(no, r); }
+    // A newer remark of the staff or of another login does not know the Government sub category: it is kept.
+    rmkRaw.forEach(([no, r, k]) => { const c = r.t && r.g && map.get(no); if (c && c.t && !c.g && (c.s || c.by !== k)) c.g = r.g; });
     window.bdRmk = map; window.bdRmkVer++; window.bdDcRmkFrom = from;
     dcrFillLogins();
     try { await dcLoadIndex(); } catch (e) { rShow('dcr-fail', e.message || String(e)); }
     await dcrLoad();
     dcRedraw();
   };
+  // under = Government remarks that only stand behind a newer staff remark.
   // evs = the history events of this change. They, and any older remark that would be replaced and is not in the history yet, are saved first.
-  async function dcSaveRemarks(evs) {
+  async function dcSaveRemarks(evs, under) {
     const me = dcOnline() ? dcMe() : '';
     let before = me ? [] : (lsGet(LS.rmk) || {}).list || [];
     // Same login open on mobile and PC: first take in remarks saved from the other device since this page loaded (newest wins), so nothing is overwritten.
@@ -4184,6 +4227,7 @@
     }
     const list = [...window.bdRmk].filter(([, r]) => !me || ((r.by || me) === me && notCopy(['', r]))).map(([no, r]) => { const o = Object.assign({}, r); delete o.by; return [no, o]; });
     const now = new Map(list);
+    new Map([...before.filter(([, r]) => r && r.t && r.g), ...(under || [])]).forEach((r, no) => { if (!now.has(no)) { now.set(no, r); list.push([no, r]); } });
     const old = before.filter(([no, r]) => r && r.t && !r.h && !r.s && (now.get(no) || {}).at !== r.at)
       .map(([no, r]) => histNew('remark', { eid: 'L|' + no + '|' + r.at, at: r.at || new Date(0).toISOString(), no, oid: (ordOfRmk(no, r) || {}).id || r.o || '', data: rmkData(r) }));
     await histAdd([...old, ...(evs || [])]);
@@ -4213,14 +4257,18 @@
       r: mk('input', { type: 'text', inputMode: 'decimal', value: r.r || '', placeholder: 'Meter reading', maxLength: 20 }),
       a: mk('input', { type: 'number', inputMode: 'decimal', min: '0', step: '0.01', value: r.a || '', placeholder: 'Amount (Rs)' }),
       c: mk('input', { type: 'text', value: r.c || '', placeholder: 'Cheque number', maxLength: 20 }),
-      x: mk('textarea', { rows: 2, value: r.x || '', placeholder: 'Optional note', maxLength: 200 })
+      x: mk('textarea', { rows: 2, value: r.x || '', placeholder: 'Optional note', maxLength: 200 }),
+      g: mk('select', {}, [new Option('— Select —', ''), ...(r.g && !GOV_LIST.includes(r.g) ? [new Option(r.g, r.g)] : []), ...Object.entries(GOV_SUB).map(([p, v]) => mk('optgroup', { label: p }, v.map((x) => new Option(x, x))))])
     };
+    const g0 = r.g || (r.t ? '' : (window.bdRmk.get(d.consumer_no) || {}).g) || ''; inp.g.value = g0;
     const L = (t, i) => mk('label', {}, [t, i]);
-    const lab = { d: L('Date (optional)', inp.d), r: L('Reading (optional)', inp.r), a: L('Amount ₹ (optional)', inp.a), c: L('Cheque number (optional)', inp.c), x: L('Note (optional)', inp.x) };
+    const lab = { d: L('Date (optional)', inp.d), r: L('Reading (optional)', inp.r), a: L('Amount ₹ (optional)', inp.a), c: L('Cheque number (optional)', inp.c), x: L('Note (optional)', inp.x), g: L('Sub category (optional)', inp.g) };
     const bad = mk('p', { className: 'bad', hidden: true });
     const vis = () => {
       const t = sel.value, def = RMK_DEF[t];
       ['d', 'r', 'a', 'c'].forEach((k) => { lab[k].hidden = !def || !def.f.includes(k); });
+      lab.g.hidden = !t || (t !== 'gov' && !g0);
+      lab.g.firstChild.textContent = t === 'gov' ? 'Sub category (optional)' : 'Government connection (stays with this remark)';
       lab.d.firstChild.textContent = t === 'cheque' ? 'Cheque date (optional)' : 'Date (optional)';
       lab.r.firstChild.textContent = t === 'meter' ? 'Last reading (optional)' : 'Reading (optional)';
       lab.x.hidden = !t; lab.x.firstChild.textContent = t === 'other' ? 'Remark' : 'Note (optional)';
@@ -4248,6 +4296,7 @@
         if (def.f.includes('a') && +inp.a.value > 0) n.a = String(Math.round(+inp.a.value * 100) / 100);
         if (def.f.includes('c') && inp.c.value.trim()) n.c = inp.c.value.trim();
         if (inp.x.value.trim()) n.x = inp.x.value.trim();
+        if (!lab.g.hidden && inp.g.value) n.g = inp.g.value;
       }
       if (!n.t && !r.t) { close(); return; }
       if (me) n.by = me;
@@ -4264,7 +4313,7 @@
       catch (e) { if (old) window.bdRmk.set(d.consumer_no, old); else window.bdRmk.delete(d.consumer_no); bad.textContent = 'Could not save: ' + (e.message || e); bad.hidden = false; save.disabled = false; save.textContent = 'Save'; }
     });
     box.append(mk('h3', { textContent: 'Remark' }), mk('p', { className: 'who', textContent: d.consumer_no + ' · ' + (d.consumer_name || '') + ' · Pending ₹' + bdFmt.int(dcPend(d)) }),
-      L('Remark type', sel), lab.d, lab.r, lab.c, lab.a, lab.x, bad, mk('div', { className: 'row' }, [hb, cancel, save]));
+      L('Remark type', sel), lab.g, lab.d, lab.r, lab.c, lab.a, lab.x, bad, mk('div', { className: 'row' }, [hb, cancel, save]));
     bg.append(box); document.body.append(bg);
     sel.focus();
   }
@@ -4305,7 +4354,7 @@
     saved.forEach(([no, r]) => {
       const L = (byNo.get(no) || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
       const o = r.o ? L.find((x) => x.id === r.o) : L.filter((x) => String(x.at) <= String(r.at || '')).pop();
-      if (!o) return;
+      if (!o || (r.i && !r.o)) return;
       const k = o.id + '|' + no, c = old.get(k); if (!c || String(c.at || '') < String(r.at || '')) old.set(k, r);
     });
     for (const [o, list] of work) {
@@ -4338,6 +4387,7 @@
     const me = dcOnline() ? dcMe() : '', at = new Date().toISOString(), evs = [], before = new Map(window.bdRmk), last = new Map();
     items.slice().sort((a, b) => dcrSort(a.o, b.o)).forEach(({ o, d, no, n }) => { // oldest DC order first
       n.at = at; if (me) n.by = me;
+      const g = (window.bdRmk.get(no) || {}).g; if (g) n.g = g;
       evs.push(histNew('remark', { at, no, oid: o.id, data: Object.assign(rmkData(n), { nm: d.consumer_name || '' }) }));
       // The consumer's current remark is the one of the newest DC order.
       const cur = window.bdRmk.get(no), co = cur && cur.t && !last.has(no) && cur.o && cur.o !== o.id ? ordsOf(no).find((x) => x.id === cur.o) : null;
@@ -4688,7 +4738,7 @@
       catch (e) { if (!noTable(e)) throw e; list = await restAll('bd_dc_staff_rmk?select=*&order=id.asc'); }
       list.forEach((x) => {
         const at = new Date(x.at).toISOString(), o = map.get(x.consumer_no);
-        if (!o || String(o.at || '') <= at) map.set(x.consumer_no, Object.assign({}, x.r, { at, o: x.order_id, s: x.staff || 'Staff', by: dcKeyOf(x.owner) }));
+        if (!o || String(o.at || '') <= at) map.set(x.consumer_no, Object.assign({}, govFix(x.r), { at, o: x.order_id, s: x.staff || 'Staff', by: dcKeyOf(x.owner) }));
       });
     } catch (e) { /* staff link tables not set up yet: the app works as before */ }
   }
@@ -4697,7 +4747,7 @@
   const newToken = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map((v) => a[v % a.length]).join(''); };
   // What the staff mobile page gets about the order (also re-sent to live links when the team / staff is edited).
   function shareMeta(meta, n) {
-    const kinds = Object.fromEntries(Object.entries(RMK_DEF).map(([k, v]) => [k, { label: v.label, short: v.short, f: v.f }]));
+    const kinds = Object.fromEntries(Object.entries(RMK_DEF).map(([k, v]) => [k, Object.assign({ label: v.label, short: v.short, f: v.f }, k === 'gov' ? { g: GOV_LIST } : {})]));
     const st = meta.staff || {};
     return { id: meta.id, date: meta.date, at: meta.at, n, total: Math.round(meta.total || 0), sdns: meta.sdns || [], staff: { team: st.team || '', name: st.name || '', desig: st.desig || '', mob: st.mob || '', dcDate: st.dcDate || '', more: staffAll(st).slice(1).map((x) => ({ name: x.name, desig: x.desig || '', mob: x.mob || '' })) }, kinds };
   }
@@ -4938,7 +4988,7 @@
     }));
     return out;
   }
-  const RMK_COL = { meter: '#7c3aed', pole: '#be185d', full: '#15803d', partial: '#65a30d', online: '#0891b2', cheque: '#0369a1', lock: '#b45309', head: '#b91c1c', other: '#475569' };
+  const RMK_COL = { meter: '#7c3aed', pole: '#be185d', full: '#15803d', partial: '#65a30d', online: '#0891b2', cheque: '#0369a1', lock: '#b45309', head: '#b91c1c', gov: '#1d4ed8', other: '#475569' };
   window.bdDcrOpen = new Set(); window.bdDcrCache = new Map();
   dash.draw('dcrfind', (el) => {
     const F = window.bdDcrFind;
@@ -5261,7 +5311,7 @@
     const have = new Set([...evs.values()].map((e) => e.kind + '|' + (e.kind === 'remark' ? e.no + '|' + e.at : e.oid)));
     const add = (e) => { const k = e.kind + '|' + (e.kind === 'remark' ? e.no + '|' + e.at : e.oid); if (!have.has(k)) { have.add(k); put(e); } };
     // Saved before the history began: current remarks and the order list itself.
-    rmkRaw.forEach(([n, r, by]) => { const at = String(r.at || ''); if (r.t && (no ? n === no : inT(at))) add({ eid: 'R|' + by + n + at, at, kind: 'remark', no: n, oid: r.o || (ordAt(n, at) || {}).id || '', data: rmkData(r), by }); });
+    rmkRaw.forEach(([n, r, by]) => { const at = String(r.at || ''); if (r.t && (no ? n === no : inT(at))) add({ eid: 'R|' + by + n + at, at, kind: 'remark', no: n, oid: r.o || (r.i ? '' : (ordAt(n, at) || {}).id || ''), data: rmkData(r), by }); });
     ords.forEach((o) => {
       const hit = !no || (o.nos || []).includes(no), at = String(o.at || ''), del = String(o.deleted || '');
       if (hit && (no || inT(at))) add({ eid: 'I|' + o.id, at, kind: 'order_issue', no: '', oid: o.id, data: o, by: o.login });
@@ -5347,6 +5397,155 @@
   }));
 </script>
 <script>
+  // ---------- Remarks from Excel: MRO sheet -> Meter Remove, Government sheet -> Government connection ----------
+  (function () {
+    const mk = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
+    const txt = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+    // Excel serial number or typed date -> dd-mm-yyyy; '' = blank, null = not a date.
+    function day(v) {
+      if (txt(v) === '') return '';
+      if (typeof v === 'number') { const t = new Date(Math.round((Math.floor(v) - 25569) * 86400000)); return isNaN(t) ? null : dmyOfIso(t.toISOString().slice(0, 10)); }
+      const m = txt(v).match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})$/); if (!m) return null;
+      const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], t = new Date(Date.UTC(y, +m[2] - 1, +m[1]));
+      return t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[1] ? dmyOfIso(t.toISOString().slice(0, 10)) : null;
+    }
+    // items = [{k: 'meter' | 'gov', no, r, d, badDate, g, sheet, row}], one per consumer and kind.
+    async function read(file) {
+      const X = await a134LoadLib(), wb = X.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+      const items = new Map(); let dup = 0, other = 0, found = false;
+      for (const name of wb.SheetNames) {
+        const rows = X.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '', blankrows: true });
+        const col = (h, re) => h.findIndex((v) => re.test(txt(v)));
+        const hi = rows.slice(0, 15).findIndex((h) => { const c = col(h, /^cons(umer)?\.?\s*(no|number)/i); return c >= 0 && col(h, /reading|mro|department|sub ?category/i) >= 0; });
+        if (hi < 0) continue;
+        const h = rows[hi], cN = col(h, /^cons(umer)?\.?\s*(no|number)/i), cG = col(h, /department|sub ?category/i), cR = col(h, /reading/i), cD = col(h, /date/i), cK = col(h, /remark/i), gov = cG >= 0;
+        found = true;
+        rows.slice(hi + 1).forEach((r, i) => {
+          const raw = txt(r[cN]); if (!raw) return;
+          if (!gov && cK >= 0 && txt(r[cK]) && !/mro|meter\s*rem/i.test(txt(r[cK]))) { other++; return; }
+          // 11 digits, or a number that lost its leading zero in Excel and is in the master; anything else is shown to be corrected.
+          const dg = raw.replace(/\.0+$/, '').replace(/\D/g, ''), p = payNo(raw), no = dg.length === 11 ? dg : /^\d{11}$/.test(p) && by().has(p) ? p : '';
+          const it = { no: no || dg || raw.slice(0, 20), short: !no, sheet: name, row: hi + i + 2 };
+          if (gov) { it.k = 'gov'; it.g = txt(r[cG]).slice(0, 80); if (!it.g) return; }
+          else { it.k = 'meter'; it.r = cR >= 0 ? txt(r[cR]).slice(0, 20) : ''; const d = cD >= 0 ? day(r[cD]) : ''; it.d = d || ''; it.badDate = d === null ? txt(r[cD]) : ''; }
+          const key = it.k + '|' + it.no, o = items.get(key);
+          if (o) dup++;
+          // Same consumer twice: the later date stays, and a row with a reading wins over one without.
+          if (!o || it.k === 'gov' || dmyIso(it.d) > dmyIso(o.d) || (it.d === o.d && it.r && !o.r)) items.set(key, it);
+        });
+      }
+      if (!found) throw new Error('No sheet with Cons No and Reading / MRO Date, or Cons No and Department, was found.');
+      return { items: [...items.values()], dup, other };
+    }
+    // st: ok = ticked, ask = can be ticked, same = already there, no = cannot be saved.
+    function judge(x) {
+      const M = by(), d = M.get(x.no), c = window.bdRmk.get(x.no), cur = c && c.t ? c : null, why = [];
+      x.nm = d ? d.consumer_name || '' : '';
+      if (x.short) { x.st = 'no'; x.why = 'Consumer number not complete (' + x.no.length + ' digits), correct it in the Excel'; return; }
+      if (x.k === 'gov') {
+        if (cur && cur.g === x.g) { x.st = 'same'; x.why = 'Already there'; return; }
+        if (cur && cur.g) why.push('Now: ' + rmkText(cur));
+      } else {
+        if (cur && cur.t === 'meter' && (cur.r || '') === x.r && (cur.d || '') === x.d) { x.st = 'same'; x.why = 'Already there'; return; }
+        if (x.badDate) why.push('Date not clear: ' + x.badDate);
+        else if (x.d && (dmyIso(x.d) < '20200101' || dmyIso(x.d) > isoToday().replace(/-/g, ''))) why.push('Check the date');
+        if (cur && cur.t !== 'gov') why.push('Now: ' + rmkText(cur));
+      }
+      x.st = why.length ? 'ask' : 'ok';
+      x.why = why.join(', ') || (!d ? 'Ready · not in the master now' : cur && x.k === 'gov' ? 'Ready · added beside: ' + rmkText(cur) : 'Ready');
+    }
+    let M0 = null, M0for = null;
+    const by = () => { const u = window.bdUpload; if (!u) return new Map(); if (M0for !== u) { M0 = new Map(u.rows.map((d) => [d.consumer_no, d])); M0for = u; } return M0; };
+    const show = (x) => (x.k === 'gov' ? rmkText({ t: 'gov', g: x.g }) : rmkText({ t: 'meter', r: x.r, d: x.d }));
+    async function save(list) {
+      const me = dcOnline() ? dcMe() : '', t0 = Date.now(), at = [new Date(t0).toISOString(), new Date(t0 + 1).toISOString()], evs = [], under = [], before = window.bdRmk, map = new Map(before), M = by();
+      const ev = (no, n, t) => evs.push(histNew('remark', { at: t, no, oid: n.o || '', data: Object.assign(rmkData(n), { nm: (M.get(no) || {}).consumer_name || '' }) }));
+      // Government first, so a consumer in both sheets gets Meter Remove with its sub category.
+      list.slice().sort((a, b) => (a.k === 'gov' ? 0 : 1) - (b.k === 'gov' ? 0 : 1)).forEach((x) => {
+        const c = map.get(x.no), cur = c && c.t ? c : null, n = { at: at[x.k === 'gov' ? 0 : 1], h: 1 };
+        if (me) n.by = me;
+        if (x.k === 'gov') {
+          if (cur && cur.s) { // the staff remark stays in front
+            const g = { t: 'gov', g: x.g, i: 1, h: 1, at: new Date(new Date(cur.at).getTime() - 1).toISOString() };
+            under.push([x.no, g]); ev(x.no, g, at[0]); map.set(x.no, Object.assign({}, cur, { g: x.g })); return;
+          }
+          const o = cur && ordOfRmk(x.no, cur);
+          Object.assign(n, cur ? rmkData(cur) : { t: 'gov' }, { g: x.g }); delete n.i;
+          if (o) n.o = o.id; else if (cur && cur.o) n.o = cur.o; else n.i = 1;
+        } else {
+          n.t = 'meter'; if (x.r) n.r = x.r; if (x.d) n.d = x.d; if (cur && cur.g) n.g = cur.g;
+          // The DC order this removal belongs to: the last one with a DC Date on or before the MRO date.
+          const o = x.d ? ordsOf(x.no).filter((q) => dmyIso(dcrDay(q)) <= dmyIso(x.d)).pop() : null;
+          if (o) n.o = o.id; else n.i = 1;
+        }
+        map.set(x.no, n); ev(x.no, n, n.at);
+      });
+      window.bdRmk = map;
+      try { await dcSaveRemarks(evs, under); } catch (e) { window.bdRmk = before; throw e; }
+      window.bdRmkVer++; dcRedraw();
+    }
+    function ask(got, fileName) {
+      return new Promise((resolve) => {
+        const all = got.items; all.forEach(judge);
+        const on = new Set(all.filter((x) => x.st === 'ok')), can = (x) => x.st === 'ok' || x.st === 'ask';
+        const order = { no: 0, ask: 1, ok: 2, same: 3 }; all.sort((a, b) => order[a.st] - order[b.st]);
+        const bg = mk('div', { className: 'bd-rmkbg' }), box = mk('div', { className: 'bd-rmkbox bd-payrmk' });
+        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Remarks from Excel');
+        const sum = mk('p', { className: 'sum' }), bad = mk('p', { className: 'bad', hidden: true }), quick = mk('div', { className: 'quick' }), body = mk('tbody');
+        const ok = mk('button', { type: 'button', className: 'bd-btn ok' }), no = mk('button', { type: 'button', className: 'bd-btn', textContent: 'Cancel' }), every = mk('input', { type: 'checkbox', ariaLabel: 'All' });
+        let list = all, busy = false;
+        const tell = () => {
+          const g = [...on].filter((x) => x.k === 'gov').length, m = on.size - g, c = list.filter(can);
+          sum.textContent = 'Meter Remove ' + bdFmt.int(m) + ' · Government connection ' + bdFmt.int(g);
+          ok.textContent = 'OK, add ' + bdFmt.int(on.size) + ' remark' + (on.size === 1 ? '' : 's'); ok.disabled = !on.size;
+          every.disabled = !c.length; every.checked = !!c.length && c.every((x) => on.has(x));
+        };
+        const line = (x) => {
+          const c = mk('input', { type: 'checkbox', checked: on.has(x), disabled: !can(x), ariaLabel: x.no });
+          c.addEventListener('change', () => { if (c.checked) on.add(x); else on.delete(x); tell(); });
+          return mk('tr', {}, [mk('td', {}, [c]), ...[x.no, show(x), x.why, x.nm, x.sheet + ' / ' + x.row].map((v) => mk('td', { textContent: v }))]);
+        };
+        const draw = () => { body.replaceChildren(...list.map(line)); tell(); };
+        [['All', () => true], ['Meter Remove', (x) => x.k === 'meter'], ['Government connection', (x) => x.k === 'gov'], ['To check', (x) => x.st === 'ask' || x.st === 'no'], ['Not in the master', (x) => !x.short && !by().has(x.no)], ['Already there', (x) => x.st === 'same']].forEach(([t, f], i) => {
+          const n = all.filter(f).length; if (i && !n) return;
+          const b = mk('button', { type: 'button', className: 'bd-btn' + (i ? '' : ' on'), textContent: t + ' (' + bdFmt.int(n) + ')' });
+          b.addEventListener('click', () => { quick.querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); list = all.filter(f); draw(); });
+          quick.append(b);
+        });
+        every.addEventListener('change', () => { list.filter(can).forEach((x) => { if (every.checked) on.add(x); else on.delete(x); }); draw(); });
+        const close = (v) => { if (busy) return; bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
+        const esc = (ev) => { if (ev.key === 'Escape') close(0); };
+        document.addEventListener('keydown', esc);
+        no.addEventListener('click', () => close(0));
+        ok.addEventListener('click', async () => {
+          busy = true; ok.disabled = no.disabled = true; ok.textContent = 'Saving…'; bad.hidden = true; box.querySelectorAll('input, .quick button').forEach((i) => { i.disabled = true; });
+          try { const t = sum.textContent; await save([...on]); busy = false; close(t); }
+          catch (e) { busy = false; no.disabled = false; quick.querySelectorAll('button').forEach((i) => { i.disabled = false; }); draw(); bad.textContent = 'Could not save: ' + ((e && e.message) || e); bad.hidden = false; }
+        });
+        const notes = ['Nothing is saved until you press OK. Saved in this login' + (window.bdIsAdmin ? ' (Division); an SDN login does not see remarks saved by Division, so upload from the SDN login for the SDN to see them.' : '.'),
+          got.dup ? bdFmt.int(got.dup) + ' repeated rows were joined.' : '', got.other ? bdFmt.int(got.other) + ' rows with another remark were left out.' : ''].filter(Boolean).join(' ');
+        box.append(mk('h3', { textContent: 'Remarks from Excel' }), mk('p', { className: 'who', textContent: fileName + ' · ' + notes }), quick, sum,
+          mk('div', { className: 'bd-tablewrap' }, [mk('table', { className: 'bd-table' }, [mk('thead', {}, [mk('tr', {}, [mk('th', {}, [every]), ...['Consumer No', 'Remark to be added', 'Status', 'Consumer Name', 'Sheet / row'].map((h) => mk('th', { textContent: h }))])]), body])]),
+          bad, mk('div', { className: 'row' }, [no, ok]));
+        draw(); bg.append(box); document.body.append(bg); no.focus();
+      });
+    }
+    const say = (id, t) => { const e = document.getElementById(id); e.textContent = t || ''; e.hidden = !t; };
+    document.getElementById('rimp-file').addEventListener('change', async (ev) => {
+      const i = ev.target, f = i.files[0]; if (!f || window.bdIsBilling) return;
+      say('rimp-fail'); say('rimp-ok', 'Reading Excel…'); i.disabled = true;
+      try {
+        if (!window.bdUpload) throw new Error('Wait for the master file to load, then upload again.');
+        const got = await read(f);
+        if (dcOnline()) await dcGetStrict(dcFolder(dcMe()) + 'remarks.json.gz'); // a bad connection stops here
+        await window.bdDcReload(); // the newest remarks and DC orders
+        const t = await ask(got, f.name);
+        say('rimp-ok', t ? 'Saved: ' + t : 'Cancelled, nothing saved.');
+      } catch (e) { say('rimp-ok'); say('rimp-fail', (e && e.message) || String(e)); }
+      i.value = ''; i.disabled = false;
+    });
+  })();
+
   // ---------- Import DC order: a DC order made elsewhere (Excel, pasted numbers, photo, PDF) becomes a DC order here ----------
   // Only the consumer number is taken from the file. Name, meter and amount come from the dashboard, with today's Pending Arrears.
   // The amount written in the file is shown on the confirm screen only and is never saved in the DC order (Sir's rule, 27-Dec-2026).

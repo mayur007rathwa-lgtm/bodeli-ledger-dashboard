@@ -314,10 +314,15 @@
       c: mk('input', { type: 'text', maxLength: 20, placeholder: 'Cheque number', value: (old && old.c) || '' }),
       x: mk('textarea', { rows: 2, maxLength: 200, placeholder: 'Note (optional)', value: (old && old.x) || '' })
     };
+    // Government connection: the sub category is sent at the start of the note.
+    const subs = (kinds.gov && kinds.gov.g) || [], sub = mk('select', {}, [new Option('— Select —', ''), ...subs.map((v) => new Option(v, v))]);
+    const g0 = t === 'gov' && old.x ? subs.find((v) => old.x === v || old.x.startsWith(v + ' - ')) : '';
+    if (g0) { sub.value = g0; inp.x.value = old.x.slice(g0.length + 3); }
     const L = (txt, i) => mk('label', {}, [txt, i]);
     const showF = () => {
       fields.replaceChildren();
       const def = kinds[t]; if (!def) return;
+      if (def.f.includes('g')) fields.append(L('Sub category (optional)', sub));
       if (def.f.includes('r')) fields.append(L(t === 'meter' ? 'Last reading (optional)' : 'Reading (optional)', inp.r));
       if (def.f.includes('c')) fields.append(L('Cheque number (optional)', inp.c));
       if (def.f.includes('a')) fields.append(L('Amount ₹ (optional)', inp.a));
@@ -343,7 +348,8 @@
       if (def.f.includes('r') && inp.r.value.trim()) r.r = inp.r.value.trim();
       if (def.f.includes('a') && +inp.a.value > 0) r.a = String(Math.round(+inp.a.value * 100) / 100);
       if (def.f.includes('c') && inp.c.value.trim()) r.c = inp.c.value.trim();
-      if (inp.x.value.trim()) r.x = inp.x.value.trim();
+      const note = [def.f.includes('g') ? sub.value : '', inp.x.value.trim()].filter(Boolean).join(' - ');
+      if (note) r.x = note;
       const no = d.consumer_no, item = { r, staff, at: new Date().toISOString() };
       const keepOffline = () => {
         Q[no] = item;                                   // same consumer again: the last remark wins
