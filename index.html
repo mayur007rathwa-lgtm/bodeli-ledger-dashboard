@@ -1254,7 +1254,7 @@
     <div data-note="dcr" hidden>
     <p><b>DC Report</b> keeps every DC order issued from the DC Order tab, with date, team / gang, staff, consumers and Pending Arrears at the time of issue. From / To dates, Team / Gang and (Division admin and Billing Section) Login pick which orders are counted.</p>
     <p>Cards: Remarks Entered / No Remark Yet count only the remarks given on that DC order, so an old order keeps its own remark when the consumer gets a new one later. Amount Recovered = amounts entered in Fully Paid, Partial Paid, Online Paid and Cheque Given remarks. Press a card to see its list; press it again to close.</p>
-    <p><b>DC Report Excel</b>: one row per DC order. Meter Remove, Pole Cut and Fully Paid have a count column and a Pending Arrears (Rs) column (pending arrears of those consumers in the order). Partial Paid, Online Paid and Cheque Given have a count column and an Amount (Rs) column (amount entered in the remark). The last row is the TOTAL of every number column. <b>Consumer-wise Excel</b>: one row per consumer with its remark. Staff link sends the order to the staff mobile for remark entry; the Division admin can make, send or stop it for the DC orders of every SDN, and the remarks reach both the SDN and the Division. Billing Section login can only view and download.</p>
+    <p><b>DC Report Excel</b>: one row per DC order. Meter Remove, Pole Cut and Fully Paid have a count column and a Pending Arrears (Rs) column (pending arrears of those consumers in the order). Partial Paid, Online Paid and Cheque Given have a count column and an Amount (Rs) column (amount entered in the remark). The last row is the TOTAL of every number column. <b>Consumer-wise Excel</b>: one row per consumer with its remark; the Reading column has the last reading entered in Meter Remove and the reading entered in Pole Cut. Staff link sends the order to the staff mobile for remark entry; the Division admin can make, send or stop it for the DC orders of every SDN, and the remarks reach both the SDN and the Division. Billing Section login can only view and download.</p>
     <p><b>DC History</b>: nothing here can be changed or deleted by any login. Deleting a DC order hides it from DC Report and stops its staff link, but the order, its remarks and who deleted it stay in the history. History Excel exports the consumer entered, or all activity of the From / To dates.</p>
     </div>
     <div data-note="notes" hidden>
@@ -3483,7 +3483,7 @@
   // Remark kinds. f = detail fields shown (all optional): d date, r reading, a amount, c cheque no.; every kind also has a note (x).
   // paid = the amount counts as money recovered in the DC Report.
   const RMK_DEF = {
-    meter: { label: 'Meter Remove', short: 'MR', f: ['d'] },
+    meter: { label: 'Meter Remove', short: 'MR', f: ['r', 'd'] },
     pole: { label: 'Pole Cut', short: 'PC', f: ['r', 'd'] },
     full: { label: 'Fully Paid', short: 'FP', f: ['a', 'd'], paid: 1 },
     partial: { label: 'Partial Paid', short: 'PP', f: ['a', 'd'], paid: 1 },
@@ -3498,7 +3498,7 @@
     if (!r || !r.t) return '';
     const def = RMK_DEF[r.t] || RMK_DEF.other;
     if (r.t === 'other') return String(r.x || 'Other') + (r.s ? ' (staff: ' + r.s + ')' : '');
-    return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '') + (r.s ? ' (staff: ' + r.s + ')' : '');
+    return def.label + (r.r ? (r.t === 'meter' ? ', last reading ' : ', reading ') + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? (r.t === 'cheque' ? ', dated ' : ' on ') + r.d : '') + (r.x ? ' - ' + r.x : '') + (r.s ? ' (staff: ' + r.s + ')' : '');
   };
   const rmkShortOf = (r) => {
     if (!r || !r.t) return '';
@@ -4222,6 +4222,7 @@
       const t = sel.value, def = RMK_DEF[t];
       ['d', 'r', 'a', 'c'].forEach((k) => { lab[k].hidden = !def || !def.f.includes(k); });
       lab.d.firstChild.textContent = t === 'cheque' ? 'Cheque date (optional)' : 'Date (optional)';
+      lab.r.firstChild.textContent = t === 'meter' ? 'Last reading (optional)' : 'Reading (optional)';
       lab.x.hidden = !t; lab.x.firstChild.textContent = t === 'other' ? 'Remark' : 'Note (optional)';
       if (def && def.f.includes('d') && !inp.d.value && !r.t) inp.d.value = isoToday();
       bad.hidden = true;
