@@ -192,7 +192,7 @@
       <button type="submit" class="bd-gate-go" id="gate-go">Login</button>
       <p class="bd-gate-bad" id="gate-bad" hidden>Login failed. Check the office and password.</p>
       <p class="bd-gate-bad" id="gate-lost" hidden>🔒 Your login has ended (for example, this office was logged out on another device). Please login again. Nothing was saved after that.</p>
-      <p class="bd-gate-bad" id="gate-idle" hidden>⏱ You were logged out because the dashboard was not used for 30 minutes. Please login again.</p>
+      <p class="bd-gate-bad" id="gate-idle" hidden>⏱ You were logged out because the dashboard was not used for 15 minutes. Please login again.</p>
       <p class="bd-gate-by">Prepared by- Mayur Rathava (JE Tech) Bodeli Division</p>
       <p class="bd-gate-help">Forgot password? Contact Division office.</p>
     </form>
@@ -1653,6 +1653,13 @@
     qs('gate-lost').forEach((e) => { e.hidden = false; });
     gateShow(true); sbShowAccount();
   }
+  // Another tab of this browser logged out: this tab shows the login page too. Another office logged in there: this tab opens again as that office.
+  window.addEventListener('storage', (ev) => {
+    if (ev.key !== 'bd-sb-session' && ev.key !== null) return;
+    const s = sbStore.get();
+    if (!s) { if (sbSession) { sbLost(); qs('gate-lost').forEach((e) => { e.hidden = true; }); } return; }
+    if (sbSession && s.email !== sbSession.email) location.reload(); else if (sbSession) sbSession = s;
+  });
   // Asked before a DC order is made: true = logged in, and the login stays good for the next 10 minutes.
   window.bdNeedLogin = async () => {
     if (!SB.url || !SB.key) return true;
@@ -2225,9 +2232,11 @@
   qs('sb-adm').forEach((b) => b.addEventListener('click', () => { window.bdShowLogin = true; sbShowAccount(); qs('sb-email').forEach((e) => e.focus()); }));
   qs('sb-out').forEach((b) => b.addEventListener('click', async () => {
     window.bdShowLogin = false;
+    // The login page comes at once, also without internet; the server is told after that.
     // scope=local: only this device. Without it Supabase logs the same office out on every other PC and mobile too.
-    try { await fetch(SB.url + '/auth/v1/logout?scope=local', { method: 'POST', headers: await sbHeaders() }); } catch (e) { /* signed out locally anyway */ }
-    sbSession = null; sbStore.set(null); window.bdMySdns = []; window.bdIsAdmin = false; window.bdIsBilling = false; bdRoleMark();
+    const t = sbSession && sbSession.access_token;
+    if (t) fetch(SB.url + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + t }, keepalive: true }).catch(() => { /* signed out here anyway */ });
+    sbSession = null; sbStore.set(null); gateShow(true); window.bdMySdns = []; window.bdIsAdmin = false; window.bdIsBilling = false; bdRoleMark();
     window.bdPay = null; window.bdAdj = null;
     if (window.bdUpload && window.bdUpload.drive) window.bdUpload = null;
     await loadDrive(); redrawAll();
@@ -6145,17 +6154,19 @@
   })();
 </script>
 <script>
-  // ---------- Auto logout: any login that is not used for 30 minutes is logged out ----------
+  // ---------- Auto logout: any login that is not used for 15 minutes (Sir's rule, 01-01-2027; before: 30) is logged out ----------
   // Use = tap, click, key, scroll or mouse move. The last use time is shared by all tabs of this browser (localStorage),
   // so a tab left open in the background does not log out while another tab is in use. A page opened again after
-  // 30 minutes without use also asks for login again.
+  // 15 minutes without use also asks for login again.
   (function () {
-    const IDLE = 30 * 60 * 1000, KEY = 'bd-last-use';
+    const IDLE = 15 * 60 * 1000, KEY = 'bd-last-use';
     const read = () => { try { return +localStorage.getItem(KEY) || 0; } catch (e) { return 0; } };
     const stored = read();
     let last = Date.now(), wrote = 0;
-    let staleOpen = !!stored && Date.now() - stored >= IDLE; // page opened again after 30 min without use
+    let staleOpen = !!stored && Date.now() - stored >= IDLE; // page opened again after 15 min without use
     const mark = () => {
+      // First touch after the PC slept or the tab was frozen for 15 minutes: log out, do not count it as use.
+      if (Date.now() - last >= IDLE && Date.now() - read() >= IDLE && signedIn()) { check(); return; }
       last = Date.now();
       if (last - wrote > 10000) { wrote = last; try { localStorage.setItem(KEY, String(last)); } catch (e) { /* private mode */ } }
     };
