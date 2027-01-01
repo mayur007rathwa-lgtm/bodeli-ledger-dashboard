@@ -337,6 +337,9 @@
   .bd-upload .src { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
   .bd-paybar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: flex-end; padding: 10px 12px; margin: 0 0 var(--cds-gap-md); border: 1px dashed var(--color-border-line); border-radius: 10px; background: var(--color-panel); }
   .bd-paybar .t { font-weight: var(--cds-font-weight-medium); align-self: center; }
+  .bd-paybar .bd-payat { flex: 1 1 100%; margin: 0; font-size: 20px; line-height: 1.3; font-weight: 800; color: var(--color-fg); }
+  .bd-paybar .bd-payat span { white-space: nowrap; }
+  .bd-paybar .bd-payat[hidden] { display: none; }
   .bd-paybar .src { flex: 1 1 100%; margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); overflow-wrap: anywhere; }
   .bd-upl { display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
   .bd-fileinput { font: inherit; font-size: 14px; color: var(--color-fg); max-width: 100%; }
@@ -942,6 +945,7 @@
       <span class="bd-status" id="pay-rdone" hidden>Report is ready.</span>
       <span class="bd-status bad" id="pay-rfail" hidden>Report failed or was cancelled.</span>
       <span class="bd-status bad" id="pay-rnone" hidden>No payment rows to report. Upload the payment file first.</span>
+      <p class="bd-payat" data-draw="payat" hidden></p>
       <p class="src" data-draw="payinfo">—</p>
     </div>
     <div class="bd-paybar" id="adjbar">
@@ -3127,6 +3131,13 @@
   const payShow = (id, msg) => PAY.forEach((x) => document.querySelectorAll('#' + x).forEach((e) => { e.hidden = x !== id; if (x === id && msg) e.textContent = msg; }));
   const payRefresh = () => { payApply(); dash.setParams({ pay: window.bdPay ? window.bdPay.id : '' }); };
 
+  // Date and time of the last 117 upload (the report itself carries no time), always in Indian time.
+  dash.draw('payat', (el) => {
+    const d = window.bdPay && window.bdPay.at ? new Date(window.bdPay.at) : null, ok = !!d && !isNaN(d);
+    el.hidden = !ok;
+    const f = (o) => d.toLocaleString('en-GB', Object.assign({ timeZone: 'Asia/Kolkata' }, o));
+    el.innerHTML = ok ? 'Payment updated: <span>' + f({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-') + ', ' + f({ hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase() + '</span>' : '';
+  });
   dash.draw('payinfo', (el) => {
     const pay = window.bdPay, u = window.bdUpload;
     fileDelVis();
