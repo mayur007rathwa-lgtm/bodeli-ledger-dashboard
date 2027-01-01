@@ -126,7 +126,7 @@
     if (!r || !r.t) return '';
     const def = (D.meta.kinds || {})[r.t] || { label: r.t };
     if (r.t === 'other') return r.x || 'Other';
-    return def.label + (r.r ? ', reading ' + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? ' on ' + r.d : '') + (r.x ? ' - ' + r.x : '');
+    return def.label + (r.r ? (r.t === 'meter' ? ', last reading ' : ', reading ') + r.r : '') + (r.c ? ', cheque no. ' + r.c : '') + (r.a ? ', Rs ' + r.a : '') + (r.d ? ' on ' + r.d : '') + (r.x ? ' - ' + r.x : '');
   }
 
   // Keep the order on this phone after an online open, so the link also opens with no network.
@@ -303,6 +303,8 @@
 
   function editor(d, old) {
     const kinds = D.meta.kinds || {};
+    // Links made before the last reading was added to Meter Remove carry the old field list.
+    if (kinds.meter && !kinds.meter.f.includes('r')) kinds.meter.f = ['r', ...kinds.meter.f];
     let t = (old && old.t) || '';
     const chips = mk('div', { className: 'chips' }), fields = mk('div', { className: 'fields' }), err = mk('p', { className: 'err', hidden: true });
     const inp = {
@@ -316,7 +318,7 @@
     const showF = () => {
       fields.replaceChildren();
       const def = kinds[t]; if (!def) return;
-      if (def.f.includes('r')) fields.append(L('Reading (optional)', inp.r));
+      if (def.f.includes('r')) fields.append(L(t === 'meter' ? 'Last reading (optional)' : 'Reading (optional)', inp.r));
       if (def.f.includes('c')) fields.append(L('Cheque number (optional)', inp.c));
       if (def.f.includes('a')) fields.append(L('Amount ₹ (optional)', inp.a));
       if (def.f.includes('d')) fields.append(L(t === 'cheque' ? 'Cheque date (optional)' : 'Date (optional)', inp.d));
